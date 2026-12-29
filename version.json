@@ -1,7 +1,7 @@
 {
-  "versionCode": 41,
-  "versionName": "1.0.41",
+  "versionCode": 42,
+  "versionName": "1.0.42",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Champs email et mot de passe harmonisés, nouvelle page compte Émeraude & Or et modification du nom."
+  "notes": "Architecture allégée (Coran & Réglages) et boutons harmonisés sur toute l'application."
 }

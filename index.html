@@ -726,20 +726,23 @@
                 <select class="select-input" id="select-quran-surah" aria-label="Liste complète des 114 sourates"></select>
               </div>
 
-              <!-- Guidage vocal d'accessibilité en français (114 sourates, 100 % hors ligne) -->
-              <div class="quran-guide-extras">
-                <button type="button" class="btn-small btn-secondary quran-announce-btn" id="btn-quran-speak-surah" aria-label="Annoncer le nom et les détails de cette sourate en français">
-                  <span>🔊</span>
-                  <span id="btn-quran-speak-label">Annoncer (FR)</span>
-                </button>
-                <button type="button" class="btn-small btn-secondary quran-tour-btn" id="btn-quran-tour" aria-label="Parcourir à voix haute l'index des 114 sourates">
-                  ▶ Index 1→114
-                </button>
-                <label class="quran-auto-voice-label">
-                  <input type="checkbox" id="toggle-quran-auto-voice" checked>
-                  <span>Annonce ◀ / ▶</span>
-                </label>
-              </div>
+              <!-- Guidage vocal d'accessibilité en français (rangé proprement dans un panneau pliable) -->
+              <details class="mizan-disclosure">
+                <summary>🔊 Guide vocal français (114 sourates)</summary>
+                <div class="quran-guide-extras">
+                  <button type="button" class="btn-small btn-secondary quran-announce-btn" id="btn-quran-speak-surah" aria-label="Annoncer le nom et les détails de cette sourate en français">
+                    <span>🔊</span>
+                    <span id="btn-quran-speak-label">Annoncer (FR)</span>
+                  </button>
+                  <button type="button" class="btn-small btn-secondary quran-tour-btn" id="btn-quran-tour" aria-label="Parcourir à voix haute l'index des 114 sourates">
+                    ▶ Index 1→114
+                  </button>
+                  <label class="quran-auto-voice-label">
+                    <input type="checkbox" id="toggle-quran-auto-voice" checked>
+                    <span>Annonce ◀ / ▶</span>
+                  </label>
+                </div>
+              </details>
             </div>
           </section>
 
@@ -1190,9 +1193,9 @@
           </div>
         </section>
 
-        <!-- Sauvegarde personnelle (interface simple et humaine) -->
+        <!-- Gestion des données locales (sauvegarde cloud déjà automatique ci-dessus) -->
         <section class="settings-card">
-          <h2 class="section-heading">Mes données &amp; sauvegarde</h2>
+          <h2 class="section-heading">Mes données</h2>
 
           <div class="setting-actions-stack">
             <button type="button" class="btn-danger-soft btn-full" id="btn-clean-completed">
@@ -1204,30 +1207,32 @@
               <span id="btn-clean-label">Nettoyer les tâches terminées</span>
             </button>
 
-            <div class="backup-grid">
-              <button type="button" class="btn-primary" id="btn-export-encrypted">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                <span>Sauvegarder</span>
-              </button>
+            <details class="mizan-disclosure">
+              <summary>Export / Import par fichier (optionnel)</summary>
+              <div class="backup-grid">
+                <button type="button" class="btn-secondary" id="btn-export-encrypted">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  <span>Exporter</span>
+                </button>
 
-              <button type="button" class="btn-secondary" id="btn-import-json">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="17 8 12 3 7 8"></polyline>
-                  <line x1="12" y1="3" x2="12" y2="15"></line>
-                </svg>
-                <span>Restaurer</span>
-              </button>
-              <input type="file" id="input-import-file" accept=".json,application/json" hidden>
-            </div>
+                <button type="button" class="btn-secondary" id="btn-import-json">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span>Importer</span>
+                </button>
+                <input type="file" id="input-import-file" accept=".json,application/json" hidden>
+              </div>
+              <p class="backup-note" style="margin-top: 10px;">
+                Votre progression est déjà sauvegardée automatiquement avec votre compte Mizan. Cet export manuel sert uniquement à conserver un fichier local.
+              </p>
+            </details>
           </div>
-
-          <p class="backup-note">
-            Export manuel optionnel : si vous êtes connecté à votre compte ci-dessus, vos données sont déjà sauvegardées automatiquement.
-          </p>
         </section>
 
         <!-- ==================== PANNEAU ADMIN / DIAGNOSTIC (MASQUÉ POUR L'UTILISATEUR) ==================== -->
