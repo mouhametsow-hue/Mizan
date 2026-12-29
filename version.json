@@ -1,7 +1,7 @@
 {
-  "versionCode": 47,
-  "versionName": "1.0.47",
+  "versionCode": 48,
+  "versionName": "1.0.48",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Sécurité renforcée (isolation comptes, mot de passe oublié, suppression de compte), mode hors ligne fluide et application allégée de 3 Mo."
+  "notes": "Nouvelle voix humaine chaleureuse (qualité studio hors ligne) pour les félicitations, encouragements et rappels du chronomètre."
 }

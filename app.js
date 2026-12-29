@@ -1719,6 +1719,7 @@
 
     stopAmbientSound();
     stopDuaSpeech();
+    stopCoachAudio();
     stopQuranRecitation(true);
     stopAdhan();
     const token = adhanPlayer.token;
@@ -3546,7 +3547,7 @@
         launchParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
         showToast('Ma sha Allah ! Vos 5 prières du jour sont accomplies !');
         if (state.settings.voiceCheersEnabled) {
-          speakFrenchTimer('Ma cha Allah ! Toutes vos cinq prières du jour sont accomplies. Qu\'Allah accepte vos prières !', false, true);
+          playCoachClip('prayers-done');
         }
       } else {
         triggerVibration(20);
@@ -4160,6 +4161,7 @@
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       if (duaSpeech.active) stopDuaSpeech(true);
+      stopCoachAudio();
       window.speechSynthesis.cancel();
 
       // Atténuation douce (ducking) du Coran pendant l'annonce du coach pour éviter toute superposition
@@ -4216,7 +4218,144 @@
     }
   }
 
-  let lastCheerPhrase = '';
+  // Voix humaine chaleureuse (qualité studio, 100 % hors ligne dans coach-audio/)
+  const COACH_AUDIO_CLIPS = {
+    'task-1': { src: './coach-audio/task-1.mp3', text: 'Bravo ! Tâche terminée. Continuez sur cette belle lancée !' },
+    'task-2': { src: './coach-audio/task-2.mp3', text: 'Excellent travail ! Vous avancez vraiment bien aujourd\'hui.' },
+    'task-3': { src: './coach-audio/task-3.mp3', text: 'Félicitations ! Chaque effort compte, gardez ce superbe rythme.' },
+    'task-4': { src: './coach-audio/task-4.mp3', text: 'Bien joué ! Une étape de plus accomplie, ne lâchez rien.' },
+    'task-5': { src: './coach-audio/task-5.mp3', text: 'Superbe ! Vous pouvez être fier de votre régularité.' },
+    'task-6': { src: './coach-audio/task-6.mp3', text: 'Très beau travail ! Restez concentré, vous êtes sur la bonne voie.' },
+    'task-sport': { src: './coach-audio/task-sport.mp3', text: 'Bravo pour votre séance de sport ! Votre corps et votre énergie vous remercient.' },
+    'task-travail': { src: './coach-audio/task-travail.mp3', text: 'Félicitations pour votre travail ! Quelle belle concentration, continuez sur cet élan.' },
+    'last-one-1': { src: './coach-audio/last-one-1.mp3', text: 'Bravo ! Plus qu\'une seule tâche et votre journée est complète. Courage, vous y êtes presque !' },
+    'last-one-2': { src: './coach-audio/last-one-2.mp3', text: 'Excellent ! Il ne vous reste qu\'une dernière tâche pour tout réussir aujourd\'hui.' },
+    'all-done-1': { src: './coach-audio/all-done-1.mp3', text: 'Félicitations ! Vous avez terminé toutes vos tâches du jour. Quelle belle discipline, soyez fier de vous !' },
+    'all-done-2': { src: './coach-audio/all-done-2.mp3', text: 'Bravo ! Toutes vos tâches sont accomplies aujourd\'hui. Prenez le temps de savourer votre réussite !' },
+    'prayers-done': { src: './coach-audio/prayers-done.mp3', text: 'Macha Allah ! Toutes vos cinq prières du jour sont accomplies. Qu\'Allah accepte vos prières.' },
+    'timer-1h': { src: './coach-audio/timer-1h.mp3', text: 'Il vous reste une heure. Gardez votre calme et votre concentration.' },
+    'timer-30m': { src: './coach-audio/timer-30m.mp3', text: 'Il vous reste trente minutes. Excellent rythme, continuez ainsi.' },
+    'timer-10m': { src: './coach-audio/timer-10m.mp3', text: 'Attention, il ne vous reste plus que dix minutes. Dernière ligne droite, courage !' },
+    'timer-break': { src: './coach-audio/timer-break.mp3', text: 'Bravo ! Cycle terminé. Prenez une bonne pause pour recharger votre énergie.' },
+    'timer-resume': { src: './coach-audio/timer-resume.mp3', text: 'La pause est terminée ! C\'est reparti avec calme et concentration.' },
+    'timer-done': { src: './coach-audio/timer-done.mp3', text: 'Bravo ! Le temps est écoulé, votre session est terminée. Excellent travail !' },
+    'cheers-on': { src: './coach-audio/cheers-on.mp3', text: 'Félicitations vocales activées ! Je suis là pour vous encourager toute la journée.' }
+  };
+
+  const coachAudio = {
+    audioEl: null,
+    token: 0,
+    playing: false,
+    blobCache: {},
+    duckedAudio: null,
+    duckRestoreTimer: null
+  };
+
+  let lastCheerClipId = '';
+
+  function restoreCoachDuckedQuran() {
+    if (coachAudio.duckRestoreTimer) {
+      clearTimeout(coachAudio.duckRestoreTimer);
+      coachAudio.duckRestoreTimer = null;
+    }
+    if (coachAudio.duckedAudio) {
+      try { coachAudio.duckedAudio.volume = 1; } catch (_) {}
+      coachAudio.duckedAudio = null;
+    }
+  }
+
+  function stopCoachAudio() {
+    coachAudio.token += 1;
+    coachAudio.playing = false;
+    if (coachAudio.audioEl) {
+      try {
+        coachAudio.audioEl.pause();
+        coachAudio.audioEl.currentTime = 0;
+      } catch (_) {}
+      coachAudio.audioEl = null;
+    }
+    restoreCoachDuckedQuran();
+  }
+
+  /** Lit un clip vocal humain naturel (MP3 studio local), avec repli automatique TTS si indisponible. */
+  async function playCoachClip(clipId, { withPing = false, fallbackText = '' } = {}) {
+    if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    const clip = COACH_AUDIO_CLIPS[clipId];
+    if (!clip) {
+      if (fallbackText) speakFrenchTimer(fallbackText, withPing, true);
+      return;
+    }
+
+    stopCoachAudio();
+    if (duaSpeech.active) stopDuaSpeech(true);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    const token = coachAudio.token;
+    if (withPing) {
+      playSoftVoicePing();
+      await new Promise((r) => setTimeout(r, 230));
+      if (coachAudio.token !== token || adhanPlayer.playing || !state.settings.soundEnabled) return;
+    }
+
+    // Atténuation douce du Coran pendant l'encouragement
+    if (quranReciter.playing && quranReciter.audioEl) {
+      coachAudio.duckedAudio = quranReciter.audioEl;
+      try { coachAudio.duckedAudio.volume = 0.14; } catch (_) {}
+      coachAudio.duckRestoreTimer = setTimeout(restoreCoachDuckedQuran, 12000);
+    }
+
+    let playUrl = clip.src;
+    try {
+      if (coachAudio.blobCache[clipId]) {
+        playUrl = coachAudio.blobCache[clipId];
+      } else {
+        const resp = await fetch(clip.src);
+        if (resp && resp.ok) {
+          const blob = await resp.blob();
+          const objUrl = URL.createObjectURL(blob);
+          coachAudio.blobCache[clipId] = objUrl;
+          playUrl = objUrl;
+        }
+      }
+    } catch (_) {
+      playUrl = clip.src;
+    }
+
+    if (coachAudio.token !== token || adhanPlayer.playing || !state.settings.soundEnabled) {
+      restoreCoachDuckedQuran();
+      return;
+    }
+
+    const audio = new Audio(playUrl);
+    audio.volume = 1.0;
+    coachAudio.audioEl = audio;
+    coachAudio.playing = true;
+
+    let finished = false;
+    const finish = (useFallback = false) => {
+      if (finished) return;
+      finished = true;
+      if (coachAudio.token === token) {
+        coachAudio.playing = false;
+        coachAudio.audioEl = null;
+        restoreCoachDuckedQuran();
+        if (useFallback && !adhanPlayer.playing && state.settings.soundEnabled) {
+          speakFrenchTimer(fallbackText || clip.text, false, true);
+        }
+      }
+    };
+
+    audio.addEventListener('ended', () => finish(false), { once: true });
+    audio.addEventListener('error', () => finish(true), { once: true });
+
+    try {
+      await audio.play();
+    } catch (_) {
+      finish(true);
+    }
+  }
 
   /** Petit son joyeux (Mi5 -> Si5) à la validation d'une tâche (Web Audio API). */
   function playCompletionSparkle() {
@@ -4242,7 +4381,7 @@
     } catch (_) {}
   }
 
-  /** Félicite et encourage l'utilisateur à voix haute (français hors ligne) quand il termine une tâche. */
+  /** Félicite et encourage l'utilisateur avec une voix humaine chaleureuse (100 % hors ligne) quand il termine une tâche. */
   function speakTaskCelebration(task, remainingTodo, allDone) {
     if (!state.settings.soundEnabled || !state.settings.voiceCheersEnabled || adhanPlayer.playing) {
       return;
@@ -4250,37 +4389,24 @@
 
     let pool;
     if (allDone) {
-      pool = [
-        'Félicitations ! Vous avez terminé toutes vos tâches du jour ! Quelle belle discipline, soyez fier de vous !',
-        'Bravo ! Cent pour cent de vos tâches sont accomplies aujourd\'hui. Excellent travail, continuez sur cette voie !',
-        'Magnifique ! Toute votre journée est bouclée avec succès. Prenez le temps d\'apprécier vos efforts !'
-      ];
+      pool = ['all-done-1', 'all-done-2'];
     } else if (remainingTodo === 1) {
-      pool = [
-        'Bravo ! Plus qu\'une seule tâche et votre journée est complète. Vous y êtes presque, courage !',
-        'Excellent travail ! Il ne vous reste plus qu\'une dernière tâche pour tout réussir aujourd\'hui !'
-      ];
+      pool = ['last-one-1', 'last-one-2'];
     } else {
-      pool = [
-        'Bravo ! Tâche terminée, continuez sur cette belle lancée !',
-        `Excellent travail ! Plus que ${remainingTodo} tâches, vous avancez vraiment bien !`,
-        'Félicitations ! Chaque effort compte, gardez ce superbe rythme !',
-        'Bien joué ! Vous progressez très bien aujourd\'hui, ne lâchez rien !',
-        `Super ! Encore ${remainingTodo} tâches et votre journée sera parfaite. Continuez comme ça !`
-      ];
+      pool = ['task-1', 'task-2', 'task-3', 'task-4', 'task-5', 'task-6'];
       if (task && task.category === 'sport') {
-        pool.push('Bravo pour votre séance de sport ! Votre santé vous remercie, continuez ainsi !');
+        pool.push('task-sport', 'task-sport');
       } else if (task && task.category === 'travail') {
-        pool.push('Félicitations pour votre travail ! Quelle belle concentration, continuez sur cet élan !');
+        pool.push('task-travail', 'task-travail');
       }
     }
 
-    const candidates = pool.filter((p) => p !== lastCheerPhrase);
-    const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
-    lastCheerPhrase = chosen;
+    const candidates = pool.filter((id) => id !== lastCheerClipId);
+    const chosenId = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+    lastCheerClipId = chosenId;
 
     playCompletionSparkle();
-    speakFrenchTimer(chosen, false, true);
+    playCoachClip(chosenId);
   }
 
   /** Crédite les secondes de concentration écoulées dans les statistiques locales du jour (hors pauses Pomodoro). */
@@ -4528,7 +4654,15 @@
             ? `Attention, il ne vous reste plus que ${spokenLeft} pour ${t.taskTitle} !`
             : `Pour ${t.taskTitle}, il vous reste ${spokenLeft}.`;
 
-          speakFrenchTimer(voiceLine, true);
+          if (isTenMinAlert) {
+            playCoachClip('timer-10m', { withPing: true, fallbackText: voiceLine });
+          } else if (latestMark === 30 && rem >= 1740) {
+            playCoachClip('timer-30m', { withPing: true, fallbackText: voiceLine });
+          } else if (latestMark === 60 && rem >= 3540) {
+            playCoachClip('timer-1h', { withPing: true, fallbackText: voiceLine });
+          } else {
+            speakFrenchTimer(voiceLine, true);
+          }
           showLocalSystemNotification(
             isTenMinAlert ? `Plus que 10 min — ${t.taskTitle}` : `Chronomètre — ${t.taskTitle}`,
             voiceLine,
@@ -4557,7 +4691,7 @@
           saveState();
 
           const breakMsg = `Bravo ! Cycle ${t.cycle} terminé pour ${t.taskTitle}. Prenez une pause de ${spec.breakMinutes} minutes !`;
-          if (t.voiceInterval > 0) speakFrenchTimer(breakMsg, true, true);
+          if (t.voiceInterval > 0) playCoachClip('timer-break', { withPing: true, fallbackText: breakMsg });
           playCompletionSparkle();
           showLocalSystemNotification(`Pause ${spec.breakMinutes} min — ${t.taskTitle}`, breakMsg, t.taskId);
           triggerVibration([100, 60, 120]);
@@ -4581,7 +4715,7 @@
           saveState();
 
           const workMsg = `Pause terminée ! C'est reparti pour le cycle ${t.cycle} de ${t.taskTitle}, pendant ${formatFrenchDurationSpoken(nextSlice)}.`;
-          if (t.voiceInterval > 0) speakFrenchTimer(workMsg, true);
+          if (t.voiceInterval > 0) playCoachClip('timer-resume', { withPing: true, fallbackText: workMsg });
           playGentleChime();
           showLocalSystemNotification(`Cycle ${t.cycle} — ${t.taskTitle}`, workMsg, t.taskId);
           triggerVibration([120, 70, 120]);
@@ -4600,7 +4734,7 @@
         saveState();
 
         const finishMsg = `Temps écoulé ! Votre session pour ${t.taskTitle} est terminée. Bravo !`;
-        if (t.voiceInterval > 0) speakFrenchTimer(finishMsg, true, true);
+        if (t.voiceInterval > 0) playCoachClip('timer-done', { withPing: true, fallbackText: finishMsg });
         playGentleChime();
         showLocalSystemNotification(`Session terminée — ${t.taskTitle}`, finishMsg, t.taskId);
         triggerVibration([140, 80, 140, 80, 180]);
@@ -5312,6 +5446,7 @@
     stopAdhan();
     stopAmbientSound();
     stopDuaSpeech(true);
+    stopCoachAudio();
     stopQuranRecitation(true);
 
     if (cloudAutoSyncTimer) {
@@ -5726,6 +5861,7 @@
     stopAdhan();
     stopAmbientSound();
     stopDuaSpeech(true);
+    stopCoachAudio();
     stopQuranRecitation(true);
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
@@ -7501,6 +7637,7 @@
     if (!dom.duasList) return;
     applyDuaA11ySettingsUI();
     const favSet = new Set(state.duas?.favorites || []);
+    const q = normalizeSearchText(currentDuaSearch.trim());
     const filtered = getFilteredDuas();
 
     dom.duasList.innerHTML = '';
@@ -10033,7 +10170,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 30 audio · v47)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v48)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10042,7 +10179,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 47;
+  const APP_BUILD_VERSION = 48;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
@@ -10948,6 +11085,7 @@
         else if (dom.prayerSettingsModal && !dom.prayerSettingsModal.hidden) closePrayerSettingsModal();
         else if (!dom.taskModal.hidden) closeTaskModal();
         else if (duaSpeech.active) stopDuaSpeech();
+        else if (coachAudio.playing) stopCoachAudio();
         else if (quranReciter.playing || quranReciter.loading) stopQuranRecitation();
       }
     });
@@ -11073,6 +11211,7 @@
         stopAdhan();
         stopAmbientSound();
         stopDuaSpeech(true);
+        stopCoachAudio();
         stopQuranRecitation(true);
       }
     });
@@ -11081,7 +11220,7 @@
       state.settings.voiceCheersEnabled = dom.toggleVoiceCheers.checked;
       saveState();
       if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
-        speakFrenchTimer('Félicitations vocales activées ! Bon courage pour vos tâches !', false, true);
+        playCoachClip('cheers-on');
       }
     });
 

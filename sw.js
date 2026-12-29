@@ -1,13 +1,13 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v47) : 15 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
- *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 30 fichiers audio locaux (~7,2 Mo)
+ *   1. CORE_CACHE (mizan-core-v48) : 15 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 50 fichiers audio locaux (~7,9 Mo : Adhan, sourates, Duas & voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v47';
+const CACHE_NAME = 'mizan-core-v48';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v1';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v1';
@@ -69,7 +69,27 @@ const AUDIO_BUNDLE_ASSETS = [
   './duas-audio/bien-ici-au-dela.mp3',
   './duas-audio/sortie-maison.mp3',
   './duas-audio/avant-dormir.mp3',
-  './duas-audio/pour-parents.mp3'
+  './duas-audio/pour-parents.mp3',
+  './coach-audio/task-1.mp3',
+  './coach-audio/task-2.mp3',
+  './coach-audio/task-3.mp3',
+  './coach-audio/task-4.mp3',
+  './coach-audio/task-5.mp3',
+  './coach-audio/task-6.mp3',
+  './coach-audio/task-sport.mp3',
+  './coach-audio/task-travail.mp3',
+  './coach-audio/last-one-1.mp3',
+  './coach-audio/last-one-2.mp3',
+  './coach-audio/all-done-1.mp3',
+  './coach-audio/all-done-2.mp3',
+  './coach-audio/prayers-done.mp3',
+  './coach-audio/timer-1h.mp3',
+  './coach-audio/timer-30m.mp3',
+  './coach-audio/timer-10m.mp3',
+  './coach-audio/timer-break.mp3',
+  './coach-audio/timer-resume.mp3',
+  './coach-audio/timer-done.mp3',
+  './coach-audio/cheers-on.mp3'
 ];
 
 let audioWarmupRunning = false;
@@ -105,7 +125,8 @@ async function warmAudioBundleInBackground() {
 function isAudioAssetPath(pathname) {
   return pathname.endsWith('/Adhan_Net.mp3')
     || pathname.includes('/quran-audio/')
-    || pathname.includes('/duas-audio/');
+    || pathname.includes('/duas-audio/')
+    || pathname.includes('/coach-audio/');
 }
 
 function isStandaloneHtmlPage(pathname) {
