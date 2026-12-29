@@ -1,7 +1,7 @@
 {
-  "versionCode": 51,
-  "versionName": "1.0.51",
+  "versionCode": 52,
+  "versionName": "1.0.52",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Bouton compte en haut épuré : affiche uniquement la première lettre du nom."
+  "notes": "Icône compte placée en dernière position tout à droite de l'en-tête."
 }
