@@ -21,9 +21,12 @@ on:
       - 'mobile/**'
       - '.github/workflows/build-android.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
-    name: Compiler Mizan.apk (Android natif)
+    name: Compiler et publier Mizan.apk
     runs-on: ubuntu-latest
 
     steps:
@@ -63,7 +66,21 @@ jobs:
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Mizan.apk
           ls -lh Mizan.apk
 
-      - name: Publier Mizan.apk téléchargeable
+      - name: Publier Mizan.apk en téléchargement direct public (GitHub Release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="android-latest"
+          TITLE="Mizan — Application Android (APK)"
+          NOTES="Version Android native 100 % hors ligne de **Mizan — Équilibre & Sérénité** avec Adhan exact même écran verrouillé (7 jours programmés), horaires de prière automatiques, boussole Qibla, 6 récitateurs du Coran, 16 Duas audio, Tasbih, Adhkar et tâches quotidiennes."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Mizan.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" Mizan.apk --title "$TITLE" --notes "$NOTES" --latest
+          fi
+
+      - name: Archiver aussi Mizan.apk dans les Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Mizan-Android-APK

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Télécharger Mizan — Android &amp; iPhone</title>
+  <meta name="description" content="Téléchargez Mizan (Android APK avec Adhan écran éteint, ou version iPhone & Web hors ligne).">
+  <meta name="theme-color" content="#0D7362">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <style>
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url('./fonts/plus-jakarta-sans-400-800-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Playfair Display';
+      font-style: normal;
+      font-weight: 500 700;
+      font-display: swap;
+      src: url('./fonts/playfair-display-500-700-latin.woff2') format('woff2');
+    }
+    :root {
+      color-scheme: light dark;
+      --bg: #F5F2EB;
+      --card: #FFFEFB;
+      --subtle: #EDE8DE;
+      --text: #13201E;
+      --muted: #485B57;
+      --accent: #0D7362;
+      --accent-2: #094D41;
+      --gold: #B98A2E;
+      --border: rgba(19, 32, 30, 0.10);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #070E0E;
+        --card: #0F1A1A;
+        --subtle: #162525;
+        --text: #F2F5F2;
+        --muted: #9EB3AE;
+        --accent: #2CC89B;
+        --accent-2: #109E7A;
+        --gold: #E5BF6A;
+        --border: rgba(235, 244, 240, 0.10);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 28px 16px 44px;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(13, 115, 98, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(212, 169, 75, 0.16), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 28px 22px 24px;
+      border-radius: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 48px rgba(10, 24, 20, 0.14);
+      text-align: center;
+    }
+    .logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 24px;
+      border: 1.5px solid rgba(229, 191, 106, 0.55);
+      box-shadow: 0 14px 30px rgba(13, 115, 98, 0.30);
+    }
+    h1 {
+      margin: 14px 0 4px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .tagline {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+    .feat {
+      padding: 9px 11px;
+      border-radius: 13px;
+      background: var(--subtle);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 18px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-android {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px rgba(13, 115, 98, 0.32);
+    }
+    .btn-ios {
+      margin-top: 10px;
+      background: var(--subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .steps {
+      margin: 18px 0 0;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: var(--subtle);
+      text-align: left;
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .steps strong { color: var(--text); }
+    .foot {
+      margin-top: 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="./icon-192.png" alt="Logo Mizan" width="84" height="84">
+    <h1>Mizan</h1>
+    <p class="tagline">Équilibre &amp; Sérénité — Tâches quotidiennes, horaires de prière automatiques, Adhan, Coran &amp; Dhikr, <strong>100 % hors ligne</strong>.</p>
+
+    <div class="features">
+      <div class="feat">🕌 Prières auto &amp; Adhan</div>
+      <div class="feat">📖 Coran · 6 récitateurs</div>
+      <div class="feat">✅ Tâches &amp; Chronomètre</div>
+      <div class="feat">🔒 Privé · Zéro pub</div>
+    </div>
+
+    <a class="btn btn-android" href="https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk">
+      <span>⬇ Télécharger pour Android (.apk)</span>
+    </a>
+
+    <a class="btn btn-ios" href="./index.html">
+      <span>📱 Ouvrir sur iPhone / Web</span>
+    </a>
+
+    <div class="steps">
+      <strong>Installation rapide sur Android :</strong><br>
+      1. Touchez le bouton vert ci-dessus pour télécharger <strong>Mizan.apk</strong>.<br>
+      2. Ouvrez le fichier téléchargé et autorisez l'installation si demandé.<br>
+      3. À l'ouverture, touchez <strong>Activer</strong> pour l'Adhan écran éteint.<br><br>
+      <strong>Sur iPhone :</strong> ouvrez la version iPhone dans <strong>Safari</strong>, puis <em>Partager (⬆) → Sur l'écran d'accueil</em>.
+    </div>
+
+    <p class="foot">
+      100 % gratuit · Aucun compte requis · <a href="./privacy.html">Confidentialité</a>
+    </p>
+  </main>
+</body>
+</html>
