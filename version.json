@@ -1,7 +1,7 @@
 {
-  "versionCode": 45,
-  "versionName": "1.0.45",
+  "versionCode": 46,
+  "versionName": "1.0.46",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Onglet Prières rétabli en grand format centré avec le demi-cercle solaire en haut."
+  "notes": "Grande carte céleste agrandie avec demi-cercle solaire plus spacieux."
 }

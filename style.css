@@ -1298,12 +1298,16 @@ select:focus-visible {
 .prayer-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 26px;
-  padding: 18px 18px 16px;
+  border-radius: 28px;
+  padding: 26px 22px 24px;
+  min-height: 296px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   color: #FFFFFF;
   background: linear-gradient(155deg, #065F46 0%, #0F766E 52%, #1E3A8A 100%);
-  box-shadow: 0 18px 42px rgba(6, 78, 59, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 48px rgba(6, 78, 59, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   transition: background 1s ease;
 }
 
@@ -1384,7 +1388,7 @@ select:focus-visible {
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 54px;
+  height: 76px;
   color: rgba(0, 0, 0, 0.18);
   pointer-events: none;
 }
@@ -1394,7 +1398,9 @@ select:focus-visible {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+  flex: 1;
+  justify-content: space-between;
 }
 
 .prayer-hero-top {
@@ -1443,19 +1449,19 @@ select:focus-visible {
 }
 
 .prayer-next-name {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 1.82rem;
+  font-size: clamp(1.85rem, 8.8vw, 2.25rem);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  letter-spacing: -0.012em;
+  line-height: 1.08;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
 }
 
 .prayer-hijri {
-  margin: 5px 0 0;
-  font-size: 0.8rem;
-  opacity: 0.9;
+  margin: 7px 0 0;
+  font-size: 0.88rem;
+  opacity: 0.92;
 }
 
 .prayer-hero-time-wrap {
@@ -1465,36 +1471,37 @@ select:focus-visible {
 
 .prayer-next-time {
   display: block;
-  font-size: 2rem;
+  font-size: clamp(2rem, 9.6vw, 2.5rem);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.20);
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.24);
 }
 
 .prayer-countdown {
   display: inline-block;
-  margin-top: 7px;
-  padding: 4px 10px;
+  margin-top: 9px;
+  padding: 6px 13px;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.32);
-  border: 1px solid rgba(253, 230, 138, 0.28);
-  font-size: 0.78rem;
-  font-weight: 750;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(253, 230, 138, 0.32);
+  font-size: 0.85rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 /* Arc solaire / lunaire temps réel */
 .solar-arc-wrap {
-  margin-top: 2px;
-  padding: 8px 10px 6px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(253, 230, 138, 0.18);
+  margin-top: 6px;
+  padding: 14px 16px 10px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(253, 230, 138, 0.22);
 }
 
 .solar-arc-svg {
   width: 100%;
+  min-height: 92px;
   height: auto;
   display: block;
   overflow: visible;
@@ -1507,10 +1514,10 @@ select:focus-visible {
 .solar-arc-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.7rem;
-  font-weight: 650;
-  opacity: 0.86;
-  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.9;
+  margin-top: 6px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -6297,15 +6304,27 @@ input[type="number"]:focus {
     right: max(24px, calc(50% - 466px));
   }
 
-  /* Prières : grande carte céleste pleine largeur avec le demi-cercle solaire en haut (comme à l'origine) */
+  /* Prières : grande carte céleste majestueuse pleine largeur avec le demi-cercle solaire */
   #view-prayers {
-    max-width: 720px;
     width: 100%;
-    margin: 0 auto;
+  }
+
+  #view-prayers .prayer-hero {
+    min-height: 348px;
+    padding: 32px 32px 26px;
+  }
+
+  #view-prayers .prayer-next-name {
+    font-size: 2.6rem;
+  }
+
+  #view-prayers .prayer-next-time {
+    font-size: 2.9rem;
   }
 
   #view-prayers .solar-arc-svg {
-    max-width: 520px;
+    max-width: 660px;
+    min-height: 122px;
     margin: 0 auto;
   }
 
