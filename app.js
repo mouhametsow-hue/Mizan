@@ -780,7 +780,6 @@
     btnHeaderAccount: document.getElementById('btn-header-account'),
     headerAccountSvg: document.getElementById('header-account-svg'),
     headerAccountInitial: document.getElementById('header-account-initial'),
-    headerAccountDot: document.getElementById('header-account-dot'),
     cloudAvatarInitial: document.getElementById('cloud-avatar-initial'),
     cloudUserName: document.getElementById('cloud-user-name'),
     cloudUserEmail: document.getElementById('cloud-user-email'),
@@ -5977,7 +5976,7 @@
       : '';
     const initial = signedIn ? (name.trim()[0] || 'M').toUpperCase() : 'M';
 
-    // Bouton rapide Compte dans l'en-tête (à côté de la cloche)
+    // Bouton rapide Compte dans l'en-tête (affiche uniquement la première lettre du nom une fois connecté)
     if (dom.btnHeaderAccount) {
       dom.btnHeaderAccount.classList.toggle('is-signed-in', signedIn);
       dom.btnHeaderAccount.setAttribute(
@@ -5986,14 +5985,12 @@
       );
       dom.btnHeaderAccount.title = signedIn ? `Compte connecté : ${name}` : 'Créer un compte / Connexion';
     }
-    if (dom.headerAccountSvg) dom.headerAccountSvg.hidden = signedIn;
+    if (dom.headerAccountSvg) {
+      dom.headerAccountSvg.style.display = signedIn ? 'none' : '';
+    }
     if (dom.headerAccountInitial) {
       dom.headerAccountInitial.hidden = !signedIn;
       dom.headerAccountInitial.textContent = initial;
-    }
-    if (dom.headerAccountDot) {
-      dom.headerAccountDot.hidden = !signedIn;
-      dom.headerAccountDot.classList.toggle('is-pending', !navigator.onLine || cloudMeta.dirty);
     }
 
     if (dom.cloudAccountCard) dom.cloudAccountCard.hidden = !signedIn;
@@ -10225,7 +10222,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v50)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v51)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10234,7 +10231,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 50;
+  const APP_BUILD_VERSION = 51;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
