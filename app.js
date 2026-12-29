@@ -3283,21 +3283,30 @@
     }, 2500);
   }
 
+  let prayerCitiesPopulated = false;
+  let lastAppliedSky = null;
+  let lastSolarArcQuarterMin = -1;
+  let lastTodayPrayerStripKey = '';
+
   function populatePrayerCitySelect() {
-    dom.selectPrayerCity.innerHTML = '';
+    if (prayerCitiesPopulated || !dom.selectPrayerCity) return;
+    prayerCitiesPopulated = true;
+    const frag = document.createDocumentFragment();
     for (const city of PRAYER_CITIES) {
       const opt = document.createElement('option');
       opt.value = city.id;
       opt.textContent = city.name;
-      dom.selectPrayerCity.appendChild(opt);
+      frag.appendChild(opt);
     }
+    dom.selectPrayerCity.innerHTML = '';
+    dom.selectPrayerCity.appendChild(frag);
   }
 
   /**
    * Adapte dynamiquement le ciel (aube, matin, zénith, après-midi, crépuscule, nuit étoilée)
-   * et déplace l'astre solaire/lunaire en temps réel sur l'arc d'horizon.
+   * et déplace l'astre solaire/lunaire sur l'arc d'horizon (uniquement quand visible / nécessaire).
    */
-  function updateSkyAndSolarArc(now = new Date()) {
+  function updateSkyAndSolarArc(now = new Date(), force = false) {
     ensurePrayerScheduleFresh();
     const times = prayerCache.today.times;
     const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
@@ -3329,9 +3338,27 @@
       phaseLabel = 'Crépuscule · Prochaine prière';
     }
 
-    document.documentElement.setAttribute('data-sky', sky);
-    if (dom.prayerHero) dom.prayerHero.setAttribute('data-sky', sky);
-    if (dom.prayerPhaseLabel) dom.prayerPhaseLabel.textContent = phaseLabel;
+    // Ne modifie l'attribut racine que lorsque la phase du ciel change réellement
+    if (sky !== lastAppliedSky) {
+      lastAppliedSky = sky;
+      document.documentElement.setAttribute('data-sky', sky);
+      if (dom.prayerHero) dom.prayerHero.setAttribute('data-sky', sky);
+      if (dom.prayerPhaseLabel) dom.prayerPhaseLabel.textContent = phaseLabel;
+    }
+
+    // Si l'onglet Prières n'est pas affiché, inutile de recalculer le SVG solaire chaque seconde
+    if (!force && currentView !== 'prayers') return;
+
+    const quarterMin = Math.floor((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 15);
+    if (!force && quarterMin === lastSolarArcQuarterMin) return;
+    lastSolarArcQuarterMin = quarterMin;
+
+    if (dom.prayerHero && dom.prayerHero.getAttribute('data-sky') !== sky) {
+      dom.prayerHero.setAttribute('data-sky', sky);
+    }
+    if (dom.prayerPhaseLabel && dom.prayerPhaseLabel.textContent !== phaseLabel) {
+      dom.prayerPhaseLabel.textContent = phaseLabel;
+    }
 
     // Position réelle sur l'arc quadratique (P0=(24,62), P1=(160,-26), P2=(296,62))
     const isDaytime = nowMin >= sunrise && nowMin <= maghrib;
@@ -3375,33 +3402,48 @@
   }
 
   /** Met à jour le bandeau rapide sur Aujourd'hui + le compte à rebours temps réel (1 fois/sec). */
-  function updatePrayerCountdownTick() {
+  function updatePrayerCountdownTick(force = false) {
     const now = new Date();
     const dateChanged = prayerCache.dateKey && prayerCache.dateKey !== formatDateKey(now);
     if (dateChanged) {
       ensurePrayerScheduleFresh(true);
-      renderPrayerSummaryAndView();
+      if (currentView === 'prayers') {
+        renderPrayerSummaryAndView();
+      } else {
+        lastTodayPrayerStripKey = '';
+      }
       return;
     }
 
     const next = getNextPrayerInfo(now);
     const nextSignature = `${next.key}|${next.isTomorrow}`;
 
-    // Dès qu'on vient de franchir une prière, on rafraîchit toute la liste des statuts
+    // Dès qu'on vient de franchir une prière, on rafraîchit si on est sur Prières
     if (prayerCache.lastNextKey && prayerCache.lastNextKey !== nextSignature) {
-      renderPrayerSummaryAndView();
-      return;
+      prayerCache.lastNextKey = nextSignature;
+      lastTodayPrayerStripKey = '';
+      if (currentView === 'prayers') {
+        renderPrayerSummaryAndView();
+        return;
+      }
     }
     prayerCache.lastNextKey = nextSignature;
 
-    dom.todayPrayerName.textContent = `Prochaine prière : ${next.name}`;
-    dom.todayPrayerTime.textContent = next.time;
-    dom.todayPrayerCountdown.textContent = `${formatCountdownCompact(next.remainingSeconds)} · ${state.prayers.label.split(',')[0]}`;
+    const compactText = `${formatCountdownCompact(next.remainingSeconds)} · ${state.prayers.label.split(',')[0]}`;
+    const stripKey = `${next.name}|${next.time}|${compactText}`;
+    if (force || stripKey !== lastTodayPrayerStripKey) {
+      lastTodayPrayerStripKey = stripKey;
+      dom.todayPrayerName.textContent = `Prochaine prière : ${next.name}`;
+      dom.todayPrayerTime.textContent = next.time;
+      dom.todayPrayerCountdown.textContent = compactText;
+    }
 
-    dom.prayerNextName.textContent = next.name;
-    dom.prayerNextTime.textContent = next.time;
-    dom.prayerCountdown.textContent = formatCountdownHMS(next.remainingSeconds);
-    updateSkyAndSolarArc(now);
+    if (force || currentView === 'prayers') {
+      dom.prayerNextName.textContent = next.name;
+      dom.prayerNextTime.textContent = next.time;
+      dom.prayerCountdown.textContent = formatCountdownHMS(next.remainingSeconds);
+    }
+    updateSkyAndSolarArc(now, force);
   }
 
   /** Affiche l'aperçu des changements d'horaires prévus demain (Fajr / Maghrib / etc.). */
@@ -3427,6 +3469,7 @@
 
   /** Rendu complet de l'espace Prières et du bandeau Aujourd'hui. */
   function renderPrayerSummaryAndView() {
+    populatePrayerCitySelect();
     ensurePrayerScheduleFresh();
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -3440,7 +3483,7 @@
     dom.prayerAutoStatus.textContent = p.remindersEnabled ? 'Rappels auto actifs' : 'Rappels en pause';
 
     // Bandeau rapide & compte à rebours
-    updatePrayerCountdownTick();
+    updatePrayerCountdownTick(true);
 
     // Liste des 6 créneaux (5 prières avec suivi ✓ + Lever du soleil)
     const doneToday = new Set(getTodayCompletedPrayers());
@@ -7547,15 +7590,20 @@
     }
   }
 
+  let quranSurahsPopulated = false;
+
   function populateQuranSurahSelect() {
-    if (!dom.selectQuranSurah) return;
-    dom.selectQuranSurah.innerHTML = '';
+    if (quranSurahsPopulated || !dom.selectQuranSurah) return;
+    quranSurahsPopulated = true;
+    const frag = document.createDocumentFragment();
     QURAN_SURAHS.forEach(([fr, ar, meaning, verses], idx) => {
       const opt = document.createElement('option');
       opt.value = String(idx + 1);
       opt.textContent = `${idx + 1}. ${fr} (${meaning}) — ${ar} · ${verses} v.`;
-      dom.selectQuranSurah.appendChild(opt);
+      frag.appendChild(opt);
     });
+    dom.selectQuranSurah.innerHTML = '';
+    dom.selectQuranSurah.appendChild(frag);
   }
 
   function computeQuranStreak() {
@@ -7573,6 +7621,7 @@
 
   function renderQuranWird() {
     if (!dom.quranDailyPill || !state.quran) return;
+    populateQuranSurahSelect();
     const q = state.quran;
     const todayKey = formatDateKey();
     if (q.lastDate !== todayKey) {
@@ -8398,13 +8447,24 @@
   function renderAll() {
     renderHeaderAndProgress();
     renderActiveTimer();
-    renderTaskList();
-    renderPrayerSummaryAndView();
-    renderTasbih();
-    renderDuas();
-    renderQuranWird();
-    renderAdhkar();
-    renderSettingsAndStats();
+    updatePrayerCountdownTick(true);
+    updateNotificationUI();
+    updateConnectivityUI();
+
+    // Rendu paresseux : ne construit que la vue actuellement visible (les autres se rendent à l'ouverture d'onglet)
+    if (currentView === 'today') {
+      renderTaskList();
+    } else if (currentView === 'prayers') {
+      renderPrayerSummaryAndView();
+    } else if (currentView === 'quran') {
+      renderQuranWird();
+    } else if (currentView === 'spiritual') {
+      renderTasbih();
+      renderDuas();
+      renderAdhkar();
+    } else if (currentView === 'settings') {
+      renderSettingsAndStats();
+    }
   }
 
   /* ==========================================================================
@@ -8527,7 +8587,11 @@
     if (!isPrayers && qiblaCompassState.active) {
       stopLiveQiblaCompass();
     }
-    if (isPrayers) {
+    if (isToday) {
+      renderHeaderAndProgress();
+      renderTaskList();
+      updatePrayerCountdownTick(true);
+    } else if (isPrayers) {
       renderPrayerSummaryAndView();
     } else if (isQuran) {
       renderQuranWird();
@@ -8540,7 +8604,7 @@
     }
     renderActiveTimer();
     syncFloatingQuranPill();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   function setModalDuration(totalMinutes) {
@@ -8779,7 +8843,7 @@
 
     if (dom.swStatusText) {
       if (swReady) {
-        dom.swStatusText.textContent = 'Actif (45 fichiers · v32)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v33)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -8810,8 +8874,14 @@
           });
         });
 
-        await navigator.serviceWorker.ready;
+        const readyReg = await navigator.serviceWorker.ready;
         updateConnectivityUI();
+
+        // Pré-cache en douceur les 30 audios locaux 1,5s après le chargement (sans bloquer l'interface)
+        setTimeout(() => {
+          const worker = navigator.serviceWorker.controller || readyReg.active;
+          if (worker) worker.postMessage({ type: 'WARM_AUDIO_CACHE' });
+        }, 1500);
       } catch (error) {
         console.warn('Service Worker non enregistré (normal hors HTTPS/localhost) :', error);
         updateConnectivityUI();
@@ -9986,9 +10056,6 @@
     state = loadState();
     applyTheme();
     generateLocalAppleTouchIcon();
-    populatePrayerCitySelect();
-    populateQuranSurahSelect();
-    populateCoachVoiceSelect();
     setupAudioUnlock();
     setupPressRipples();
     handleDateRollover(false);
@@ -10005,11 +10072,22 @@
       requestPrayerGpsLocation(true);
     }
 
-    // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (prière + chronomètre)
+    // Préchauffage discret des listes secondaires après le premier affichage
+    const deferWarmup = typeof window.requestIdleCallback === 'function'
+      ? (fn) => window.requestIdleCallback(fn, { timeout: 1200 })
+      : (fn) => setTimeout(fn, 250);
+    deferWarmup(() => {
+      populatePrayerCitySelect();
+      populateQuranSurahSelect();
+      populateCoachVoiceSelect();
+    });
+
+    // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (pause automatique si app cachée)
     checkDueReminders();
     tickActiveTimer();
     setInterval(checkDueReminders, REMINDER_CHECK_INTERVAL_MS);
     setInterval(() => {
+      if (document.hidden) return;
       updatePrayerCountdownTick();
       tickActiveTimer();
       tickQuranSleepTimer();

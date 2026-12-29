@@ -1,15 +1,26 @@
 /**
- * Service Worker — "Mizan" (PWA 100 % Hors Ligne)
- * Stratégie : Cache-First avec pré-cache complet des fichiers de l'app + Adhan_Net.mp3
- * Inclut la gestion des requêtes HTTP Range (206 Partial Content) pour l'audio hors ligne sur iOS/Android.
+ * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
+ * Architecture 2 étages :
+ *   1. CORE_CACHE (mizan-core-v33) : 15 fichiers essentiels (~1,6 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 30 fichiers audio locaux (~9,7 Mo)
+ *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
+ * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-offline-v32';
+const CACHE_NAME = 'mizan-core-v33';
+const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v1';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v1';
 
-// Fichiers essentiels mis en cache dès l'installation (application + polices locales + icônes PNG + Adhan + 16 Duas + Guide Coran + 6 récitateurs + versets courts)
-const ASSETS_TO_CACHE = [
+const PRESERVED_CACHES = new Set([
+  CACHE_NAME,
+  AUDIO_BUNDLE_CACHE,
+  QURAN_USER_CACHE,
+  QURAN_VERSES_CACHE
+]);
+
+// Étage 1 : fichiers essentiels au démarrage instantané (~1,2 Mo : interface, polices, logo & versets courts)
+const CORE_ASSETS = [
   './',
   './index.html',
   './style.css',
@@ -24,9 +35,12 @@ const ASSETS_TO_CACHE = [
   './fonts/amiri-700-arabic.woff2',
   './icon-192.png',
   './icon-512.png',
+  './quran-verses-short.json'
+];
+
+// Étage 2 : bibliothèque audio intégrée (Adhan en priorité n°1, puis sourates & Duas — persistante entre mises à jour)
+const AUDIO_BUNDLE_ASSETS = [
   './Adhan_Net.mp3',
-  './quran-guide-114.mp3',
-  './quran-verses-short.json',
   './quran-audio/001.mp3',
   './quran-audio/108.mp3',
   './quran-audio/109.mp3',
@@ -55,31 +69,76 @@ const ASSETS_TO_CACHE = [
   './duas-audio/bien-ici-au-dela.mp3',
   './duas-audio/sortie-maison.mp3',
   './duas-audio/avant-dormir.mp3',
-  './duas-audio/pour-parents.mp3'
+  './duas-audio/pour-parents.mp3',
+  './quran-guide-114.mp3'
 ];
 
-// 1. INSTALLATION : mise en cache immédiate de tous les fichiers locaux + Adhan
+let audioWarmupRunning = false;
+
+/** Pré-cache les 30 fichiers audio locaux doucement (2 par 2) sans ralentir le téléphone. */
+async function warmAudioBundleInBackground() {
+  if (audioWarmupRunning) return;
+  audioWarmupRunning = true;
+  try {
+    const cache = await caches.open(AUDIO_BUNDLE_CACHE);
+    for (let i = 0; i < AUDIO_BUNDLE_ASSETS.length; i += 2) {
+      const batch = AUDIO_BUNDLE_ASSETS.slice(i, i + 2);
+      await Promise.all(
+        batch.map(async (assetUrl) => {
+          try {
+            const existing = await cache.match(assetUrl, { ignoreSearch: true });
+            if (existing) return;
+            const resp = await fetch(assetUrl, { cache: 'default' });
+            if (resp && resp.status === 200) {
+              await cache.put(assetUrl, resp);
+            }
+          } catch (_) {
+            // Hors ligne temporaire : sera réessayé au prochain lancement
+          }
+        })
+      );
+    }
+  } finally {
+    audioWarmupRunning = false;
+  }
+}
+
+function isAudioAssetPath(pathname) {
+  return pathname.endsWith('/Adhan_Net.mp3')
+    || pathname.includes('/quran-audio/')
+    || pathname.includes('/duas-audio/')
+    || pathname.endsWith('/quran-guide-114.mp3');
+}
+
+// 1. INSTALLATION RAPIDE : uniquement les 15 fichiers cœur (~1,6 Mo)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then((cache) => cache.addAll(CORE_ASSETS))
       .then(() => self.skipWaiting())
   );
 });
 
-// 2. ACTIVATION : suppression des anciens caches de l'app (tout en préservant les sourates téléchargées par l'utilisateur)
+// 2. ACTIVATION : purge les anciens caches cœur tout en gardant les audios et sourates déjà en cache
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME && name !== QURAN_USER_CACHE && name !== QURAN_VERSES_CACHE)
+            .filter((name) => !PRESERVED_CACHES.has(name))
             .map((name) => caches.delete(name))
         )
       )
       .then(() => self.clients.claim())
   );
+});
+
+// Message de l'application pour lancer le pré-chargement silencieux des audios après affichage
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'WARM_AUDIO_CACHE') {
+    event.waitUntil(warmAudioBundleInBackground());
+  }
 });
 
 /** Construit une réponse 206 Partial Content depuis le cache pour les lecteurs audio (Safari iOS / Chrome). */
@@ -123,16 +182,15 @@ async function buildRangeResponse(request, cachedResponse) {
   });
 }
 
-// 3. INTERCEPTION RÉSEAU (FETCH) : stratégie Cache-First stricte
+// 3. INTERCEPTION RÉSEAU (FETCH) : Cache-First ultra-rapide + mise en cache audio à la demande
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
-  // On ne traite que les requêtes GET de même origine
   if (request.method !== 'GET') return;
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  // Pour la navigation (ouverture de l'app ou rechargement), servir index.html depuis le cache
+  // Navigation : index.html immédiat depuis le cache cœur
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.match('./index.html', { ignoreSearch: true })
@@ -142,18 +200,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const targetCacheName = isAudioAssetPath(requestUrl.pathname) ? AUDIO_BUNDLE_CACHE : CACHE_NAME;
+
   // Requêtes audio avec en-tête Range (iOS Safari / lecteur audio natif)
   if (request.headers.has('range')) {
     event.respondWith(
       caches.match(request.url, { ignoreSearch: true }).then((cached) => {
         if (cached) return buildRangeResponse(request, cached);
+        // Si pas encore pré-caché : on sert le réseau immédiatement et on sauvegarde en parallèle
+        if (isAudioAssetPath(requestUrl.pathname)) {
+          fetch(requestUrl.href)
+            .then((fullResp) => {
+              if (fullResp && fullResp.status === 200) {
+                caches.open(AUDIO_BUNDLE_CACHE).then((c) => c.put(requestUrl.href, fullResp));
+              }
+            })
+            .catch(() => {});
+        }
         return fetch(request);
       })
     );
     return;
   }
 
-  // Cache-First pour toutes les ressources locales (CSS, JS, manifest, Adhan_Net.mp3)
+  // Cache-First pour toutes les ressources locales (CSS, JS, polices, icônes, audio)
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
@@ -164,7 +234,7 @@ self.addEventListener('fetch', (event) => {
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
             const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
+            caches.open(targetCacheName).then((cache) => cache.put(request, responseClone));
           }
           return networkResponse;
         })
@@ -206,11 +276,4 @@ self.addEventListener('notificationclick', (event) => {
       }
     })
   );
-});
-
-// 5. MESSAGES DE L'APPLICATION
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
 });
