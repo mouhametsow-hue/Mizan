@@ -5283,6 +5283,156 @@ input[type="number"]:focus {
   font-weight: 700;
 }
 
+/* Carte Compte Mizan & Sauvegarde automatique */
+.cloud-account-card {
+  border-color: var(--gold-border);
+  background: linear-gradient(155deg, var(--surface-solid) 0%, var(--surface) 100%);
+}
+
+.cloud-desc {
+  margin: 0 0 13px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.cloud-desc strong {
+  color: var(--text);
+}
+
+.cloud-signed-in-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 12px;
+}
+
+.cloud-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--accent) 0%, var(--accent-2) 100%);
+  border: 1.5px solid var(--gold-border);
+  color: #FDF7E6;
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px var(--accent-glow);
+}
+
+.cloud-user-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cloud-user-meta strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-user-meta > span:not(.cloud-sync-pill) {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.cloud-sync-pill.is-syncing {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cloud-sync-pill.is-pending {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.cloud-sync-pill.is-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.cloud-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-actions-row .btn-small {
+  flex: 1;
+}
+
+.cloud-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 13px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.cloud-auth-tab {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cloud-auth-tab.active {
+  background: var(--surface-solid);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.cloud-forgot-btn {
+  display: inline-block;
+  margin: -4px 0 10px;
+  padding: 4px 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.cloud-auth-info {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 /* Sélecteur de taille d'écriture globale */
 .setting-row-stack {
   flex-direction: column;
@@ -5704,6 +5854,7 @@ input[type="number"]:focus {
     gap: 14px;
   }
 
+  #settings-subview-prefs > .cloud-account-card,
   #settings-subview-prefs > .admin-panel-card,
   #settings-subview-prefs > .app-version-footer {
     grid-column: 1 / -1;
