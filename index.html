@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://api.alquran.cloud https://cjqflzuaguhpxucgnuvi.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://api.alquran.cloud https://cjqflzuaguhpxucgnuvi.supabase.co https://mouhametsow-hue.github.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <title>Mizan — Équilibre, Tâches &amp; Prières</title>
   <meta name="description" content="Mizan : organisation quotidienne, chronomètre vocal, horaires de prière automatiques, Adhan, Coran et Dhikr, 100 % hors ligne.">
@@ -139,14 +139,15 @@
       </div>
     </aside>
 
-    <!-- Bannière de mise à jour hors ligne prête (1 clic) -->
+    <!-- Bannière de mise à jour prête (PWA 1 clic & détecteur APK Android) -->
     <aside class="install-banner" id="update-banner" hidden>
       <div class="install-banner-text">
-        <strong>Nouvelle version prête</strong>
-        <span>Actualisez en un clic pour profiter des dernières améliorations.</span>
+        <strong id="update-banner-title">Nouvelle version prête</strong>
+        <span id="update-banner-desc">Actualisez en un clic pour profiter des dernières améliorations.</span>
       </div>
       <div class="install-banner-actions">
         <button type="button" class="btn-small btn-primary" id="btn-reload-update">Actualiser</button>
+        <button type="button" class="btn-small btn-ghost" id="btn-dismiss-update" aria-label="Plus tard">✕</button>
       </div>
     </aside>
 

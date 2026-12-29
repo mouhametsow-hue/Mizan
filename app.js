@@ -533,7 +533,10 @@
     iosInstallBanner: document.getElementById('ios-install-banner'),
     btnDismissIosInstall: document.getElementById('btn-dismiss-ios-install'),
     updateBanner: document.getElementById('update-banner'),
+    updateBannerTitle: document.getElementById('update-banner-title'),
+    updateBannerDesc: document.getElementById('update-banner-desc'),
     btnReloadUpdate: document.getElementById('btn-reload-update'),
+    btnDismissUpdate: document.getElementById('btn-dismiss-update'),
 
     viewToday: document.getElementById('view-today'),
     viewPrayers: document.getElementById('view-prayers'),
@@ -2526,6 +2529,7 @@
         }
         syncNativeAlarms(false);
         updateNotificationUI();
+        checkNativeApkUpdate(false);
       });
 
       // Bouton Retour matériel Android : ferme les modales ou revient à Tâches avant de quitter
@@ -9895,7 +9899,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v37)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v38)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -9904,9 +9908,60 @@
     }
   }
 
+  const APP_BUILD_VERSION = 38;
+  const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
+  let pendingNativeApkUrl = '';
+  let lastUpdateCheckAt = 0;
+
+  function checkPwaServiceWorkerUpdate(force = false) {
+    if (isNativeCapacitor() || !swRegistration || !navigator.onLine) return;
+    const now = Date.now();
+    if (!force && (now - lastUpdateCheckAt) < 60000) return;
+    lastUpdateCheckAt = now;
+    try {
+      swRegistration.update().catch(() => {});
+    } catch (_) {}
+  }
+
+  /** Vérifie discrètement si une nouvelle version de Mizan.apk est disponible sur GitHub. */
+  async function checkNativeApkUpdate(force = false) {
+    if (!isNativeCapacitor() || !navigator.onLine) return;
+    const now = Date.now();
+    if (!force && (now - lastUpdateCheckAt) < 600000) return;
+    lastUpdateCheckAt = now;
+    try {
+      const res = await fetch(`${REMOTE_VERSION_URL}?t=${now}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const remoteCode = Number(data?.versionCode) || 0;
+      if (remoteCode > APP_BUILD_VERSION) {
+        pendingNativeApkUrl = (typeof data.apkUrl === 'string' && data.apkUrl.startsWith('https://'))
+          ? data.apkUrl
+          : 'https://mouhametsow-hue.github.io/Mizan/download.html';
+        if (dom.updateBannerTitle) {
+          dom.updateBannerTitle.textContent = `Mise à jour Mizan prête (v${data.versionName || remoteCode})`;
+        }
+        if (dom.updateBannerDesc) {
+          dom.updateBannerDesc.textContent = typeof data.notes === 'string' && data.notes.trim()
+            ? data.notes.trim()
+            : 'Téléchargez la nouvelle version Android en un clic.';
+        }
+        if (dom.btnReloadUpdate) {
+          dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+        }
+        if (dom.updateBanner) {
+          dom.updateBanner.hidden = false;
+        }
+      }
+    } catch (_) {
+      // Hors ligne ou réseau indisponible : ignoré silencieusement
+    }
+  }
+
   function registerServiceWorker() {
     if (isNativeCapacitor()) {
       updateConnectivityUI();
+      setTimeout(() => checkNativeApkUpdate(true), 2200);
       return;
     }
     if (!('serviceWorker' in navigator)) {
@@ -9917,7 +9972,14 @@
     window.addEventListener('load', async () => {
       try {
         const hadController = Boolean(navigator.serviceWorker.controller);
-        swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        swRegistration = await navigator.serviceWorker.register('./sw.js', {
+          scope: './',
+          updateViaCache: 'none'
+        });
+
+        if (swRegistration.waiting && hadController && dom.updateBanner) {
+          dom.updateBanner.hidden = false;
+        }
 
         // Détecte une nouvelle version du Service Worker pour proposer un rechargement en 1 clic
         swRegistration.addEventListener('updatefound', () => {
@@ -9932,8 +9994,9 @@
 
         const readyReg = await navigator.serviceWorker.ready;
         updateConnectivityUI();
+        checkPwaServiceWorkerUpdate(true);
 
-        // Pré-cache en douceur les 30 audios locaux 1,5s après le chargement (sans bloquer l'interface)
+        // Pré-cache en douceur les 31 audios locaux 1,5s après le chargement (sans bloquer l'interface)
         setTimeout(() => {
           const worker = navigator.serviceWorker.controller || readyReg.active;
           if (worker) worker.postMessage({ type: 'WARM_AUDIO_CACHE' });
@@ -10960,7 +11023,18 @@
     });
 
     if (dom.btnReloadUpdate) {
-      dom.btnReloadUpdate.addEventListener('click', () => window.location.reload());
+      dom.btnReloadUpdate.addEventListener('click', () => {
+        if (isNativeCapacitor() && pendingNativeApkUrl) {
+          window.open(pendingNativeApkUrl, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        window.location.reload();
+      });
+    }
+    if (dom.btnDismissUpdate && dom.updateBanner) {
+      dom.btnDismissUpdate.addEventListener('click', () => {
+        dom.updateBanner.hidden = true;
+      });
     }
 
     // Notifications locales
@@ -11123,6 +11197,8 @@
       updateConnectivityUI();
       renderCloudAccountUI();
       if (cloudSession?.user?.id) syncCloudState({ mode: 'auto' });
+      checkPwaServiceWorkerUpdate(true);
+      checkNativeApkUpdate(false);
     });
     window.addEventListener('offline', () => {
       updateConnectivityUI();
@@ -11156,6 +11232,8 @@
         renderPrayerSummaryAndView();
         if (state.prayers.autoGps) requestPrayerGpsLocation(true);
         if (cloudSession?.user?.id && navigator.onLine) syncCloudState({ mode: 'auto' });
+        checkPwaServiceWorkerUpdate(false);
+        checkNativeApkUpdate(false);
       }
     });
     window.addEventListener('focus', () => {
