@@ -3008,11 +3008,13 @@
     dom.btnHeaderNotif.classList.toggle('is-active', permission === 'granted');
     dom.headerNotifDot.hidden = !(permission === 'default' && hasPendingReminders);
 
-    // Carte d'incitation douce sur l'écran Aujourd'hui
-    dom.notifCallout.hidden = !(
-      permission === 'default'
-      && !state.settings.notifPromptDismissed
-    );
+    // Carte d'incitation douce sur l'écran Aujourd'hui (si présente)
+    if (dom.notifCallout) {
+      dom.notifCallout.hidden = !(
+        permission === 'default'
+        && !state.settings.notifPromptDismissed
+      );
+    }
 
     // Panneau Paramètres
     if (isNativeCapacitor() && permission === 'granted') {
@@ -3881,8 +3883,9 @@
     updateSkyAndSolarArc(now, force);
   }
 
-  /** Affiche l'aperçu des changements d'horaires prévus demain (Fajr / Maghrib / etc.). */
+  /** Affiche l'aperçu des changements d'horaires prévus demain (si l'élément est présent). */
   function renderTomorrowShiftSummary() {
+    if (!dom.prayerTomorrowDiff) return;
     const diffs = [];
     for (const item of PRAYER_ITEMS) {
       if (!item.obligatory) continue;
@@ -3915,7 +3918,9 @@
     // En-tête héroïque
     dom.prayerLocationLabel.textContent = p.label;
     dom.prayerHijriDate.textContent = formatHijriDate(now);
-    dom.prayerAutoStatus.textContent = p.remindersEnabled ? 'Rappels auto actifs' : 'Rappels en pause';
+    if (dom.prayerAutoStatus) {
+      dom.prayerAutoStatus.textContent = p.remindersEnabled ? 'Rappels auto actifs' : 'Rappels en pause';
+    }
 
     // Bandeau rapide & compte à rebours
     updatePrayerCountdownTick(true);
@@ -3971,22 +3976,22 @@
       const statusEl = document.createElement('span');
       statusEl.className = 'prayer-row-status';
       if (!item.obligatory) {
-        statusEl.textContent = 'Fin du temps de Fajr (informatif)';
+        statusEl.textContent = '';
       } else if (isPrayed) {
-        statusEl.textContent = '✓ Accomplie aujourd\'hui';
+        statusEl.textContent = '✓ Accomplie';
       } else if (isNext) {
         statusEl.textContent = p.leadMinutes > 0 && p.remindersEnabled && p.enabledPrayers[item.key]
-          ? `Prochaine · Rappel ${p.leadMinutes} min avant`
+          ? `Prochaine · −${p.leadMinutes} min`
           : 'Prochaine prière';
-      } else if (isPassed) {
-        statusEl.textContent = 'Heure passée';
       } else {
-        statusEl.textContent = p.remindersEnabled && p.enabledPrayers[item.key]
-          ? 'Rappel auto programmé'
-          : 'À venir (rappel muet)';
+        statusEl.textContent = '';
       }
 
-      info.append(nameEl, statusEl);
+      if (statusEl.textContent) {
+        info.append(nameEl, statusEl);
+      } else {
+        info.append(nameEl);
+      }
 
       const timeEl = document.createElement('strong');
       timeEl.className = 'prayer-row-time';
@@ -4039,7 +4044,7 @@
 
     const volumePct = Math.round((p.adhanVolume || 0.85) * 100);
     dom.rangeAdhanVolume.value = String(volumePct);
-    dom.adhanVolumeLabel.textContent = `${volumePct} % · Adhan intégré hors ligne`;
+    dom.adhanVolumeLabel.textContent = `${volumePct} %`;
     updateAdhanPlayingUI();
 
     dom.selectPrayerCity.value = p.cityId;
@@ -10018,7 +10023,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v43)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v44)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10027,7 +10032,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 43;
+  const APP_BUILD_VERSION = 44;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
@@ -11102,23 +11107,27 @@
       }
     });
 
-    dom.selectCoachVoice.addEventListener('change', () => {
-      state.settings.coachVoiceURI = dom.selectCoachVoice.value || 'auto';
-      saveState();
-      populateCoachVoiceSelect();
-      if (state.settings.soundEnabled) {
-        speakFrenchTimer('Bonjour ! Voici votre nouvelle voix de coach. Continuez sur cette belle lancée !', false, true);
-      }
-    });
+    if (dom.selectCoachVoice) {
+      dom.selectCoachVoice.addEventListener('change', () => {
+        state.settings.coachVoiceURI = dom.selectCoachVoice.value || 'auto';
+        saveState();
+        populateCoachVoiceSelect();
+        if (state.settings.soundEnabled) {
+          speakFrenchTimer('Bonjour ! Voici votre nouvelle voix de coach. Continuez sur cette belle lancée !', false, true);
+        }
+      });
+    }
 
-    dom.btnTestCoachVoice.addEventListener('click', () => {
-      ensureAudioContext();
-      if (!state.settings.soundEnabled) {
-        showToast('Activez d\'abord « Son des rappels » ci-dessus.');
-        return;
-      }
-      speakFrenchTimer('Bravo ! Excellent travail aujourd\'hui, continuez comme ça !', false, true);
-    });
+    if (dom.btnTestCoachVoice) {
+      dom.btnTestCoachVoice.addEventListener('click', () => {
+        ensureAudioContext();
+        if (!state.settings.soundEnabled) {
+          showToast('Activez d\'abord « Son des rappels » ci-dessus.');
+          return;
+        }
+        speakFrenchTimer('Bravo ! Excellent travail aujourd\'hui, continuez comme ça !', false, true);
+      });
+    }
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
       window.speechSynthesis.addEventListener('voiceschanged', populateCoachVoiceSelect);
@@ -11165,12 +11174,16 @@
       }
     });
     dom.btnEnableNotif.addEventListener('click', requestNotificationPermission);
-    dom.btnCalloutEnable.addEventListener('click', requestNotificationPermission);
-    dom.btnCalloutClose.addEventListener('click', () => {
-      state.settings.notifPromptDismissed = true;
-      saveState();
-      updateNotificationUI();
-    });
+    if (dom.btnCalloutEnable) {
+      dom.btnCalloutEnable.addEventListener('click', requestNotificationPermission);
+    }
+    if (dom.btnCalloutClose) {
+      dom.btnCalloutClose.addEventListener('click', () => {
+        state.settings.notifPromptDismissed = true;
+        saveState();
+        updateNotificationUI();
+      });
+    }
     dom.btnTestReminder.addEventListener('click', testLocalReminder);
 
     // Nettoyage, Sauvegarde & Outils Admin
@@ -11179,8 +11192,12 @@
       dom.btnExportEncrypted.addEventListener('click', () => openCryptoModal('encrypt'));
     }
     dom.btnExportJson.addEventListener('click', exportDataAsJson);
-    dom.btnImportJson.addEventListener('click', () => dom.inputImportFile.click());
-    dom.inputImportFile.addEventListener('change', handleImportFileSelected);
+    if (dom.btnImportJson && dom.inputImportFile) {
+      dom.btnImportJson.addEventListener('click', () => dom.inputImportFile.click());
+    }
+    if (dom.inputImportFile) {
+      dom.inputImportFile.addEventListener('change', handleImportFileSelected);
+    }
     if (dom.btnWipeAllData) {
       dom.btnWipeAllData.addEventListener('click', promptWipeAllLocalData);
     }

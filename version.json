@@ -1,7 +1,7 @@
 {
-  "versionCode": 43,
-  "versionName": "1.0.43",
+  "versionCode": 44,
+  "versionName": "1.0.44",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Libellé « Mettre à jour », architecture allégée et boutons harmonisés."
+  "notes": "Interface épurée : suppression des textes superflus et des blocs redondants sur tous les écrans."
 }

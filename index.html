@@ -298,24 +298,6 @@
           </span>
         </button>
 
-        <!-- Carte d'incitation douce pour activer les notifications locales -->
-        <div class="notif-callout" id="notif-callout" hidden>
-          <div class="notif-callout-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </div>
-          <div class="notif-callout-body">
-            <strong>Activer les rappels locaux ?</strong>
-            <p>Recevez une alerte sonore et visuelle à l'heure de vos tâches, même sans internet.</p>
-          </div>
-          <div class="notif-callout-actions">
-            <button type="button" class="btn-small btn-primary" id="btn-callout-enable">Activer</button>
-            <button type="button" class="btn-small btn-ghost" id="btn-callout-close" aria-label="Plus tard">Plus tard</button>
-          </div>
-        </div>
-
         <!-- Barre de filtres rapides + bouton loupe repliable -->
         <div class="filter-row">
           <div class="filter-bar" role="tablist" aria-label="Filtrer les tâches">
@@ -399,8 +381,7 @@
                 <span id="prayer-location-label">Dakar</span>
               </span>
               <div class="prayer-hero-top-right">
-                <span class="prayer-auto-badge" id="prayer-auto-status">Actualisation auto</span>
-                <button type="button" class="prayer-gear-btn" id="btn-open-prayer-settings" aria-label="Configurer l'Adhan, la ville et la méthode de calcul" title="Réglages Adhan & Position">
+                <button type="button" class="prayer-gear-btn" id="btn-open-prayer-settings" aria-label="Réglages Adhan et position" title="Réglages Adhan & Position">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="3"></circle>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -471,18 +452,7 @@
             </div>
 
             <div class="prayer-list" id="prayer-list" role="list"></div>
-
-            <!-- Aperçu des variations du lendemain (preuve d'actualisation automatique) -->
-            <div class="prayer-diff-bar" id="prayer-tomorrow-diff"></div>
           </section>
-
-          <button type="button" class="btn-secondary btn-full prayer-config-cta" id="btn-open-prayer-settings-footer">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-            <span>Réglages Adhan, ville &amp; méthode</span>
-          </button>
         </div>
 
         <!-- Sous-vue Prières 2 : Boussole Qibla 100 % hors ligne -->
@@ -586,9 +556,6 @@
             <div class="quran-studio-body" id="quran-reciter-box">
               <!-- Carrousel tactile des 6 Grands Récitateurs -->
               <div class="quran-reciter-carousel-wrap">
-                <div class="quran-reciter-carousel-head">
-                  <span class="quran-reciter-picker-label">Choisir une voix · 6 grands récitateurs</span>
-                </div>
                 <div class="quran-reciter-carousel" id="quran-reciter-carousel" role="radiogroup" aria-label="Choisir la voix du récitateur du Coran">
                   <button type="button" class="reciter-chip active" role="radio" aria-checked="true" data-reciter-id="husary">
                     <span class="reciter-avatar" aria-hidden="true">MH</span>
@@ -713,36 +680,17 @@
 
               <!-- Recherche instantanée + Sélecteur direct des 114 sourates -->
               <div class="quran-surah-jump-wrap">
-                <label for="input-quran-search" class="quran-reciter-picker-label">Rechercher ou choisir une sourate (1 à 114)</label>
                 <div class="search-wrap quran-search-wrap">
                   <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="search" id="input-quran-search" placeholder="Yâ-Sîn, Al-Kahf, Al-Mulk, 36, يس..." autocomplete="off" aria-label="Rechercher parmi les 114 sourates">
+                  <input type="search" id="input-quran-search" placeholder="Rechercher une sourate (Yâ-Sîn, Al-Kahf, 36…)" autocomplete="off" aria-label="Rechercher parmi les 114 sourates">
                   <button type="button" class="search-clear-btn" id="btn-clear-quran-search" aria-label="Effacer la recherche de sourate" hidden>✕</button>
                 </div>
                 <div class="quran-search-results" id="quran-search-results" role="listbox" aria-label="Résultats de recherche de sourates" hidden></div>
                 <select class="select-input" id="select-quran-surah" aria-label="Liste complète des 114 sourates"></select>
               </div>
-
-              <!-- Guidage vocal d'accessibilité en français (rangé proprement dans un panneau pliable) -->
-              <details class="mizan-disclosure">
-                <summary>🔊 Guide vocal français (114 sourates)</summary>
-                <div class="quran-guide-extras">
-                  <button type="button" class="btn-small btn-secondary quran-announce-btn" id="btn-quran-speak-surah" aria-label="Annoncer le nom et les détails de cette sourate en français">
-                    <span>🔊</span>
-                    <span id="btn-quran-speak-label">Annoncer (FR)</span>
-                  </button>
-                  <button type="button" class="btn-small btn-secondary quran-tour-btn" id="btn-quran-tour" aria-label="Parcourir à voix haute l'index des 114 sourates">
-                    ▶ Index 1→114
-                  </button>
-                  <label class="quran-auto-voice-label">
-                    <input type="checkbox" id="toggle-quran-auto-voice" checked>
-                    <span>Annonce ◀ / ▶</span>
-                  </label>
-                </div>
-              </details>
             </div>
           </section>
 
@@ -833,11 +781,10 @@
           <section class="settings-card duas-section" id="duas-section">
             <div class="prayer-card-head">
               <h2 class="section-heading">Duas &amp; Invocations</h2>
-              <span class="prayer-auto-hint" id="duas-count-label">16 invocations hors ligne</span>
             </div>
 
-            <!-- Barre d'accessibilité vocale (Arabe uniquement, voix douce) & grand texte pour malvoyants -->
-            <div class="dua-a11y-bar" role="region" aria-label="Lecture vocale en arabe et accessibilité des duas">
+            <!-- Barre d'accessibilité vocale & grand texte -->
+            <div class="dua-a11y-bar" role="region" aria-label="Lecture vocale en arabe et taille du texte">
               <div class="dua-a11y-top">
                 <button type="button" class="btn-primary btn-dua-playall" id="btn-dua-play-all" aria-label="Écouter tous les duas affichés en arabe">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -845,7 +792,7 @@
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
                   </svg>
-                  <span id="btn-dua-play-all-label">Tout écouter (Arabe)</span>
+                  <span id="btn-dua-play-all-label">Tout écouter</span>
                 </button>
                 <button type="button" class="btn-danger btn-dua-stop" id="btn-dua-stop" hidden aria-label="Arrêter la lecture vocale des duas">
                   <span class="adhan-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
@@ -1068,7 +1015,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Mode sombre</strong>
-              <span>Interface adaptée à la faible luminosité</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-dark-mode" aria-label="Activer le mode sombre">
@@ -1079,7 +1025,6 @@
           <div class="setting-row setting-row-stack">
             <div class="setting-info">
               <strong>Taille de l'écriture</strong>
-              <span>Ajuste le confort de lecture dans toute l'application</span>
             </div>
             <div class="font-scale-picker" id="font-scale-picker" role="group" aria-label="Choisir la taille d'écriture">
               <button type="button" class="font-scale-btn active" data-font-scale="normal" aria-pressed="true">Normal</button>
@@ -1091,7 +1036,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Son des rappels</strong>
-              <span>Carillon doux intégré</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-sound" aria-label="Activer le son des rappels">
@@ -1102,7 +1046,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Félicitations vocales</strong>
-              <span>Une voix vous félicite et vous encourage à chaque tâche terminée</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-voice-cheers" aria-label="Activer les félicitations vocales">
@@ -1110,21 +1053,9 @@
             </label>
           </div>
 
-          <div class="form-group" style="margin-top: 12px; margin-bottom: 6px;">
-            <label for="select-coach-voice">Voix du coach (chronomètre &amp; félicitations)</label>
-            <div class="time-input-row">
-              <select class="select-input" id="select-coach-voice" aria-label="Choisir la voix française du coach">
-                <option value="auto">Automatique (meilleure voix humaine)</option>
-              </select>
-              <button type="button" class="btn-small btn-secondary" id="btn-test-coach-voice" title="Écouter cette voix">🔊 Écouter</button>
-            </div>
-            <span class="backup-note" id="coach-voice-hint" style="margin-top: 6px;">Sélection automatique de la voix française la plus naturelle disponible sur votre appareil.</span>
-          </div>
-
           <div class="setting-row">
             <div class="setting-info">
               <strong>Vibration tactile</strong>
-              <span>Retour haptique au cochage et aux rappels</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-vibration" aria-label="Activer la vibration tactile">
@@ -1135,7 +1066,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Écran allumé (chronomètre)</strong>
-              <span>Empêche la mise en veille pendant vos sessions révision / sport</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-wakelock" aria-label="Garder l'écran allumé pendant le chronomètre">
@@ -1145,8 +1075,7 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <strong>Code PIN de confidentialité</strong>
-              <span>Verrouille l'application avec votre code secret à 4 chiffres</span>
+              <strong>Verrouillage par code PIN</strong>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-pin-lock" aria-label="Activer le verrouillage par code PIN">
@@ -1162,8 +1091,8 @@
           <div class="form-group pin-autolock-group" id="pin-autolock-row" hidden>
             <label for="select-pin-autolock">Reverrouillage automatique</label>
             <select class="select-input" id="select-pin-autolock" aria-label="Délai de reverrouillage automatique">
-              <option value="immediate">Immédiat dès que je quitte l'app</option>
-              <option value="120" selected>Après 2 minutes d'absence</option>
+              <option value="immediate">Immédiat</option>
+              <option value="120" selected>Après 2 minutes</option>
               <option value="startup">Au démarrage uniquement</option>
             </select>
           </div>
@@ -1171,12 +1100,12 @@
 
         <!-- Notifications -->
         <section class="settings-card">
-          <h2 class="section-heading">Rappels &amp; notifications</h2>
+          <h2 class="section-heading">Notifications</h2>
 
           <div class="setting-row">
             <div class="setting-info">
-              <strong>Notifications du téléphone</strong>
-              <span id="notif-status-text">Vérification du statut...</span>
+              <strong>Rappels &amp; Adhan</strong>
+              <span id="notif-status-text">Vérification…</span>
             </div>
             <button type="button" class="btn-small btn-primary" id="btn-enable-notif">Activer</button>
           </div>
@@ -1184,7 +1113,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Notifications discrètes</strong>
-              <span>Masque le titre de vos tâches privées sur l'écran verrouillé</span>
+              <span>Masque le titre sur l'écran verrouillé</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-private-notifs" aria-label="Masquer le contenu privé dans les notifications">
@@ -1193,46 +1122,18 @@
           </div>
         </section>
 
-        <!-- Gestion des données locales (sauvegarde cloud déjà automatique ci-dessus) -->
+        <!-- Nettoyage rapide -->
         <section class="settings-card">
-          <h2 class="section-heading">Mes données</h2>
-
-          <div class="setting-actions-stack">
-            <button type="button" class="btn-danger-soft btn-full" id="btn-clean-completed">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                <path d="M10 11v6M14 11v6"></path>
-              </svg>
-              <span id="btn-clean-label">Nettoyer les tâches terminées</span>
-            </button>
-
-            <details class="mizan-disclosure">
-              <summary>Export / Import par fichier (optionnel)</summary>
-              <div class="backup-grid">
-                <button type="button" class="btn-secondary" id="btn-export-encrypted">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  <span>Exporter</span>
-                </button>
-
-                <button type="button" class="btn-secondary" id="btn-import-json">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="17 8 12 3 7 8"></polyline>
-                    <line x1="12" y1="3" x2="12" y2="15"></line>
-                  </svg>
-                  <span>Importer</span>
-                </button>
-                <input type="file" id="input-import-file" accept=".json,application/json" hidden>
-              </div>
-              <p class="backup-note" style="margin-top: 10px;">
-                Votre progression est déjà sauvegardée automatiquement avec votre compte Mizan. Cet export manuel sert uniquement à conserver un fichier local.
-              </p>
-            </details>
-          </div>
+          <h2 class="section-heading">Entretien</h2>
+          <button type="button" class="btn-danger-soft btn-full" id="btn-clean-completed">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6M14 11v6"></path>
+            </svg>
+            <span id="btn-clean-label">Nettoyer les tâches terminées</span>
+          </button>
+          <input type="file" id="input-import-file" accept=".json,application/json" hidden>
         </section>
 
         <!-- ==================== PANNEAU ADMIN / DIAGNOSTIC (MASQUÉ POUR L'UTILISATEUR) ==================== -->
@@ -1392,8 +1293,7 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <strong>Activer les rappels de prière</strong>
-              <span>Déclenche l'Adhan automatiquement à chaque prière</span>
+              <strong>Rappels de prière &amp; Adhan</strong>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-prayer-reminders" aria-label="Activer les rappels automatiques des prières">
@@ -1404,7 +1304,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Moment du rappel</strong>
-              <span>Déclencher à l'heure exacte ou quelques minutes avant</span>
             </div>
             <select class="select-input select-compact" id="select-prayer-lead" aria-label="Moment du rappel de prière">
               <option value="0">À l'heure exacte</option>
@@ -1414,11 +1313,11 @@
             </select>
           </div>
 
-          <!-- Volume de l'Adhan (Adhan_Net.mp3 intégré hors ligne) -->
+          <!-- Volume de l'Adhan -->
           <div class="setting-row">
             <div class="setting-info">
               <strong>Volume de l'Adhan</strong>
-              <span id="adhan-volume-label">85 % · Adhan intégré hors ligne</span>
+              <span id="adhan-volume-label">85 %</span>
             </div>
             <input type="range" class="volume-slider" id="range-adhan-volume" min="10" max="100" step="5" value="85" aria-label="Volume de l'Adhan">
           </div>
@@ -1462,7 +1361,6 @@
           <div class="setting-row">
             <div class="setting-info">
               <strong>Mise à jour GPS en voyage</strong>
-              <span>Actualise les horaires si vous changez de ville</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-prayer-autogps" aria-label="Actualiser la position GPS automatiquement en voyage">
@@ -1483,17 +1381,17 @@
           </div>
 
           <div class="form-group">
-            <label for="select-prayer-asr">Calcul d'Asr (école juridique)</label>
+            <label for="select-prayer-asr">Calcul d'Asr</label>
             <select class="select-input" id="select-prayer-asr">
-              <option value="1">Standard (Malikite, Chaféite, Hanbalite)</option>
-              <option value="2">Hanafite (ombre × 2)</option>
+              <option value="1">Standard</option>
+              <option value="2">Hanafite</option>
             </select>
           </div>
 
           <div class="setting-row">
             <div class="setting-info">
-              <strong>Noms locaux des prières</strong>
-              <span>Afficher Sobh, Tisbar, Takusaan, Timis et Guéwé</span>
+              <strong>Noms locaux</strong>
+              <span>Sobh, Tisbar, Takusaan, Timis, Guéwé</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="toggle-local-prayer-names" aria-label="Afficher les noms locaux des prières">
@@ -1503,8 +1401,7 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <strong>Ajustement fin (mosquée locale)</strong>
-              <span>Décalage global de -10 à +10 minutes</span>
+              <strong>Ajustement fin (±10 min)</strong>
             </div>
             <div class="offset-control">
               <button type="button" class="offset-btn" id="btn-offset-minus" aria-label="Retirer 1 minute">−</button>
@@ -1768,18 +1665,11 @@
         </svg>
 
         <div class="cloud-auth-brand" id="cloud-auth-brand">
-          <img src="./icon-192.png" alt="Logo Mizan" width="64" height="64" class="cloud-auth-logo">
-          <span class="cloud-auth-tagline">Mizan · Équilibre &amp; Sérénité</span>
+          <img src="./icon-192.png" alt="Logo Mizan" width="60" height="60" class="cloud-auth-logo">
         </div>
 
         <h3 id="cloud-auth-title">Bienvenue sur Mizan</h3>
-        <p id="cloud-auth-desc">Votre compagnon quotidien : tâches, horaires de prière, Adhan et Coran.</p>
-
-        <div class="auth-benefits" aria-hidden="true">
-          <span class="auth-benefit-pill">☁ Sauvegarde auto</span>
-          <span class="auth-benefit-pill">📱 Tous vos appareils</span>
-          <span class="auth-benefit-pill">🔒 100 % privé</span>
-        </div>
+        <p id="cloud-auth-desc">Tâches, prières, Adhan et Coran — sauvegardés automatiquement.</p>
       </div>
 
       <!-- Corps du formulaire clair et guidé -->
