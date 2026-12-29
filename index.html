@@ -1751,50 +1751,96 @@
     </div>
   </div>
 
-  <!-- ==================== ÉCRAN D'ACCUEIL & MODALE COMPTE MIZAN ==================== -->
+  <!-- ==================== PAGE D'ACCUEIL & COMPTE MIZAN ==================== -->
   <div class="modal-backdrop modal-center" id="cloud-auth-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-auth-title" hidden>
-    <div class="confirm-dialog crypto-dialog cloud-auth-card">
-      <div class="cloud-auth-brand" id="cloud-auth-brand" hidden>
-        <img src="./icon-192.png" alt="Logo Mizan" width="56" height="56" class="cloud-auth-logo">
-        <span class="cloud-auth-tagline">Équilibre &amp; Sérénité</span>
-      </div>
-      <h3 id="cloud-auth-title">Bienvenue sur Mizan</h3>
-      <p id="cloud-auth-desc">Créez votre compte pour sauvegarder automatiquement votre progression, ou connectez-vous si vous en avez déjà un.</p>
+    <div class="auth-welcome-card">
+      <!-- En-tête céleste Émeraude & Or -->
+      <div class="auth-hero-banner">
+        <svg class="auth-hero-ornament" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(229,191,106,0.18)" stroke-width="1"></circle>
+          <path d="M68 28 A26 26 0 1 0 92 72 A21 21 0 1 1 68 28 Z" fill="rgba(229,191,106,0.16)"></path>
+          <path d="M84 36 L86.5 43 L93.5 45.5 L86.5 48 L84 55 L81.5 48 L74.5 45.5 L81.5 43 Z" fill="rgba(253,247,230,0.28)"></path>
+        </svg>
 
-      <div class="cloud-auth-tabs" role="tablist" aria-label="Mode de compte">
-        <button type="button" class="cloud-auth-tab active" id="tab-cloud-signup" role="tab" aria-selected="true" data-cloud-mode="signup">Nouveau compte</button>
-        <button type="button" class="cloud-auth-tab" id="tab-cloud-signin" role="tab" aria-selected="false" data-cloud-mode="signin">J'ai déjà un compte</button>
-      </div>
-
-      <form id="cloud-auth-form" novalidate>
-        <div class="form-group" id="cloud-name-group">
-          <label for="cloud-name-input">Votre nom ou prénom</label>
-          <input type="text" id="cloud-name-input" autocomplete="name" maxlength="40" placeholder="Ex. Mouhamet">
+        <div class="cloud-auth-brand" id="cloud-auth-brand">
+          <img src="./icon-192.png" alt="Logo Mizan" width="64" height="64" class="cloud-auth-logo">
+          <span class="cloud-auth-tagline">Mizan · Équilibre &amp; Sérénité</span>
         </div>
 
-        <div class="form-group">
-          <label for="cloud-email-input">Adresse email</label>
-          <input type="email" id="cloud-email-input" autocomplete="email" inputmode="email" maxlength="120" placeholder="vous@exemple.com" required>
+        <h3 id="cloud-auth-title">Bienvenue sur Mizan</h3>
+        <p id="cloud-auth-desc">Votre compagnon quotidien : tâches, horaires de prière, Adhan et Coran.</p>
+
+        <div class="auth-benefits" aria-hidden="true">
+          <span class="auth-benefit-pill">☁ Sauvegarde auto</span>
+          <span class="auth-benefit-pill">📱 Tous vos appareils</span>
+          <span class="auth-benefit-pill">🔒 100 % privé</span>
+        </div>
+      </div>
+
+      <!-- Corps du formulaire clair et guidé -->
+      <div class="auth-form-body">
+        <div class="cloud-auth-tabs" role="tablist" aria-label="Choisir votre situation">
+          <button type="button" class="cloud-auth-tab active" id="tab-cloud-signup" role="tab" aria-selected="true" data-cloud-mode="signup">Je suis nouveau</button>
+          <button type="button" class="cloud-auth-tab" id="tab-cloud-signin" role="tab" aria-selected="false" data-cloud-mode="signin">J'ai déjà un compte</button>
         </div>
 
-        <div class="form-group">
-          <label for="cloud-password-input">Mot de passe</label>
-          <div class="time-input-row">
-            <input type="password" id="cloud-password-input" autocomplete="new-password" minlength="6" maxlength="128" placeholder="6 caractères minimum" required>
-            <button type="button" class="btn-small btn-secondary" id="btn-toggle-cloud-eye" aria-label="Afficher ou masquer le mot de passe">👁</button>
+        <form id="cloud-auth-form" novalidate>
+          <div class="auth-field" id="cloud-name-group">
+            <label for="cloud-name-input">Comment vous appelez-vous ?</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <input type="text" id="cloud-name-input" autocomplete="name" maxlength="40" placeholder="Ex. Mouhamet, Amina…">
+            </div>
           </div>
-        </div>
 
-        <button type="button" class="cloud-forgot-btn" id="btn-cloud-forgot" hidden>Mot de passe oublié ?</button>
+          <div class="auth-field">
+            <label for="cloud-email-input">Votre adresse email</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <input type="email" id="cloud-email-input" autocomplete="email" inputmode="email" maxlength="120" placeholder="exemple@gmail.com" required>
+            </div>
+          </div>
 
-        <p class="field-error" id="cloud-auth-error" role="alert" hidden></p>
-        <p class="cloud-auth-info" id="cloud-auth-info" role="status" aria-live="polite" hidden></p>
+          <div class="auth-field">
+            <div class="auth-label-row">
+              <label for="cloud-password-input" id="cloud-password-label">Choisissez un mot de passe</label>
+              <button type="button" class="cloud-forgot-btn" id="btn-cloud-forgot" hidden>Oublié ?</button>
+            </div>
+            <div class="auth-input-wrap has-eye">
+              <svg class="auth-input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input type="password" id="cloud-password-input" autocomplete="new-password" minlength="6" maxlength="128" placeholder="6 caractères minimum" required>
+              <button type="button" class="auth-eye-btn" id="btn-toggle-cloud-eye" aria-label="Afficher ou masquer le mot de passe" title="Afficher / masquer">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
 
-        <div class="confirm-actions">
-          <button type="button" class="btn-secondary" id="btn-cancel-cloud-auth">Annuler</button>
-          <button type="submit" class="btn-primary" id="btn-submit-cloud-auth">Créer mon compte</button>
-        </div>
-      </form>
+          <p class="field-error auth-feedback-err" id="cloud-auth-error" role="alert" hidden></p>
+          <p class="cloud-auth-info" id="cloud-auth-info" role="status" aria-live="polite" hidden></p>
+
+          <div class="auth-actions">
+            <button type="submit" class="btn-primary auth-submit-btn" id="btn-submit-cloud-auth">Créer mon compte et commencer →</button>
+            <button type="button" class="btn-secondary auth-cancel-btn" id="btn-cancel-cloud-auth" hidden>Annuler</button>
+          </div>
+
+          <p class="auth-switch-hint" id="cloud-switch-hint">
+            <span id="cloud-switch-text">Vous avez déjà un compte ?</span>
+            <button type="button" class="auth-switch-link" id="btn-cloud-switch-mode">Se connecter</button>
+          </p>
+        </form>
+      </div>
     </div>
   </div>
 

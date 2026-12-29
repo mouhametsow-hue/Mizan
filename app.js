@@ -818,6 +818,7 @@
     cloudNameGroup: document.getElementById('cloud-name-group'),
     cloudNameInput: document.getElementById('cloud-name-input'),
     cloudEmailInput: document.getElementById('cloud-email-input'),
+    cloudPasswordLabel: document.getElementById('cloud-password-label'),
     cloudPasswordInput: document.getElementById('cloud-password-input'),
     btnToggleCloudEye: document.getElementById('btn-toggle-cloud-eye'),
     btnCloudForgot: document.getElementById('btn-cloud-forgot'),
@@ -825,6 +826,8 @@
     cloudAuthInfo: document.getElementById('cloud-auth-info'),
     btnCancelCloudAuth: document.getElementById('btn-cancel-cloud-auth'),
     btnSubmitCloudAuth: document.getElementById('btn-submit-cloud-auth'),
+    cloudSwitchText: document.getElementById('cloud-switch-text'),
+    btnCloudSwitchMode: document.getElementById('btn-cloud-switch-mode'),
 
     toggleDarkMode: document.getElementById('toggle-dark-mode'),
     fontScaleBtns: document.querySelectorAll('#font-scale-picker .font-scale-btn'),
@@ -5984,11 +5987,32 @@
     }
     if (dom.cloudNameGroup) dom.cloudNameGroup.hidden = !isSignup;
     if (dom.btnCloudForgot) dom.btnCloudForgot.hidden = isSignup;
+    if (dom.cloudPasswordLabel) {
+      dom.cloudPasswordLabel.textContent = isSignup ? 'Choisissez un mot de passe' : 'Votre mot de passe';
+    }
     if (dom.cloudPasswordInput) {
       dom.cloudPasswordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
     }
+    if (dom.cloudAuthTitle) {
+      dom.cloudAuthTitle.textContent = isSignup ? 'Bienvenue sur Mizan' : 'Bon retour sur Mizan';
+    }
+    if (dom.cloudAuthDesc) {
+      dom.cloudAuthDesc.textContent = isSignup
+        ? 'Votre compagnon quotidien : tâches, horaires de prière, Adhan et Coran.'
+        : 'Connectez-vous pour retrouver immédiatement toute votre progression.';
+    }
     if (dom.btnSubmitCloudAuth) {
-      dom.btnSubmitCloudAuth.textContent = isSignup ? 'Créer mon compte' : 'Accéder à mon compte';
+      dom.btnSubmitCloudAuth.textContent = isSignup
+        ? 'Créer mon compte et commencer →'
+        : 'Entrer dans mon compte →';
+    }
+    if (dom.cloudSwitchText) {
+      dom.cloudSwitchText.textContent = isSignup
+        ? 'Vous avez déjà un compte ?'
+        : 'Première visite sur Mizan ?';
+    }
+    if (dom.btnCloudSwitchMode) {
+      dom.btnCloudSwitchMode.textContent = isSignup ? 'Se connecter' : 'Créer un compte gratuit';
     }
     if (dom.cloudAuthError) dom.cloudAuthError.hidden = true;
     if (dom.cloudAuthInfo) dom.cloudAuthInfo.hidden = true;
@@ -5998,16 +6022,7 @@
     if (!dom.cloudAuthModal) return;
     cloudAuthMandatory = Boolean(opts.mandatory);
     dom.cloudAuthModal.classList.toggle('is-onboarding', cloudAuthMandatory);
-    if (dom.cloudAuthBrand) dom.cloudAuthBrand.hidden = !cloudAuthMandatory;
     if (dom.btnCancelCloudAuth) dom.btnCancelCloudAuth.hidden = cloudAuthMandatory;
-    if (dom.cloudAuthTitle) {
-      dom.cloudAuthTitle.textContent = cloudAuthMandatory ? 'Bienvenue sur Mizan' : 'Mon compte Mizan';
-    }
-    if (dom.cloudAuthDesc) {
-      dom.cloudAuthDesc.textContent = cloudAuthMandatory
-        ? 'Créez votre compte pour démarrer avec la sauvegarde automatique, ou connectez-vous si vous en avez déjà un.'
-        : 'Connectez-vous ou créez votre compte Mizan.';
-    }
 
     setCloudAuthMode(defaultMode);
     if (dom.cloudPasswordInput) {
@@ -6181,7 +6196,9 @@
     } finally {
       if (dom.btnSubmitCloudAuth) {
         dom.btnSubmitCloudAuth.disabled = false;
-        dom.btnSubmitCloudAuth.textContent = cloudAuthMode === 'signup' ? 'Créer mon compte' : 'Accéder à mon compte';
+        dom.btnSubmitCloudAuth.textContent = cloudAuthMode === 'signup'
+          ? 'Créer mon compte et commencer →'
+          : 'Entrer dans mon compte →';
       }
     }
   }
@@ -10001,7 +10018,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v39)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v40)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10010,7 +10027,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 39;
+  const APP_BUILD_VERSION = 40;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
@@ -11281,6 +11298,11 @@
     if (dom.cloudAuthTabs) {
       dom.cloudAuthTabs.forEach((tab) => {
         tab.addEventListener('click', () => setCloudAuthMode(tab.dataset.cloudMode));
+      });
+    }
+    if (dom.btnCloudSwitchMode) {
+      dom.btnCloudSwitchMode.addEventListener('click', () => {
+        setCloudAuthMode(cloudAuthMode === 'signup' ? 'signin' : 'signup');
       });
     }
     if (dom.btnToggleCloudEye && dom.cloudPasswordInput) {
