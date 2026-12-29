@@ -1,7 +1,7 @@
 {
-  "versionCode": 44,
-  "versionName": "1.0.44",
+  "versionCode": 45,
+  "versionName": "1.0.45",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Interface épurée : suppression des textes superflus et des blocs redondants sur tous les écrans."
+  "notes": "Onglet Prières rétabli en grand format centré avec le demi-cercle solaire en haut."
 }

@@ -6297,30 +6297,16 @@ input[type="number"]:focus {
     right: max(24px, calc(50% - 466px));
   }
 
-  /* Prières : ciel dynamique fixe à gauche + Horaires / Qibla à droite */
+  /* Prières : grande carte céleste pleine largeur avec le demi-cercle solaire en haut (comme à l'origine) */
   #view-prayers {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    align-items: start;
-    gap: 16px 20px;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
   }
 
-  #view-prayers > #prayer-hero {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: 84px;
-  }
-
-  #view-prayers > .subtab-bar {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  #view-prayers > #prayer-subview-schedule,
-  #view-prayers > #prayer-subview-qibla {
-    grid-column: 2;
-    grid-row: 2;
+  #view-prayers .solar-arc-svg {
+    max-width: 520px;
+    margin: 0 auto;
   }
 
   /* Coran Studio : Mushaf Émeraude & Or à gauche + Commandes & 6 voix à droite */

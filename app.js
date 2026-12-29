@@ -3830,11 +3830,15 @@
     }
 
     if (dom.solarArcProgress && typeof dom.solarArcProgress.getTotalLength === 'function') {
-      if (!cachedSolarArcLength) {
-        cachedSolarArcLength = dom.solarArcProgress.getTotalLength() || 296;
-        dom.solarArcProgress.style.strokeDasharray = `${cachedSolarArcLength}`;
+      if (!cachedSolarArcLength || cachedSolarArcLength < 50) {
+        const measured = dom.solarArcProgress.getTotalLength();
+        if (measured > 50) {
+          cachedSolarArcLength = measured;
+        }
       }
-      dom.solarArcProgress.style.strokeDashoffset = `${cachedSolarArcLength * (1 - t)}`;
+      const arcLen = cachedSolarArcLength || 296;
+      dom.solarArcProgress.style.strokeDasharray = `${arcLen}`;
+      dom.solarArcProgress.style.strokeDashoffset = `${arcLen * (1 - t)}`;
     }
   }
 
@@ -10023,7 +10027,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v44)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v45)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10032,7 +10036,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 44;
+  const APP_BUILD_VERSION = 45;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
