@@ -1,13 +1,13 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v48) : 15 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   1. CORE_CACHE (mizan-core-v49) : 15 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
  *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 50 fichiers audio locaux (~7,9 Mo : Adhan, sourates, Duas & voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v48';
+const CACHE_NAME = 'mizan-core-v49';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v1';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v1';
@@ -162,19 +162,20 @@ self.addEventListener('activate', (event) => {
 
 // Message de l'application pour lancer le pré-chargement silencieux des audios après affichage
 self.addEventListener('message', (event) => {
+  if (event.source && event.source.url && !event.source.url.startsWith(self.location.origin)) return;
   if (event.data && event.data.type === 'WARM_AUDIO_CACHE') {
     event.waitUntil(warmAudioBundleInBackground());
   }
 });
 
-/** Construit une réponse 206 Partial Content depuis le cache pour les lecteurs audio (Safari iOS / Chrome). */
+/** Construit une réponse 206 Partial Content conforme RFC 9110 depuis le cache pour les lecteurs audio. */
 async function buildRangeResponse(request, cachedResponse) {
   const rangeHeader = request.headers.get('range');
   const buf = await cachedResponse.arrayBuffer();
   const total = buf.byteLength;
-  const match = /bytes=(\d*)-(\d*)/i.exec(rangeHeader || '');
+  const match = /^bytes=(\d*)-(\d*)$/i.exec((rangeHeader || '').trim());
 
-  if (!match) {
+  if (!match || (!match[1] && !match[2])) {
     return new Response(buf, {
       status: 200,
       headers: {
@@ -185,8 +186,20 @@ async function buildRangeResponse(request, cachedResponse) {
     });
   }
 
-  const start = match[1] ? parseInt(match[1], 10) : 0;
-  const end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+  let start;
+  let end;
+  if (!match[1] && match[2]) {
+    // Suffix-byte-range-spec (ex. bytes=-500)
+    const suffixLen = parseInt(match[2], 10);
+    if (Number.isNaN(suffixLen) || suffixLen <= 0) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
+    }
+    start = Math.max(0, total - suffixLen);
+    end = total - 1;
+  } else {
+    start = parseInt(match[1], 10);
+    end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+  }
 
   if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
     return new Response(null, {
@@ -284,7 +297,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
     })
   );
 });

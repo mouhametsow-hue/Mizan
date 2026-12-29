@@ -1042,7 +1042,7 @@
     if (raw.remindedKeys && typeof raw.remindedKeys === 'object') {
       for (const key of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
         if (typeof raw.remindedKeys[key] === 'string') {
-          remindedKeys[key] = raw.remindedKeys[key];
+          remindedKeys[key] = raw.remindedKeys[key].slice(0, 64);
         }
       }
     }
@@ -1050,11 +1050,12 @@
     const validPrayerKeys = new Set(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
     const completedByDate = {};
     if (raw.completedByDate && typeof raw.completedByDate === 'object') {
-      for (const [dateKey, list] of Object.entries(raw.completedByDate)) {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(list)) {
-          const clean = [...new Set(list.filter((k) => validPrayerKeys.has(k)))];
-          if (clean.length > 0) completedByDate[dateKey] = clean;
-        }
+      const entries = Object.entries(raw.completedByDate)
+        .filter(([dateKey, list]) => /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(list))
+        .slice(-450);
+      for (const [dateKey, list] of entries) {
+        const clean = [...new Set(list.filter((k) => validPrayerKeys.has(k)))];
+        if (clean.length > 0) completedByDate[dateKey] = clean;
       }
     }
 
@@ -1193,10 +1194,11 @@
   function sanitizeGratitudes(raw) {
     const out = {};
     if (raw && typeof raw === 'object') {
-      for (const [k, v] of Object.entries(raw)) {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim()) {
-          out[k] = v.trim().slice(0, 320);
-        }
+      const entries = Object.entries(raw)
+        .filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim())
+        .slice(-450);
+      for (const [k, v] of entries) {
+        out[k] = v.trim().slice(0, 320);
       }
     }
     return out;
@@ -1273,7 +1275,7 @@
         .filter((s) => s && typeof s === 'object' && String(s.text || '').trim())
         .slice(0, 15)
         .map((s) => ({
-          id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : generateId(),
+          id: typeof s.id === 'string' && s.id.trim() ? s.id.trim().slice(0, 64) : generateId(),
           text: String(s.text).trim().slice(0, 100),
           done: Boolean(s.done)
         }))
@@ -1283,7 +1285,7 @@
     const sortOrder = Number.isFinite(raw.sortOrder) ? raw.sortOrder : -createdAt;
 
     return {
-      id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId(),
+      id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 64) : generateId(),
       title,
       time,
       prayerAnchor,
@@ -1301,7 +1303,7 @@
       createdAt,
       sortOrder,
       armedAt: Number.isFinite(raw.armedAt) ? raw.armedAt : now,
-      lastRemindedKey: typeof raw.lastRemindedKey === 'string' ? raw.lastRemindedKey : null
+      lastRemindedKey: typeof raw.lastRemindedKey === 'string' ? raw.lastRemindedKey.slice(0, 64) : null
     };
   }
 
@@ -1338,11 +1340,11 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
+      const parsed = safeJsonParse(raw);
       if (!parsed || typeof parsed !== 'object') return fallback;
 
       const tasks = Array.isArray(parsed.tasks)
-        ? parsed.tasks.map(sanitizeTask).filter(Boolean)
+        ? parsed.tasks.slice(0, 300).map(sanitizeTask).filter(Boolean)
         : [];
 
       const settings = {
@@ -1392,19 +1394,21 @@
 
       const completedByDate = {};
       if (parsed.stats?.completedByDate && typeof parsed.stats.completedByDate === 'object') {
-        for (const [dateKey, ids] of Object.entries(parsed.stats.completedByDate)) {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(ids)) {
-            completedByDate[dateKey] = [...new Set(ids.map(String))];
-          }
+        const entries = Object.entries(parsed.stats.completedByDate)
+          .filter(([dateKey, ids]) => /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(ids))
+          .slice(-450);
+        for (const [dateKey, ids] of entries) {
+          completedByDate[dateKey] = [...new Set(ids.slice(0, 200).map((x) => String(x).slice(0, 64)))];
         }
       }
 
       const focusSecondsByDate = {};
       if (parsed.stats?.focusSecondsByDate && typeof parsed.stats.focusSecondsByDate === 'object') {
-        for (const [dateKey, secs] of Object.entries(parsed.stats.focusSecondsByDate)) {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Number.isFinite(secs) && secs > 0) {
-            focusSecondsByDate[dateKey] = Math.round(secs);
-          }
+        const entries = Object.entries(parsed.stats.focusSecondsByDate)
+          .filter(([dateKey, secs]) => /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Number.isFinite(secs) && secs > 0)
+          .slice(-450);
+        for (const [dateKey, secs] of entries) {
+          focusSecondsByDate[dateKey] = Math.min(86400, Math.round(secs));
         }
       }
 
@@ -5518,22 +5522,27 @@
   }
 
   function applyImportedData(source, importedTasks, mode, opts = {}) {
+    const boundedTasks = Array.isArray(importedTasks) ? importedTasks.slice(0, 300) : [];
     if (mode === 'replace') {
-      state.tasks = importedTasks;
+      state.tasks = boundedTasks;
       if (source.stats && typeof source.stats === 'object') {
         const mergedHistory = {};
         if (source.stats.completedByDate && typeof source.stats.completedByDate === 'object') {
-          for (const [k, v] of Object.entries(source.stats.completedByDate)) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v)) {
-              mergedHistory[k] = [...new Set(v.map(String))];
-            }
+          const entries = Object.entries(source.stats.completedByDate)
+            .filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v))
+            .slice(-450);
+          for (const [k, v] of entries) {
+            mergedHistory[k] = [...new Set(v.slice(0, 200).map((x) => String(x).slice(0, 64)))];
           }
         }
         state.stats.completedByDate = mergedHistory;
         const importedFocus = {};
         if (source.stats.focusSecondsByDate && typeof source.stats.focusSecondsByDate === 'object') {
-          for (const [k, v] of Object.entries(source.stats.focusSecondsByDate)) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0) importedFocus[k] = Math.round(v);
+          const entries = Object.entries(source.stats.focusSecondsByDate)
+            .filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0)
+            .slice(-450);
+          for (const [k, v] of entries) {
+            importedFocus[k] = Math.min(86400, Math.round(v));
           }
         }
         state.stats.focusSecondsByDate = importedFocus;
@@ -5614,12 +5623,14 @@
         state.gratitudes = sanitizeGratitudes(source.gratitudes);
       }
     } else {
-      // Mode fusion : évite les doublons d'identifiants
+      // Mode fusion : évite les doublons d'identifiants et plafonne à 300 tâches
       const existingIds = new Set(state.tasks.map((t) => t.id));
-      for (const task of importedTasks) {
+      for (const task of boundedTasks) {
+        if (state.tasks.length >= 300) break;
         if (existingIds.has(task.id)) {
           task.id = generateId();
         }
+        existingIds.add(task.id);
         state.tasks.push(task);
       }
 
@@ -5684,6 +5695,7 @@
   let cloudSyncStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'pending' | 'error'
   let cloudAutoSyncTimer = null;
   let cloudSyncInFlight = false;
+  let cloudRefreshPromise = null;
   let cloudAuthMode = 'signup'; // 'signup' | 'signin'
   let cloudAuthMandatory = false;
   let cloudPasswordRecoveryActive = false;
@@ -5811,26 +5823,35 @@
     if (!cloudSession.refresh_token) {
       return cloudSession;
     }
-    try {
-      const refreshed = await supabaseAuthFetch('/auth/v1/token?grant_type=refresh_token', {
-        body: { refresh_token: cloudSession.refresh_token }
-      });
-      const normalized = normalizeSupabaseSession(refreshed);
-      if (normalized) {
-        cloudSession = normalized;
-        persistCloudSession();
-        return cloudSession;
-      }
-    } catch (err) {
-      if (err && (err.status === 400 || err.status === 401)) {
-        cloudSession = null;
-        persistCloudSession();
-        cloudSyncStatus = 'error';
-        renderCloudAccountUI();
-        return null;
-      }
+    // Verrou anti-course : évite deux refresh simultanés avec le même refresh_token à usage unique
+    if (cloudRefreshPromise) {
+      return cloudRefreshPromise;
     }
-    return cloudSession;
+    cloudRefreshPromise = (async () => {
+      try {
+        const refreshed = await supabaseAuthFetch('/auth/v1/token?grant_type=refresh_token', {
+          body: { refresh_token: cloudSession.refresh_token }
+        });
+        const normalized = normalizeSupabaseSession(refreshed);
+        if (normalized) {
+          cloudSession = normalized;
+          persistCloudSession();
+          return cloudSession;
+        }
+      } catch (err) {
+        if (err && (err.status === 400 || err.status === 401)) {
+          cloudSession = null;
+          persistCloudSession();
+          cloudSyncStatus = 'error';
+          renderCloudAccountUI();
+          return null;
+        }
+      } finally {
+        cloudRefreshPromise = null;
+      }
+      return cloudSession;
+    })();
+    return cloudRefreshPromise;
   }
 
   function hasMeaningfulLocalProgress() {
@@ -6601,22 +6622,26 @@
   /**
    * Traite automatiquement le retour depuis un email de confirmation Supabase
    * (#access_token=...&refresh_token=...&type=signup|recovery) et nettoie l'URL immédiatement.
+   * Protection anti-Session Fixation / Login CSRF si un autre compte est déjà connecté.
    */
   async function handleCloudAuthHashCallback() {
     if (!window.location.hash || !window.location.hash.includes('access_token=')) return false;
     const rawHash = window.location.hash.replace(/^#/, '');
     const params = new URLSearchParams(rawHash);
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token') || '';
-    const expiresIn = Number(params.get('expires_in')) || 3600;
-    const type = params.get('type') || '';
+    const accessToken = (params.get('access_token') || '').trim();
+    const refreshToken = (params.get('refresh_token') || '').trim().slice(0, 512);
+    const expiresIn = Math.max(60, Math.min(86400, Number(params.get('expires_in')) || 3600));
+    const rawType = (params.get('type') || '').trim().toLowerCase();
+    const type = ['signup', 'recovery', 'magiclink', 'email_change', 'invite'].includes(rawType) ? rawType : '';
 
     // Efface immédiatement les jetons de la barre d'adresse
     try {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     } catch (_) {}
 
-    if (!accessToken) return false;
+    if (!accessToken || accessToken.length > 4096 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(accessToken)) {
+      return false;
+    }
 
     try {
       const user = await supabaseAuthFetch('/auth/v1/user', {
@@ -6624,24 +6649,48 @@
         headers: { Authorization: `Bearer ${accessToken}` }
       });
       if (!user || !user.id) return false;
-      cloudSession = normalizeSupabaseSession({
+
+      const nextSession = normalizeSupabaseSession({
         access_token: accessToken,
         refresh_token: refreshToken,
         expires_in: expiresIn,
         user
       });
-      cloudMeta.guestDismissed = false;
-      persistCloudSession();
-      persistCloudMeta();
-      closeCloudAuthModal(true);
-      renderCloudAccountUI();
-      renderHeaderAndProgress();
-      await syncCloudState({ mode: 'login' });
-      if (type === 'recovery') {
-        openCloudPasswordModal(true);
-      } else {
-        showToast('Email confirmé ! Sauvegarde automatique activée.');
+      if (!nextSession) return false;
+
+      const applyAuthenticatedLink = async () => {
+        if (cloudSession?.user?.id && cloudSession.user.id !== nextSession.user.id) {
+          resetLocalDeviceStateForAccountBoundary();
+        }
+        cloudSession = nextSession;
+        cloudMeta.guestDismissed = false;
+        persistCloudSession();
+        persistCloudMeta();
+        closeCloudAuthModal(true);
+        renderCloudAccountUI();
+        renderHeaderAndProgress();
+        await syncCloudState({ mode: 'login' });
+        if (type === 'recovery') {
+          openCloudPasswordModal(true);
+        } else {
+          showToast('Email confirmé ! Sauvegarde automatique activée.');
+        }
+      };
+
+      // Anti-Session Fixation : si un autre compte est déjà connecté, demander confirmation explicite
+      if (cloudSession?.user?.id && cloudSession.user.id !== nextSession.user.id) {
+        openConfirmDialog({
+          title: 'Changer de compte Mizan ?',
+          message: `Ce lien de connexion concerne le compte (${nextSession.user.email || 'autre compte'}). Voulez-vous quitter votre session actuelle (${cloudSession.user.email || 'compte actif'}) pour ouvrir celui-ci ?`,
+          buttons: [
+            { label: 'Rester sur mon compte', className: 'btn-secondary' },
+            { label: 'Changer de compte', className: 'btn-primary', onClick: () => applyAuthenticatedLink() }
+          ]
+        });
+        return true;
       }
+
+      await applyAuthenticatedLink();
       return true;
     } catch (err) {
       console.warn('Erreur retour lien email Supabase :', err);
@@ -8842,19 +8891,27 @@
     if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = 'Chargement...';
 
     try {
-      const resp = await fetch(apiUrl, { mode: 'cors' });
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+      const resp = await fetch(apiUrl, { mode: 'cors', signal: controller ? controller.signal : undefined });
+      if (timeoutId) clearTimeout(timeoutId);
       if (!resp.ok) throw new Error('verses_http');
+      const parsed = await resp.clone().json();
+      if (quranVerses.fetchToken !== token) return;
+      const arAyahs = Array.isArray(parsed?.data?.[0]?.ayahs) ? parsed.data[0].ayahs : [];
+      const frAyahs = Array.isArray(parsed?.data?.[1]?.ayahs) ? parsed.data[1].ayahs : [];
+      if (!arAyahs.length || arAyahs.length > 300) throw new Error('verses_invalid');
+      const list = arAyahs.map((a, idx) => ({
+        n: Math.max(1, Math.min(300, Math.floor(Number(a?.numberInSurah) || (idx + 1)))),
+        ar: String(a?.text || '').slice(0, 2000),
+        fr: String(frAyahs[idx]?.text || '').slice(0, 2000)
+      }));
       if (typeof caches !== 'undefined') {
         try {
           const cache = await caches.open(QURAN_VERSES_CACHE_NAME);
-          await cache.put(apiUrl, resp.clone());
+          await cache.put(apiUrl, resp);
         } catch (_) {}
       }
-      const parsed = await resp.json();
-      if (quranVerses.fetchToken !== token) return;
-      const arAyahs = parsed?.data?.[0]?.ayahs || [];
-      const frAyahs = parsed?.data?.[1]?.ayahs || [];
-      const list = arAyahs.map((a, idx) => ({ n: a.numberInSurah, ar: a.text, fr: frAyahs[idx]?.text || '' }));
       renderQuranVersesList(clean, list, '✓ Sauvegardée hors ligne');
     } catch (_) {
       if (quranVerses.fetchToken !== token) return;
@@ -9403,8 +9460,8 @@
     return `pbkdf2$${iterations}$${bytesToBase64(salt)}$${bytesToBase64(new Uint8Array(derivedBits))}`;
   }
 
-  /** Vérifie un code PIN (PBKDF2 ou migration transparente depuis ancien hash). */
-  async function verifyPinCode(pinStr, storedHash) {
+  /** Vérifie un code PIN (PBKDF2 ou migration transparente depuis ancien hash, isolé user vs admin). */
+  async function verifyPinCode(pinStr, storedHash, target = 'user') {
     if (!storedHash || typeof storedHash !== 'string') return false;
     if (storedHash.startsWith('pbkdf2$')) {
       const parts = storedHash.split('$');
@@ -9418,12 +9475,17 @@
         return false;
       }
     }
-    // Ancien format v1 : vérification puis migration automatique vers PBKDF2
+    // Ancien format v1 : vérification puis migration automatique vers PBKDF2 sur la bonne cible
     const legacyOk = constantTimeEqual(hashPinLocal(pinStr), storedHash);
     if (legacyOk && hasWebCrypto()) {
       try {
-        state.settings.pinHash = await hashPinCrypto(pinStr);
-        saveState();
+        const upgraded = await hashPinCrypto(pinStr);
+        if (target === 'admin') {
+          setStoredAdminHash(upgraded);
+        } else {
+          state.settings.pinHash = upgraded;
+          saveState({ skipCloudSync: true });
+        }
       } catch (_) {}
     }
     return legacyOk;
@@ -9431,9 +9493,9 @@
 
   function loadPinGuard() {
     try {
-      const raw = JSON.parse(localStorage.getItem(PIN_GUARD_KEY) || '{}');
+      const raw = safeJsonParse(localStorage.getItem(PIN_GUARD_KEY) || '{}') || {};
       return {
-        fails: Math.max(0, Number(raw.fails) || 0),
+        fails: Math.max(0, Math.min(999, Number(raw.fails) || 0)),
         lockUntil: Math.max(0, Number(raw.lockUntil) || 0)
       };
     } catch (_) {
@@ -9697,7 +9759,7 @@
             showPinError('Les deux codes ne correspondent pas.');
           }
         } else if (pinState.mode === 'admin-unlock') {
-          const ok = await verifyPinCode(code, getStoredAdminHash());
+          const ok = await verifyPinCode(code, getStoredAdminHash(), 'admin');
           if (ok) {
             resetPinGuard();
             adminSessionUnlocked = true;
@@ -9712,7 +9774,7 @@
             refreshPinLockoutUI();
           }
         } else if (pinState.mode === 'admin-verify-change') {
-          const ok = await verifyPinCode(code, getStoredAdminHash());
+          const ok = await verifyPinCode(code, getStoredAdminHash(), 'admin');
           if (ok) {
             resetPinGuard();
             pinState.mode = 'admin-setup';
@@ -10170,7 +10232,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v48)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v49)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10179,10 +10241,25 @@
     }
   }
 
-  const APP_BUILD_VERSION = 48;
+  const APP_BUILD_VERSION = 49;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
+  const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
+
+  /** Liste blanche stricte des URLs de mise à jour APK (anti-Open Redirect / anti-détournement). */
+  function isTrustedMizanUpdateUrl(rawUrl) {
+    if (typeof rawUrl !== 'string' || rawUrl.length > 300) return false;
+    try {
+      const u = new URL(rawUrl);
+      if (u.protocol !== 'https:') return false;
+      if (u.hostname === 'github.com' && u.pathname.startsWith('/mouhametsow-hue/Mizan/releases/')) return true;
+      if (u.hostname === 'mouhametsow-hue.github.io' && u.pathname.startsWith('/Mizan/')) return true;
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   function checkPwaServiceWorkerUpdate(force = false) {
     if (isNativeCapacitor() || !swRegistration || !navigator.onLine) return;
@@ -10203,12 +10280,12 @@
     try {
       const res = await fetch(`${REMOTE_VERSION_URL}?t=${now}`, { cache: 'no-store' });
       if (!res.ok) return;
-      const data = await res.json();
+      const data = safeJsonParse(await res.text());
       const remoteCode = Number(data?.versionCode) || 0;
       if (remoteCode > APP_BUILD_VERSION) {
-        pendingNativeApkUrl = (typeof data.apkUrl === 'string' && data.apkUrl.startsWith('https://'))
+        pendingNativeApkUrl = isTrustedMizanUpdateUrl(data?.apkUrl)
           ? data.apkUrl
-          : 'https://mouhametsow-hue.github.io/Mizan/download.html';
+          : SAFE_DOWNLOAD_FALLBACK_URL;
         if (dom.updateBannerTitle) {
           dom.updateBannerTitle.textContent = `Mise à jour Mizan prête (v${data.versionName || remoteCode})`;
         }
@@ -10284,11 +10361,15 @@
       }
     });
 
-    // Écoute les actions envoyées par le Service Worker (ex : bouton "Terminer" ou clic notification prière)
+    // Écoute les actions envoyées par le Service Worker (validation stricte de la source et des paramètres)
     navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data && event.data.type === 'COMPLETE_TASK' && event.data.taskId) {
+      if (navigator.serviceWorker.controller && event.source && event.source !== navigator.serviceWorker.controller) {
+        return;
+      }
+      if (!event.data || typeof event.data !== 'object') return;
+      if (event.data.type === 'COMPLETE_TASK' && typeof event.data.taskId === 'string' && event.data.taskId.length <= 64) {
         toggleTaskCompletion(event.data.taskId, true);
-      } else if (event.data && event.data.type === 'OPEN_VIEW' && event.data.view) {
+      } else if (event.data.type === 'OPEN_VIEW' && ['today', 'prayers', 'quran', 'spiritual', 'settings'].includes(event.data.view)) {
         switchView(event.data.view);
       }
     });
@@ -11508,6 +11589,13 @@
   }
 
   function init() {
+    // Défense anti-Clickjacking : empêche l'intégration malveillante de Mizan dans une iframe tierce
+    try {
+      if (window.top && window.top !== window.self) {
+        window.top.location.replace(window.self.location.href);
+      }
+    } catch (_) {}
+
     loadCloudStorage();
     state = loadState();
     applyTheme();
