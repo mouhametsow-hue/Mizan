@@ -1,0 +1,10020 @@
+/**
+ * Mizan — Application PWA 100 % Hors Ligne (JavaScript Vanilla ES6+)
+ * - Stockage local uniquement (localStorage)
+ * - Rappels locaux (Notification API + Service Worker + alerte visuelle + Web Audio API)
+ * - Réinitialisation automatique des tâches "Tous les jours" au changement de date
+ * - Statistiques quotidiennes, série de jours consécutifs (streak), Export / Import JSON
+ */
+
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. CONSTANTES & ÉTAT GLOBAL
+     ========================================================================== */
+  const STORAGE_KEY = 'ma_journee_state_v1';
+  const REMINDER_CHECK_INTERVAL_MS = 10000; // Vérification locale toutes les 10 secondes
+  const CATCHUP_WINDOW_MINUTES = 60;        // Rattrapage si le téléphone se réveille après l'heure
+
+  const PRIORITY_META = {
+    high: { label: 'Haute', order: 0, badgeClass: 'badge-prio-high' },
+    medium: { label: 'Moyenne', order: 1, badgeClass: 'badge-prio-medium' },
+    low: { label: 'Basse', order: 2, badgeClass: 'badge-prio-low' }
+  };
+
+  const CATEGORY_META = {
+    perso: {
+      label: 'Perso',
+      icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>'
+    },
+    travail: {
+      label: 'Travail',
+      icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path></svg>'
+    },
+    sport: {
+      label: 'Sport',
+      icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"></path></svg>'
+    },
+    autre: {
+      label: 'Autre',
+      icon: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+    }
+  };
+
+  let state = null;
+  let currentFilter = 'all';         // 'all' | 'todo' | 'done'
+  let currentCategoryFilter = 'all'; // 'all' | 'perso' | 'travail' | 'sport' | 'autre'
+  let currentSearchQuery = '';
+  let currentDayScope = 'today';     // 'today' | 'tomorrow'
+  let reorderMode = false;
+  let currentAdhkarPeriod = new Date().getHours() < 15 ? 'morning' : 'evening';
+  let currentDuaCategory = 'all';
+  let currentDuaSearch = '';
+  const DUAS_INITIAL_VISIBLE = 3;
+  const DUAS_PAGE_STEP = 5;
+  let duasVisibleLimit = DUAS_INITIAL_VISIBLE;
+  let modalReminderMode = 'fixed';   // 'fixed' | 'prayer'
+  let currentView = 'today';             // 'today' | 'prayers' | 'quran' | 'spiritual' | 'settings'
+  let currentPrayerSubtab = 'schedule';  // 'schedule' | 'qibla'
+  let currentQuranSubtab = 'recite';     // 'recite' | 'wird'
+  let currentSpiritualSubtab = 'duas';   // 'duas' | 'tasbih' | 'adhkar'
+  let currentSettingsSubtab = 'stats';   // 'stats' | 'prefs'
+
+  // Les 114 sourates du Saint Coran (Mushaf de Médine exact : 6 236 versets, 604 pages, 100 % hors ligne)
+  // Format : [nomFr, nomAr, sensFr, versets, pageDebut, type ('M'=Mecquoise, 'D'=Médinoise)]
+  const QURAN_SURAHS = [
+    ['Al-Fâtiha', 'الفاتحة', 'L\'Ouverture', 7, 1, 'M'], ['Al-Baqarah', 'البقرة', 'La Vache', 286, 2, 'D'],
+    ['Âl \'Imrân', 'آل عمران', 'La Famille d\'Imrân', 200, 50, 'D'], ['An-Nisâ\'', 'النساء', 'Les Femmes', 176, 77, 'D'],
+    ['Al-Mâ\'idah', 'المائدة', 'La Table servie', 120, 106, 'D'], ['Al-An\'âm', 'الأنعام', 'Les Bestiaux', 165, 128, 'M'],
+    ['Al-A\'râf', 'الأعراف', 'Les Murailles', 206, 151, 'M'], ['Al-Anfâl', 'الأنفال', 'Le Butin', 75, 177, 'D'],
+    ['At-Tawbah', 'التوبة', 'Le Repentir', 129, 187, 'D'], ['Yûnus', 'يونس', 'Jonas', 109, 208, 'M'],
+    ['Hûd', 'هود', 'Houd', 123, 221, 'M'], ['Yûsuf', 'يوسف', 'Joseph', 111, 235, 'M'],
+    ['Ar-Ra\'d', 'الرعد', 'Le Tonnerre', 43, 249, 'D'], ['Ibrâhîm', 'إبراهيم', 'Abraham', 52, 255, 'M'],
+    ['Al-Hijr', 'الحجر', 'Al-Hijr', 99, 262, 'M'], ['An-Nahl', 'النحل', 'Les Abeilles', 128, 267, 'M'],
+    ['Al-Isrâ\'', 'الإسراء', 'Le Voyage nocturne', 111, 282, 'M'], ['Al-Kahf', 'الكهف', 'La Caverne', 110, 293, 'M'],
+    ['Maryam', 'مريم', 'Marie', 98, 305, 'M'], ['Tâ-Hâ', 'طه', 'Tâ-Hâ', 135, 312, 'M'],
+    ['Al-Anbiyâ\'', 'الأنبياء', 'Les Prophètes', 112, 322, 'M'], ['Al-Hajj', 'الحج', 'Le Pèlerinage', 78, 332, 'D'],
+    ['Al-Mu\'minûn', 'المؤمنون', 'Les Croyants', 118, 342, 'M'], ['An-Nûr', 'النور', 'La Lumière', 64, 350, 'D'],
+    ['Al-Furqân', 'الفرقان', 'Le Discernement', 77, 359, 'M'], ['Ash-Shu\'arâ\'', 'الشعراء', 'Les Poètes', 227, 367, 'M'],
+    ['An-Naml', 'النمل', 'Les Fourmis', 93, 377, 'M'], ['Al-Qasas', 'القصص', 'Le Récit', 88, 385, 'M'],
+    ['Al-\'Ankabût', 'العنكبوت', 'L\'Araignée', 69, 396, 'M'], ['Ar-Rûm', 'الروم', 'Les Romains', 60, 404, 'M'],
+    ['Luqmân', 'لقمان', 'Luqmân', 34, 411, 'M'], ['As-Sajdah', 'السجدة', 'La Prosternation', 30, 415, 'M'],
+    ['Al-Ahzâb', 'الأحزاب', 'Les Coalisés', 73, 418, 'D'], ['Saba\'', 'سبأ', 'Saba', 54, 428, 'M'],
+    ['Fâtir', 'فاطر', 'Le Créateur', 45, 434, 'M'], ['Yâ-Sîn', 'يس', 'Yâ-Sîn', 83, 440, 'M'],
+    ['As-Sâffât', 'الصافات', 'Les Rangés', 182, 446, 'M'], ['Sâd', 'ص', 'Sâd', 88, 453, 'M'],
+    ['Az-Zumar', 'الزمر', 'Les Groupes', 75, 458, 'M'], ['Ghâfir', 'غافر', 'Le Pardonneur', 85, 467, 'M'],
+    ['Fussilat', 'فصلت', 'Les Versets détaillés', 54, 477, 'M'], ['Ash-Shûrâ', 'الشورى', 'La Consultation', 53, 483, 'M'],
+    ['Az-Zukhruf', 'الزخرف', 'L\'Ornement', 89, 489, 'M'], ['Ad-Dukhân', 'الدخان', 'La Fumée', 59, 496, 'M'],
+    ['Al-Jâthiyah', 'الجاثية', 'L\'Agenouillée', 37, 499, 'M'], ['Al-Ahqâf', 'الأحقاف', 'Les Dunes', 35, 502, 'M'],
+    ['Muhammad', 'محمد', 'Muhammad', 38, 507, 'D'], ['Al-Fath', 'الفتح', 'La Victoire éclatante', 29, 511, 'D'],
+    ['Al-Hujurât', 'الحجرات', 'Les Appartements', 18, 515, 'D'], ['Qâf', 'ق', 'Qâf', 45, 518, 'M'],
+    ['Adh-Dhâriyât', 'الذاريات', 'Qui éparpillent', 60, 520, 'M'], ['At-Tûr', 'الطور', 'Le Mont', 49, 523, 'M'],
+    ['An-Najm', 'النجم', 'L\'Étoile', 62, 526, 'M'], ['Al-Qamar', 'القمر', 'La Lune', 55, 528, 'M'],
+    ['Ar-Rahmân', 'الرحمن', 'Le Tout Miséricordieux', 78, 531, 'D'], ['Al-Wâqi\'ah', 'الواقعة', 'L\'Événement', 96, 534, 'M'],
+    ['Al-Hadîd', 'الحديد', 'Le Fer', 29, 537, 'D'], ['Al-Mujâdilah', 'المجادلة', 'La Discussion', 22, 542, 'D'],
+    ['Al-Hashr', 'الحشر', 'L\'Exode', 24, 545, 'D'], ['Al-Mumtahanah', 'الممتحنة', 'L\'Éprouvée', 13, 549, 'D'],
+    ['As-Saff', 'الصف', 'Le Rang', 14, 551, 'D'], ['Al-Jumu\'ah', 'الجمعة', 'Le Vendredi', 11, 553, 'D'],
+    ['Al-Munâfiqûn', 'المنافقون', 'Les Hypocrites', 11, 554, 'D'], ['At-Taghâbun', 'التغابن', 'La Grande Perte', 18, 556, 'D'],
+    ['At-Talâq', 'الطلاق', 'Le Divorce', 12, 558, 'D'], ['At-Tahrîm', 'التحريم', 'L\'Interdiction', 12, 560, 'D'],
+    ['Al-Mulk', 'الملك', 'La Royauté', 30, 562, 'M'], ['Al-Qalam', 'القلم', 'La Plume', 52, 564, 'M'],
+    ['Al-Hâqqah', 'الحاقة', 'Celle qui montre la vérité', 52, 566, 'M'], ['Al-Ma\'ârij', 'المعارج', 'Les Voies d\'ascension', 44, 568, 'M'],
+    ['Nûh', 'نوح', 'Noé', 28, 570, 'M'], ['Al-Jinn', 'الجن', 'Les Djinns', 28, 572, 'M'],
+    ['Al-Muzzammil', 'المزمل', 'L\'Enveloppé', 20, 574, 'M'], ['Al-Muddaththir', 'المدثر', 'Le Revêtu d\'un manteau', 56, 575, 'M'],
+    ['Al-Qiyâmah', 'القيامة', 'La Résurrection', 40, 577, 'M'], ['Al-Insân', 'الإنسان', 'L\'Homme', 31, 578, 'D'],
+    ['Al-Mursalât', 'المرسلات', 'Les Envoyés', 50, 580, 'M'], ['An-Naba\'', 'النبأ', 'La Nouvelle', 40, 582, 'M'],
+    ['An-Nâzi\'ât', 'النازعات', 'Les Anges qui arrachent', 46, 583, 'M'], ['\'Abasa', 'عبس', 'Il s\'est renfrogné', 42, 585, 'M'],
+    ['At-Takwîr', 'التكوير', 'L\'Obscurcissement', 29, 586, 'M'], ['Al-Infitâr', 'الانفطار', 'La Rupture', 19, 587, 'M'],
+    ['Al-Mutaffifîn', 'المطففين', 'Les Fraudeurs', 36, 587, 'M'], ['Al-Inshiqâq', 'الانشقاق', 'La Déchirure', 25, 589, 'M'],
+    ['Al-Burûj', 'البروج', 'Les Constellations', 22, 590, 'M'], ['At-Târiq', 'الطارق', 'L\'Astre nocturne', 17, 591, 'M'],
+    ['Al-A\'lâ', 'الأعلى', 'Le Très-Haut', 19, 591, 'M'], ['Al-Ghâshiyah', 'الغاشية', 'L\'Enveloppante', 26, 592, 'M'],
+    ['Al-Fajr', 'الفجر', 'L\'Aube', 30, 593, 'M'], ['Al-Balad', 'البلد', 'La Cité', 20, 594, 'M'],
+    ['Ash-Shams', 'الشمس', 'Le Soleil', 15, 595, 'M'], ['Al-Layl', 'الليل', 'La Nuit', 21, 595, 'M'],
+    ['Ad-Duhâ', 'الضحى', 'Le Jour montant', 11, 596, 'M'], ['Ash-Sharh', 'الشرح', 'L\'Ouverture de la poitrine', 8, 596, 'M'],
+    ['At-Tîn', 'التين', 'Le Figuier', 8, 597, 'M'], ['Al-\'Alaq', 'العلق', 'L\'Adhérence', 19, 597, 'M'],
+    ['Al-Qadr', 'القدر', 'La Destinée', 5, 598, 'M'], ['Al-Bayyinah', 'البينة', 'La Preuve', 8, 598, 'D'],
+    ['Az-Zalzalah', 'الزلزلة', 'La Secousse', 8, 599, 'D'], ['Al-\'Âdiyât', 'العاديات', 'Les Coursiers', 11, 599, 'M'],
+    ['Al-Qâri\'ah', 'القارعة', 'Le Fracas', 11, 600, 'M'], ['At-Takâthur', 'التكاثر', 'La Course aux richesses', 8, 600, 'M'],
+    ['Al-\'Asr', 'العصر', 'Le Temps', 3, 601, 'M'], ['Al-Humazah', 'الهمزة', 'Les Calomniateurs', 9, 601, 'M'],
+    ['Al-Fîl', 'الفيل', 'L\'Éléphant', 5, 601, 'M'], ['Quraysh', 'قريش', 'Quraych', 4, 602, 'M'],
+    ['Al-Mâ\'ûn', 'الماعون', 'L\'Ustensile', 7, 602, 'M'], ['Al-Kawthar', 'الكوثر', 'L\'Abondance', 3, 602, 'M'],
+    ['Al-Kâfirûn', 'الكافرون', 'Les Infidèles', 6, 603, 'M'], ['An-Nasr', 'النصر', 'Le Secours', 3, 603, 'D'],
+    ['Al-Masad', 'المسد', 'Les Fibres', 5, 603, 'M'], ['Al-Ikhlâs', 'الإخلاص', 'Le Monothéisme pur', 4, 604, 'M'],
+    ['Al-Falaq', 'الفلق', 'L\'Aube naissante', 5, 604, 'M'], ['An-Nâs', 'الناس', 'Les Hommes', 6, 604, 'M']
+  ];
+
+  // Repères exacts [debut, fin] en secondes dans quran-guide-114.mp3 (100 % hors ligne)
+  const QURAN_GUIDE_TIMESTAMPS = [[0,6.65],[7.1,14.97],[15.42,23.24],[23.69,31.86],[32.31,40.08],[40.53,48.36],[48.81,56.79],[57.24,65.34],[65.79,74.03],[74.48,81.91],[82.36,88.68],[89.13,96.89],[97.34,105.83],[106.28,114.55],[115,122.17],[122.62,130.37],[130.82,139.25],[139.7,147.96],[148.41,156.36],[156.81,163.96],[164.41,172.31],[172.76,181.18],[181.63,189.68],[190.13,198.5],[198.95,207.98],[208.43,217.27],[217.72,226.4],[226.85,235.18],[235.63,244.25],[244.7,252.28],[252.73,260.55],[261,269.23],[269.68,278.45],[278.9,286.23],[286.68,295.45],[295.9,304.42],[304.87,313.52],[313.97,321.84],[322.29,331.05],[331.5,340.26],[340.71,350],[350.45,359.18],[359.63,368.64],[369.09,377.86],[378.31,387.32],[387.77,395.62],[396.07,403.14],[403.59,412.1],[412.55,420.65],[421.1,428.71],[429.16,437.46],[437.91,445.66],[446.11,454.37],[454.82,463.15],[463.6,472.81],[473.26,481.87],[482.32,490.48],[490.93,499.32],[499.77,508.17],[508.62,517.03],[517.48,525.47],[525.92,533.97],[534.42,543.12],[543.57,552.55],[553,561.25],[561.7,569.95],[570.4,578.51],[578.96,587.22],[587.67,596.9],[597.35,606.3],[606.75,614.44],[614.89,623.12],[623.57,632.17],[632.62,642.17],[642.62,651.5],[651.95,660.58],[661.03,669.4],[669.85,677.94],[678.39,687.61],[688.06,696.67],[697.12,706.11],[706.56,715.25],[715.7,724.7],[725.15,733.86],[734.31,743.06],[743.51,752.28],[752.73,760.84],[761.29,770.08],[770.53,778.71],[779.16,787.4],[787.85,796.12],[796.57,804.76],[805.21,813.65],[814.1,823.31],[823.76,832],[832.45,841.44],[841.89,850.49],[850.94,859.52],[859.97,869.2],[869.65,877.49],[877.94,885.2],[885.65,893.89],[894.34,901.73],[902.18,909.95],[910.4,917.64],[918.09,925.34],[925.79,933.08],[933.53,941.31],[941.76,949.48],[949.93,957.67],[958.12,965.5],[965.95,974.37],[974.82,982.79],[983.24,990.67]];
+
+  // Checklist Adhkar authentiques Matin & Soir avec compteurs intégrés (100 % hors ligne)
+  const ADHKAR_ITEMS = [
+    {
+      id: 'kursi',
+      title: 'Âyat al-Kursî (Verset du Trône)',
+      ar: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ...',
+      fr: 'Protection divine jusqu\'au soir (ou jusqu\'au matin).',
+      target: 1
+    },
+    {
+      id: 'muawwidhat',
+      title: 'Sourates Al-Ikhlâs, Al-Falaq & An-Nâs',
+      ar: 'قُلْ هُوَ اللَّهُ أَحَدٌ · قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ · قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
+      fr: 'Réciter 3 fois chacune : suffit contre tout mal.',
+      target: 3
+    },
+    {
+      id: 'bismillah-shield',
+      title: 'Bouclier contre tout mal',
+      ar: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+      fr: 'Au nom d\'Allah avec Lequel rien sur terre ni au ciel ne nuit.',
+      target: 3
+    },
+    {
+      id: 'raditu',
+      title: 'Satisfaction envers Allah',
+      ar: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا',
+      fr: 'J\'agrée Allah comme Seigneur, l\'Islam comme religion et Muhammad ﷺ comme Prophète.',
+      target: 3
+    },
+    {
+      id: 'hasbiyallah',
+      title: 'Sérénité face aux soucis',
+      ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+      fr: 'Allah me suffit ; c\'est en Lui que je place ma confiance (7 fois).',
+      target: 7
+    },
+    {
+      id: 'subhanallah-bihamdih',
+      title: 'Louange & Purification',
+      ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+      fr: 'Gloire et louange à Allah (efface les fautes et apaise le cœur).',
+      target: 33
+    }
+  ];
+  let modalSubtasks = [];            // Sous-tâches en cours d'édition dans la modale
+  let swRegistration = null;
+  let deferredInstallPrompt = null;
+  let audioCtx = null;
+  let toastTimer = null;
+  let undoPayload = null;      // Sauvegarde temporaire pour annuler une suppression
+  let activeReminderIds = new Set();
+
+  // Formules de Dhikr pour le compteur Tasbih tactile (100 % hors ligne)
+  const TASBIH_PRESETS = [
+    {
+      id: 'subhanallah',
+      short: 'SubhânAllâh',
+      ar: 'سُبْحَانَ اللَّهِ',
+      phonetic: 'SubhânAllâh · Gloire à Allah'
+    },
+    {
+      id: 'alhamdulillah',
+      short: 'Al-Hamdulillâh',
+      ar: 'الْحَمْدُ لِلَّهِ',
+      phonetic: 'Al-Hamdulillâh · Louange à Allah'
+    },
+    {
+      id: 'allahuakbar',
+      short: 'Allâhu Akbar',
+      ar: 'اللَّهُ أَكْبَرُ',
+      phonetic: 'Allâhu Akbar · Allah est le Plus Grand'
+    },
+    {
+      id: 'tahlil',
+      short: 'Tahlîl',
+      ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ',
+      phonetic: 'Lâ ilâha illa-llâh · Nulle divinité digne d\'adoration sauf Allah'
+    },
+    {
+      id: 'istighfar',
+      short: 'Istighfâr',
+      ar: 'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ',
+      phonetic: 'Astaghfirullâha l-\'Azîm · Je demande pardon à Allah l\'Immense'
+    },
+    {
+      id: 'salawat',
+      short: 'Salawât',
+      ar: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+      phonetic: 'Allâhumma salli wa sallim \'alâ Nabiyyinâ Muhammad · Paix et bénédictions sur le Prophète ﷺ'
+    }
+  ];
+
+  // Bibliothèque complète de Duas / Invocations 100 % hors ligne (Arabe + Phonétique + Français + Effet)
+  const DUAS_LIBRARY = [
+    {
+      id: 'after-adhan',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      title: 'Invocation juste après l\'Adhan',
+      arabic: 'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+      phonetic: 'Allâhumma Rabba hâdhihi d-da\'wati t-tâmmah, wa s-salâti l-qâ\'imah, âti Muhammadani l-wasîlata wa l-fadîlah, wab\'ath-hu maqâman mahmûdani lladhî wa\'adtah.',
+      french: 'Ô Allah, Seigneur de cet appel parfait et de la prière qui va être accomplie, accorde à Muhammad la Wasîla (le plus haut degré du Paradis) et l\'excellence, et élève-le au rang louable que Tu lui as promis.',
+      effect: 'Selon la tradition prophétique authentique, celui qui récite cette invocation après avoir écouté l\'Adhan bénéficiera de l\'intercession du Prophète ﷺ le Jour de la Résurrection.',
+      source: 'Sahîh al-Bukhârî (n° 614)',
+      keywords: 'adhan appel priere intercession'
+    },
+    {
+      id: 'constance-coeur',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      title: 'Pour la fermeté du cœur et de la foi',
+      arabic: 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ',
+      phonetic: 'Yâ Muqalliba l-qulûb, thabbit qalbî \'alâ dînik.',
+      french: 'Ô Toi qui retournes les cœurs, raffermis mon cœur sur Ta religion.',
+      effect: 'C\'était l\'invocation la plus fréquente du Prophète ﷺ. Elle protège contre le doute, la paresse spirituelle et aide à rester constant dans les prières et les bonnes habitudes.',
+      source: 'Sunan at-Tirmidhî (n° 2140)',
+      keywords: 'foi constance coeur assiduite priere'
+    },
+    {
+      id: 'science-revision',
+      category: 'etudes',
+      categoryLabel: 'Études & Travail',
+      title: 'Pour augmenter sa science et sa mémoire',
+      arabic: 'رَبِّ زِدْنِي عِلْمًا',
+      phonetic: 'Rabbi zidnî \'ilmâ.',
+      french: 'Seigneur, accrois mes connaissances !',
+      effect: 'Courte et puissante, cette invocation coranique favorise la clarté d\'esprit, la compréhension rapide lors des révisions et la bénédiction dans le savoir acquis.',
+      source: 'Coran — Sourate Tâ-Hâ (20:114)',
+      keywords: 'etudes revision examen memoire apprendre savoir ecole'
+    },
+    {
+      id: 'facilite-moussa',
+      category: 'etudes',
+      categoryLabel: 'Études & Travail',
+      title: 'Avant un examen, un oral ou une mission importante',
+      arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي، يَفْقَهُوا قَوْلِي',
+      phonetic: 'Rabbi shrah lî sadrî, wa yassir lî amrî, wahlul \'uqdatan min lisânî, yafqahû qawlî.',
+      french: 'Seigneur, ouvre-moi ma poitrine, facilite ma mission, et dénoue le nœud de ma langue afin qu\'ils comprennent mes paroles.',
+      effect: 'L\'invocation du prophète Moussa (Moïse) : elle apaise le trac, libère la parole lors d\'un oral ou entretien d\'embauche et ouvre l\'esprit face à une grande responsabilité.',
+      source: 'Coran — Sourate Tâ-Hâ (20:25-28)',
+      keywords: 'examen oral entretien stress travail parole confiance'
+    },
+    {
+      id: 'tache-difficile',
+      category: 'etudes',
+      categoryLabel: 'Études & Travail',
+      title: 'Face à une tâche ou une épreuve difficile',
+      arabic: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا',
+      phonetic: 'Allâhumma lâ sahla illâ mâ ja\'altahu sahlâ, wa Anta taj\'alu l-hazna idhâ shi\'ta sahlâ.',
+      french: 'Ô Allah, rien n\'est facile sauf ce que Tu rends facile, et Tu es Celui qui, quand Tu le veux, rends facile ce qui est difficile.',
+      effect: 'Récitée devant un blocage, un exercice complexe ou un projet ardu, elle enlève le sentiment d\'impuissance et attire la facilité divine dans l\'accomplissement de la tâche.',
+      source: 'Sahîh Ibn Hibbân (n° 974)',
+      keywords: 'facilite difficile blocage travail projet reussite'
+    },
+    {
+      id: 'matin-confiance',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      title: 'Invocation du matin (début de journée)',
+      arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+      phonetic: 'Allâhumma bika asbahnâ, wa bika amsaynâ, wa bika nahyâ, wa bika namûtu, wa ilayka n-nushûr.',
+      french: 'Ô Allah, c\'est par Toi que nous entrons dans le matin, par Toi que nous entrons dans le soir, par Toi que nous vivons, par Toi que nous mourons et c\'est vers Toi que se fera la résurrection.',
+      effect: 'Place toute la journée sous la protection et la bénédiction d\'Allah dès le réveil, en donnant du sens, de l\'énergie et de la sérénité à chaque action entreprise.',
+      source: 'Sunan at-Tirmidhî (n° 3391)',
+      keywords: 'matin reveil journee benediction baraka'
+    },
+    {
+      id: 'soir-serenite',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      title: 'Invocation du soir (bilan & apaisement)',
+      arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+      phonetic: 'Amsaynâ wa amsa l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
+      french: 'Nous voici entrés dans le soir et la royauté appartient à Allah. Louange à Allah, nulle divinité n\'est digne d\'adoration sauf Allah Seul sans associé ; à Lui la royauté et la louange et Il est Omnipotent.',
+      effect: 'Clôture la journée dans la gratitude, libère le mental des soucis accumulés et invite à la protection divine pour toute la nuit.',
+      source: 'Sahîh Muslim (n° 2723)',
+      keywords: 'soir nuit gratitude protection calme'
+    },
+    {
+      id: 'protection-matin-soir',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      title: 'Protection complète contre tout mal (3 fois)',
+      arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+      phonetic: 'Bismillâhi lladhî lâ yadurru ma\'a smihi shay\'un fi l-ardi wa lâ fi s-samâ\'i wa Huwa s-Samî\'u l-\'Alîm.',
+      french: 'Au nom d\'Allah, avec le Nom duquel rien sur terre ni dans le ciel ne peut nuire, et Il est Celui qui entend tout et sait tout.',
+      effect: 'Récitée 3 fois le matin et 3 fois le soir, elle constitue un bouclier spirituel contre les nuisances soudaines, les accidents et les épreuves imprévues.',
+      source: 'Sunan Abî Dâwûd (n° 5088) & at-Tirmidhî',
+      keywords: 'protection mal bouclier securite matin soir'
+    },
+    {
+      id: 'contre-anxiete',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      title: 'Contre le stress, la tristesse et la paresse',
+      arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',
+      phonetic: 'Allâhumma innî a\'ûdhu bika mina l-hammi wa l-hazan, wa l-\'ajzi wa l-kasal, wa l-jubni wa l-bukhl, wa dala\'i d-dayni wa ghalabati r-rijâl.',
+      french: 'Ô Allah, je cherche refuge auprès de Toi contre l\'angoisse et la tristesse, l\'incapacité et la paresse, la lâcheté et l\'avarice, le fardeau des dettes et la domination des hommes.',
+      effect: 'Remède complet du cœur et de la volonté : chasse l\'anxiété, combat la procrastination (la paresse), redonne courage et soulage la pression financière ou morale.',
+      source: 'Sahîh al-Bukhârî (n° 6369)',
+      keywords: 'stress angoisse tristesse paresse procrastination dette courage'
+    },
+    {
+      id: 'detresse-younous',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      title: 'Invocation de la délivrance (Prophète Younous)',
+      arabic: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+      phonetic: 'Lâ ilâha illâ Anta subhânaka innî kuntu mina z-zâlimîn.',
+      french: 'Nulle divinité n\'est digne d\'adoration sauf Toi ! Gloire à Toi ! J\'ai certes été parmi les injustes.',
+      effect: 'Le Prophète ﷺ a affirmé qu\'aucun musulman ne formule cette invocation dans une situation de détresse ou d\'impasse sans qu\'Allah ne l\'exauce et ne lui ouvre une issue.',
+      source: 'Coran (21:87) & Sunan at-Tirmidhî (n° 3505)',
+      keywords: 'detresse urgence souci delivrance younous exaucement'
+    },
+    {
+      id: 'sayyid-istighfar',
+      category: 'pardon',
+      categoryLabel: 'Pardon & Rizq',
+      title: 'Maîtresse des demandes de pardon (Sayyid al-Istighfâr)',
+      arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      phonetic: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
+      french: 'Ô Allah, Tu es mon Seigneur, nulle divinité sauf Toi. Tu m\'as créé et je suis Ton serviteur ; je respecte Ton pacte et Ta promesse autant que je le peux. Je cherche refuge auprès de Toi contre le mal que j\'ai commis, je reconnais Tes bienfaits envers moi et je reconnais mes péchés : pardonne-moi, car nul autre que Toi ne pardonne les péchés.',
+      effect: 'Considérée comme la plus noble demande de pardon : elle purifie le cœur, efface les fautes et promet le Paradis à celui qui la récite avec conviction le matin et le soir.',
+      source: 'Sahîh al-Bukhârî (n° 6306)',
+      keywords: 'pardon istighfar repentir paradis peches'
+    },
+    {
+      id: 'rizq-fajr',
+      category: 'pardon',
+      categoryLabel: 'Pardon & Rizq',
+      title: 'Pour la subsistance licite et la réussite (après Fajr)',
+      arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+      phonetic: 'Allâhumma innî as\'aluka \'ilman nâfi\'â, wa rizqan tayyibâ, wa \'amalan mutaqabbalâ.',
+      french: 'Ô Allah, je Te demande une science utile, une subsistance bonne et licite, ainsi que des œuvres agréées.',
+      effect: 'Le Prophète ﷺ la récitait chaque matin juste après la prière de Fajr. Elle rassemble les trois piliers d\'une vie équilibrée : savoir utile, revenus bénis (rizq) et actions récompensées.',
+      source: 'Sunan Ibn Mâjah (n° 925)',
+      keywords: 'rizq argent travail subsistance fajr reussite baraka'
+    },
+    {
+      id: 'bien-ici-au-dela',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      title: 'Le bien ici-bas et dans l\'au-delà',
+      arabic: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
+      phonetic: 'Rabbanâ âtinâ fi d-dunyâ hasanatan wa fi l-âkhirati hasanatan wa qinâ \'adhâba n-nâr.',
+      french: 'Seigneur ! Accorde-nous une belle part ici-bas, une belle part dans l\'au-delà, et préserve-nous du châtiment du Feu.',
+      effect: 'Invocation globale par excellence : elle englobe la santé, la paix familiale, la réussite matérielle et le salut éternel en une seule phrase coranique.',
+      source: 'Coran — Sourate Al-Baqarah (2:201)',
+      keywords: 'bonheur reussite sante famille bien quotidien'
+    },
+    {
+      id: 'sortie-maison',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      title: 'En sortant de chez soi',
+      arabic: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+      phonetic: 'Bismillâh, tawakkaltu \'ala-llâh, wa lâ hawla wa lâ quwwata illâ billâh.',
+      french: 'Au nom d\'Allah, je place ma confiance en Allah ; il n\'y a de force ni de puissance qu\'en Allah.',
+      effect: 'À celui qui la dit en quittant sa maison, il est annoncé qu\'il est guidé, préservé et suffi dans ses démarches, et les mauvaises influences s\'écartent de son chemin.',
+      source: 'Sunan Abî Dâwûd (n° 5095) & at-Tirmidhî',
+      keywords: 'sortie maison voyage trajet route protection confiance'
+    },
+    {
+      id: 'avant-dormir',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      title: 'Avant de s\'endormir',
+      arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
+      phonetic: 'Bismika Allâhumma amûtu wa ahyâ.',
+      french: 'C\'est en Ton Nom, ô Allah, que je meurs (m\'endors) et que je vis (me réveille).',
+      effect: 'Apaise l\'esprit au moment du coucher, place le sommeil sous la garde d\'Allah et prépare un réveil serein pour la prière du Fajr.',
+      source: 'Sahîh al-Bukhârî (n° 6324)',
+      keywords: 'dormir sommeil nuit repos coucher'
+    },
+    {
+      id: 'pour-parents',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      title: 'Invocation pour ses parents',
+      arabic: 'رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
+      phonetic: 'Rabbi rhamhumâ kamâ rabbayânî saghîrâ.',
+      french: 'Seigneur, fais-leur miséricorde à tous deux comme ils m\'ont élevé tout petit.',
+      effect: 'Honorer ses parents par l\'invocation (qu\'ils soient vivants ou décédés) est l\'une des causes majeures de bénédiction, d\'apaisement familial et de réussite dans la vie.',
+      source: 'Coran — Sourate Al-Isrâ\' (17:24)',
+      keywords: 'parents mere pere famille misericorde benediction'
+    }
+  ];
+
+  // Méthodes de calcul astronomique (100 % hors ligne)
+  const PRAYER_METHODS = {
+    MWL: { label: 'Ligue Islamique Mondiale', fajr: 18, isha: 17 },
+    UOIF: { label: 'UOIF — France', fajr: 12, isha: 12 },
+    Egypt: { label: 'Autorité Égyptienne', fajr: 19.5, isha: 17.5 },
+    Makkah: { label: 'Umm al-Qura — La Mecque', fajr: 18.5, ishaMin: 90 },
+    ISNA: { label: 'ISNA — Amérique du Nord', fajr: 15, isha: 15 },
+    Karachi: { label: 'Université de Karachi', fajr: 18, isha: 18 }
+  };
+
+  // Base de villes intégrée hors ligne (Afrique de l'Ouest, Maghreb, Europe, Canada, Lieux saints)
+  const PRAYER_CITIES = [
+    { id: 'dakar', name: 'Dakar, Sénégal', lat: 14.7167, lng: -17.4677, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'thies', name: 'Thiès, Sénégal', lat: 14.7910, lng: -16.9359, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'touba', name: 'Touba, Sénégal', lat: 14.8645, lng: -15.8756, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'saint-louis', name: 'Saint-Louis, Sénégal', lat: 16.0179, lng: -16.4896, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'kaolack', name: 'Kaolack, Sénégal', lat: 14.1519, lng: -16.0726, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'ziguinchor', name: 'Ziguinchor, Sénégal', lat: 12.5681, lng: -16.2719, tz: 'Africa/Dakar', method: 'MWL' },
+    { id: 'abidjan', name: 'Abidjan, Côte d\'Ivoire', lat: 5.3600, lng: -4.0083, tz: 'Africa/Abidjan', method: 'MWL' },
+    { id: 'bamako', name: 'Bamako, Mali', lat: 12.6392, lng: -8.0029, tz: 'Africa/Bamako', method: 'MWL' },
+    { id: 'conakry', name: 'Conakry, Guinée', lat: 9.6412, lng: -13.5784, tz: 'Africa/Conakry', method: 'MWL' },
+    { id: 'nouakchott', name: 'Nouakchott, Mauritanie', lat: 18.0735, lng: -15.9582, tz: 'Africa/Nouakchott', method: 'MWL' },
+    { id: 'niamey', name: 'Niamey, Niger', lat: 13.5116, lng: 2.1254, tz: 'Africa/Niamey', method: 'MWL' },
+    { id: 'ouagadougou', name: 'Ouagadougou, Burkina Faso', lat: 12.3714, lng: -1.5197, tz: 'Africa/Ouagadougou', method: 'MWL' },
+    { id: 'lome', name: 'Lomé, Togo', lat: 6.1319, lng: 1.2228, tz: 'Africa/Lome', method: 'MWL' },
+    { id: 'cotonou', name: 'Cotonou, Bénin', lat: 6.3703, lng: 2.3912, tz: 'Africa/Porto-Novo', method: 'MWL' },
+    { id: 'casablanca', name: 'Casablanca, Maroc', lat: 33.5731, lng: -7.5898, tz: 'Africa/Casablanca', method: 'MWL' },
+    { id: 'rabat', name: 'Rabat, Maroc', lat: 34.0209, lng: -6.8416, tz: 'Africa/Casablanca', method: 'MWL' },
+    { id: 'alger', name: 'Alger, Algérie', lat: 36.7538, lng: 3.0588, tz: 'Africa/Algiers', method: 'MWL' },
+    { id: 'tunis', name: 'Tunis, Tunisie', lat: 36.8065, lng: 10.1815, tz: 'Africa/Tunis', method: 'MWL' },
+    { id: 'paris', name: 'Paris, France', lat: 48.8566, lng: 2.3522, tz: 'Europe/Paris', method: 'UOIF' },
+    { id: 'lyon', name: 'Lyon, France', lat: 45.7640, lng: 4.8357, tz: 'Europe/Paris', method: 'UOIF' },
+    { id: 'marseille', name: 'Marseille, France', lat: 43.2965, lng: 5.3698, tz: 'Europe/Paris', method: 'UOIF' },
+    { id: 'lille', name: 'Lille, France', lat: 50.6292, lng: 3.0573, tz: 'Europe/Paris', method: 'UOIF' },
+    { id: 'toulouse', name: 'Toulouse, France', lat: 43.6047, lng: 1.4442, tz: 'Europe/Paris', method: 'UOIF' },
+    { id: 'bruxelles', name: 'Bruxelles, Belgique', lat: 50.8503, lng: 4.3517, tz: 'Europe/Brussels', method: 'UOIF' },
+    { id: 'geneve', name: 'Genève, Suisse', lat: 46.2044, lng: 6.1432, tz: 'Europe/Zurich', method: 'UOIF' },
+    { id: 'montreal', name: 'Montréal, Canada', lat: 45.5017, lng: -73.5673, tz: 'America/Toronto', method: 'ISNA' },
+    { id: 'mecque', name: 'La Mecque, Arabie saoudite', lat: 21.4225, lng: 39.8262, tz: 'Asia/Riyadh', method: 'Makkah' },
+    { id: 'medine', name: 'Médine, Arabie saoudite', lat: 24.4672, lng: 39.6112, tz: 'Asia/Riyadh', method: 'Makkah' }
+  ];
+
+  // Les 5 prières obligatoires (+ noms locaux optionnels) et le lever du soleil (informatif)
+  const PRAYER_ITEMS = [
+    { key: 'fajr', name: 'Fajr', localName: 'Sobh', obligatory: true, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"></path><line x1="12" y1="9" x2="12" y2="2"></line><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"></line><line x1="1" y1="18" x2="3" y2="18"></line><line x1="21" y1="18" x2="23" y2="18"></line><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"></line><line x1="23" y1="22" x2="1" y2="22"></line></svg>' },
+    { key: 'sunrise', name: 'Lever du soleil', localName: 'Chourouk', obligatory: false, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"></path><line x1="12" y1="2" x2="12" y2="9"></line><polyline points="8 6 12 2 16 6"></polyline><line x1="23" y1="22" x2="1" y2="22"></line></svg>' },
+    { key: 'dhuhr', name: 'Dhuhr', localName: 'Tisbar', obligatory: true, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>' },
+    { key: 'asr', name: 'Asr', localName: 'Takusaan', obligatory: true, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>' },
+    { key: 'maghrib', name: 'Maghrib', localName: 'Timis', obligatory: true, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"></path><line x1="12" y1="9" x2="12" y2="2"></line><polyline points="16 5 12 9 8 5"></polyline><line x1="23" y1="22" x2="1" y2="22"></line></svg>' },
+    { key: 'isha', name: 'Isha', localName: 'Guéwé', obligatory: true, icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>' }
+  ];
+
+  // Cache mémoire des horaires calculés pour le jour et le lendemain (actualisé automatiquement)
+  let prayerCache = {
+    signature: '',
+    dateKey: '',
+    today: null,
+    tomorrow: null,
+    lastNextKey: ''
+  };
+
+  // Valeurs en cours d'édition dans la modale
+  const formSelection = {
+    scheduledFor: 'today',
+    recurrence: 'once',
+    priority: 'medium',
+    category: 'perso'
+  };
+
+  /* ==========================================================================
+     2. RÉFÉRENCES DOM
+     ========================================================================== */
+  const dom = {
+    metaThemeColor: document.getElementById('meta-theme-color'),
+    metaAppleStatus: document.getElementById('meta-apple-status'),
+    appleTouchIcon: document.getElementById('apple-touch-icon'),
+
+    headerTitle: document.getElementById('header-title'),
+    todayDate: document.getElementById('today-date'),
+    offlinePill: document.getElementById('offline-pill'),
+    offlinePillText: document.getElementById('offline-pill-text'),
+    btnHeaderNotif: document.getElementById('btn-header-notif'),
+    headerNotifDot: document.getElementById('header-notif-dot'),
+    btnHeaderTheme: document.getElementById('btn-header-theme'),
+
+    reminderStack: document.getElementById('reminder-stack'),
+    floatingTimerPill: document.getElementById('floating-timer-pill'),
+    floatingTimerTitle: document.getElementById('floating-timer-title'),
+    floatingTimerTime: document.getElementById('floating-timer-time'),
+    floatingQuranPill: document.getElementById('floating-quran-pill'),
+    btnFloatingQuranOpen: document.getElementById('btn-floating-quran-open'),
+    floatingQuranEq: document.getElementById('floating-quran-eq'),
+    floatingQuranTitle: document.getElementById('floating-quran-title'),
+    floatingQuranSub: document.getElementById('floating-quran-sub'),
+    btnFloatingQuranToggle: document.getElementById('btn-floating-quran-toggle'),
+    btnFloatingQuranNext: document.getElementById('btn-floating-quran-next'),
+    btnFloatingQuranClose: document.getElementById('btn-floating-quran-close'),
+    navQuranLiveDot: document.getElementById('nav-quran-live-dot'),
+    focusTimerCard: document.getElementById('focus-timer-card'),
+    timerStatusKicker: document.getElementById('timer-status-kicker'),
+    timerCyclePill: document.getElementById('timer-cycle-pill'),
+    btnTimerClose: document.getElementById('btn-timer-close'),
+    timerRingFill: document.getElementById('timer-ring-fill'),
+    timerDisplay: document.getElementById('timer-display'),
+    timerTaskTitle: document.getElementById('timer-task-title'),
+    timerNextVoice: document.getElementById('timer-next-voice'),
+    btnTimerSpeak: document.getElementById('btn-timer-speak'),
+    btnTimerPlus5: document.getElementById('btn-timer-plus5'),
+    btnTimerReset: document.getElementById('btn-timer-reset'),
+    ambientChips: document.querySelectorAll('.ambient-chip'),
+    rangeAmbientVolume: document.getElementById('range-ambient-volume'),
+    btnTimerToggle: document.getElementById('btn-timer-toggle'),
+    btnTimerFinish: document.getElementById('btn-timer-finish'),
+    installBanner: document.getElementById('install-banner'),
+    btnInstallPwa: document.getElementById('btn-install-pwa'),
+    btnDismissInstall: document.getElementById('btn-dismiss-install'),
+    iosInstallBanner: document.getElementById('ios-install-banner'),
+    btnDismissIosInstall: document.getElementById('btn-dismiss-ios-install'),
+    updateBanner: document.getElementById('update-banner'),
+    btnReloadUpdate: document.getElementById('btn-reload-update'),
+
+    viewToday: document.getElementById('view-today'),
+    viewPrayers: document.getElementById('view-prayers'),
+    viewQuran: document.getElementById('view-quran'),
+    viewSpiritual: document.getElementById('view-spiritual'),
+    viewSettings: document.getElementById('view-settings'),
+
+    dayScopeBtns: document.querySelectorAll('[data-day-scope]'),
+    tomorrowCountBadge: document.getElementById('tomorrow-count-badge'),
+    btnOpenEveningReview: document.getElementById('btn-open-evening-review'),
+
+    btnToggleSearch: document.getElementById('btn-toggle-search'),
+    searchActiveDot: document.getElementById('search-active-dot'),
+    btnToggleReorder: document.getElementById('btn-toggle-reorder'),
+
+    prayerSubtabBtns: document.querySelectorAll('[data-prayer-subtab]'),
+    prayerSubviewSchedule: document.getElementById('prayer-subview-schedule'),
+    prayerSubviewQibla: document.getElementById('prayer-subview-qibla'),
+    btnOpenPrayerSettings: document.getElementById('btn-open-prayer-settings'),
+    btnOpenPrayerSettingsFooter: document.getElementById('btn-open-prayer-settings-footer'),
+    prayerSettingsModal: document.getElementById('prayer-settings-modal'),
+    btnClosePrayerSettings: document.getElementById('btn-close-prayer-settings'),
+    btnDonePrayerSettings: document.getElementById('btn-done-prayer-settings'),
+
+    quranSubtabBtns: document.querySelectorAll('[data-quran-subtab]'),
+    quranSubviewRecite: document.getElementById('quran-subview-recite'),
+    quranSubviewWird: document.getElementById('quran-subview-wird'),
+    quranWirdSurahSummary: document.getElementById('quran-wird-surah-summary'),
+    btnQuranJumpRecite: document.getElementById('btn-quran-jump-recite'),
+
+    spiritualSubtabBtns: document.querySelectorAll('[data-spiritual-subtab]'),
+    spiritualSubviewDuas: document.getElementById('spiritual-subview-duas'),
+    spiritualSubviewTasbih: document.getElementById('spiritual-subview-tasbih'),
+    spiritualSubviewAdhkar: document.getElementById('spiritual-subview-adhkar'),
+
+    quranSurahSpotlight: document.getElementById('quran-surah-spotlight'),
+    quranSurahNumBadge: document.getElementById('quran-surah-num-badge'),
+    quranSurahRevBadge: document.getElementById('quran-surah-rev-badge'),
+    quranSurahAr: document.getElementById('quran-surah-ar'),
+    quranSurahFr: document.getElementById('quran-surah-fr'),
+    quranSurahMeta: document.getElementById('quran-surah-meta'),
+    quranReciterBox: document.getElementById('quran-reciter-box'),
+    quranRecitEq: document.getElementById('quran-recit-eq'),
+    quranReciterActiveName: document.getElementById('quran-reciter-active-name'),
+    quranReciterChips: document.querySelectorAll('.reciter-chip'),
+    quranRecitOfflinePill: document.getElementById('quran-recit-offline-pill'),
+    btnQuranPrevSurah: document.getElementById('btn-quran-prev-surah'),
+    btnQuranReciteToggle: document.getElementById('btn-quran-recite-toggle'),
+    quranReciteIconPlay: document.getElementById('quran-recite-icon-play'),
+    quranReciteIconPause: document.getElementById('quran-recite-icon-pause'),
+    btnQuranReciteLabel: document.getElementById('btn-quran-recite-label'),
+    btnQuranNextSurah: document.getElementById('btn-quran-next-surah'),
+    quranRecitCurrent: document.getElementById('quran-recit-current'),
+    rangeQuranSeek: document.getElementById('range-quran-seek'),
+    quranRecitDuration: document.getElementById('quran-recit-duration'),
+    btnQuranSaveOffline: document.getElementById('btn-quran-save-offline'),
+    selectQuranRecitRate: document.getElementById('select-quran-recit-rate'),
+    toggleQuranAutoplayNext: document.getElementById('toggle-quran-autoplay-next'),
+    btnQuranFavSurah: document.getElementById('btn-quran-fav-surah'),
+    selectQuranSleep: document.getElementById('select-quran-sleep'),
+    quranSleepBadge: document.getElementById('quran-sleep-badge'),
+    btnQuranToggleVerses: document.getElementById('btn-quran-toggle-verses'),
+    quranQuickSurahsStrip: document.getElementById('quran-quick-surahs-strip'),
+    inputQuranSearch: document.getElementById('input-quran-search'),
+    btnClearQuranSearch: document.getElementById('btn-clear-quran-search'),
+    quranSearchResults: document.getElementById('quran-search-results'),
+    quranVersesPanel: document.getElementById('quran-verses-panel'),
+    quranVersesTitle: document.getElementById('quran-verses-title'),
+    quranVersesBadge: document.getElementById('quran-verses-badge'),
+    btnQuranVersesClose: document.getElementById('btn-quran-verses-close'),
+    btnQuranVersesLang: document.getElementById('btn-quran-verses-lang'),
+    btnQuranFontMinus: document.getElementById('btn-quran-font-minus'),
+    btnQuranFontPlus: document.getElementById('btn-quran-font-plus'),
+    quranVersesList: document.getElementById('quran-verses-list'),
+    btnQuranSpeakSurah: document.getElementById('btn-quran-speak-surah'),
+    btnQuranSpeakLabel: document.getElementById('btn-quran-speak-label'),
+    btnQuranTour: document.getElementById('btn-quran-tour'),
+    toggleQuranAutoVoice: document.getElementById('toggle-quran-auto-voice'),
+    quranGuideStatus: document.getElementById('quran-guide-status'),
+    quranDailyPill: document.getElementById('quran-daily-pill'),
+    quranKhatmaLabel: document.getElementById('quran-khatma-label'),
+    quranStreakLabel: document.getElementById('quran-streak-label'),
+    quranKhatmaFill: document.getElementById('quran-khatma-fill'),
+    btnQuranPlus1: document.getElementById('btn-quran-plus1'),
+    btnQuranPlus2: document.getElementById('btn-quran-plus2'),
+    btnQuranPlus10: document.getElementById('btn-quran-plus10'),
+    selectQuranSurah: document.getElementById('select-quran-surah'),
+    inputQuranPage: document.getElementById('input-quran-page'),
+    selectQuranGoal: document.getElementById('select-quran-goal'),
+
+    adhkarProgressPill: document.getElementById('adhkar-progress-pill'),
+    adhkarPeriodBtns: document.querySelectorAll('[data-adhkar-period]'),
+    adhkarList: document.getElementById('adhkar-list'),
+    btnAdhkarReset: document.getElementById('btn-adhkar-reset'),
+
+    settingsSubtabBtns: document.querySelectorAll('[data-settings-subtab]'),
+    settingsSubviewStats: document.getElementById('settings-subview-stats'),
+    settingsSubviewPrefs: document.getElementById('settings-subview-prefs'),
+
+    togglePinLock: document.getElementById('toggle-pin-lock'),
+    pinActionsRow: document.getElementById('pin-actions-row'),
+    pinAutolockRow: document.getElementById('pin-autolock-row'),
+    selectPinAutolock: document.getElementById('select-pin-autolock'),
+    btnChangePin: document.getElementById('btn-change-pin'),
+    btnLockNow: document.getElementById('btn-lock-now'),
+    togglePrivateNotifs: document.getElementById('toggle-private-notifs'),
+
+    eveningReviewModal: document.getElementById('evening-review-modal'),
+    btnCloseEveningReview: document.getElementById('btn-close-evening-review'),
+    eveningTasksStat: document.getElementById('evening-tasks-stat'),
+    eveningPrayersStat: document.getElementById('evening-prayers-stat'),
+    eveningFocusStat: document.getElementById('evening-focus-stat'),
+    btnCarryoverTomorrow: document.getElementById('btn-carryover-tomorrow'),
+    eveningGratitudeInput: document.getElementById('evening-gratitude-input'),
+    btnSaveEveningReview: document.getElementById('btn-save-evening-review'),
+    gratitudeHistoryWrap: document.getElementById('gratitude-history-wrap'),
+    gratitudeHistoryList: document.getElementById('gratitude-history-list'),
+
+    cryptoModal: document.getElementById('crypto-modal'),
+    cryptoModalTitle: document.getElementById('crypto-modal-title'),
+    cryptoModalDesc: document.getElementById('crypto-modal-desc'),
+    cryptoForm: document.getElementById('crypto-form'),
+    cryptoPasswordInput: document.getElementById('crypto-password-input'),
+    btnToggleCryptoEye: document.getElementById('btn-toggle-crypto-eye'),
+    cryptoConfirmWrap: document.getElementById('crypto-confirm-wrap'),
+    cryptoConfirmInput: document.getElementById('crypto-confirm-input'),
+    cryptoErrorText: document.getElementById('crypto-error-text'),
+    btnCancelCrypto: document.getElementById('btn-cancel-crypto'),
+    btnSubmitCrypto: document.getElementById('btn-submit-crypto'),
+    privacyCurtain: document.getElementById('privacy-curtain'),
+
+    pinLockOverlay: document.getElementById('pin-lock-overlay'),
+    pinLockTitle: document.getElementById('pin-lock-title'),
+    pinLockSubtitle: document.getElementById('pin-lock-subtitle'),
+    pinDots: document.getElementById('pin-dots'),
+    pinErrorText: document.getElementById('pin-error-text'),
+    pinLockoutBanner: document.getElementById('pin-lockout-banner'),
+    pinKeypad: document.getElementById('pin-keypad'),
+    pinKeys: document.querySelectorAll('[data-pin-key]'),
+    btnPinCancel: document.getElementById('btn-pin-cancel'),
+    pinKeySpacer: document.getElementById('pin-key-spacer'),
+    btnPinForgot: document.getElementById('btn-pin-forgot'),
+
+    fxCanvas: document.getElementById('fx-canvas'),
+    progressCard: document.getElementById('progress-card'),
+    greetingText: document.getElementById('greeting-text'),
+    progressSummary: document.getElementById('progress-summary'),
+    progressPercent: document.getElementById('progress-percent'),
+    progressRingFill: document.getElementById('progress-ring-fill'),
+    progressBarRole: document.getElementById('progress-bar-role'),
+    progressFill: document.getElementById('progress-fill'),
+    miniStreakCount: document.getElementById('mini-streak-count'),
+
+    todayNextPrayer: document.getElementById('today-next-prayer'),
+    todayPrayerName: document.getElementById('today-prayer-name'),
+    todayPrayerTime: document.getElementById('today-prayer-time'),
+    todayPrayerCountdown: document.getElementById('today-prayer-countdown'),
+
+    prayerHero: document.getElementById('prayer-hero'),
+    prayerPhaseLabel: document.getElementById('prayer-phase-label'),
+    solarArcProgress: document.getElementById('solar-arc-progress'),
+    solarOrb: document.getElementById('solar-orb'),
+    solarStartLabel: document.getElementById('solar-start-label'),
+    solarMidLabel: document.getElementById('solar-mid-label'),
+    solarEndLabel: document.getElementById('solar-end-label'),
+    prayerLocationLabel: document.getElementById('prayer-location-label'),
+    prayerAutoStatus: document.getElementById('prayer-auto-status'),
+    prayerNextName: document.getElementById('prayer-next-name'),
+    prayerHijriDate: document.getElementById('prayer-hijri-date'),
+    prayerNextTime: document.getElementById('prayer-next-time'),
+    prayerCountdown: document.getElementById('prayer-countdown'),
+    prayerProgressPill: document.getElementById('prayer-progress-pill'),
+    prayerList: document.getElementById('prayer-list'),
+    prayerTomorrowDiff: document.getElementById('prayer-tomorrow-diff'),
+    qiblaAngleBadge: document.getElementById('qibla-angle-badge'),
+    qiblaCompassWrap: document.getElementById('qibla-compass-wrap'),
+    qiblaDialGroup: document.getElementById('qibla-dial-group'),
+    qiblaNeedleGroup: document.getElementById('qibla-needle-group'),
+    qiblaAngleText: document.getElementById('qibla-angle-text'),
+    qiblaMetaText: document.getElementById('qibla-meta-text'),
+    qiblaStatusText: document.getElementById('qibla-status-text'),
+    btnQiblaCompass: document.getElementById('btn-qibla-compass'),
+
+    tasbihTotalToday: document.getElementById('tasbih-total-today'),
+    tasbihDhikrStrip: document.getElementById('tasbih-dhikr-strip'),
+    tasbihAr: document.getElementById('tasbih-ar'),
+    tasbihPhonetic: document.getElementById('tasbih-phonetic'),
+    btnTasbihTap: document.getElementById('btn-tasbih-tap'),
+    tasbihRingFill: document.getElementById('tasbih-ring-fill'),
+    tasbihCount: document.getElementById('tasbih-count'),
+    tasbihTargetLabel: document.getElementById('tasbih-target-label'),
+    tasbihTargetButtons: document.querySelectorAll('.tasbih-target-btn'),
+    btnTasbihReset: document.getElementById('btn-tasbih-reset'),
+
+    duasSection: document.getElementById('duas-section'),
+    duasCountLabel: document.getElementById('duas-count-label'),
+    btnDuaPlayAll: document.getElementById('btn-dua-play-all'),
+    btnDuaPlayAllLabel: document.getElementById('btn-dua-play-all-label'),
+    btnDuaStop: document.getElementById('btn-dua-stop'),
+    btnDuaLargeText: document.getElementById('btn-dua-large-text'),
+    selectDuaSpeechRate: document.getElementById('select-dua-speech-rate'),
+    duaSpeechStatus: document.getElementById('dua-speech-status'),
+    duaSearch: document.getElementById('dua-search'),
+    btnClearDuaSearch: document.getElementById('btn-clear-dua-search'),
+    duaCatButtons: document.querySelectorAll('[data-dua-cat]'),
+    duasList: document.getElementById('duas-list'),
+    duasPagination: document.getElementById('duas-pagination'),
+    btnDuasMore: document.getElementById('btn-duas-more'),
+    btnDuasLess: document.getElementById('btn-duas-less'),
+
+    toggleLocalPrayerNames: document.getElementById('toggle-local-prayer-names'),
+    togglePrayerReminders: document.getElementById('toggle-prayer-reminders'),
+    selectPrayerLead: document.getElementById('select-prayer-lead'),
+    rangeAdhanVolume: document.getElementById('range-adhan-volume'),
+    adhanVolumeLabel: document.getElementById('adhan-volume-label'),
+    btnTestPrayerReminder: document.getElementById('btn-test-prayer-reminder'),
+    btnStopAdhan: document.getElementById('btn-stop-adhan'),
+    btnPrayerGps: document.getElementById('btn-prayer-gps'),
+    selectPrayerCity: document.getElementById('select-prayer-city'),
+    togglePrayerAutogps: document.getElementById('toggle-prayer-autogps'),
+    selectPrayerMethod: document.getElementById('select-prayer-method'),
+    selectPrayerAsr: document.getElementById('select-prayer-asr'),
+    btnOffsetMinus: document.getElementById('btn-offset-minus'),
+    prayerOffsetValue: document.getElementById('prayer-offset-value'),
+    btnOffsetPlus: document.getElementById('btn-offset-plus'),
+    prayerCoordsMeta: document.getElementById('prayer-coords-meta'),
+
+    notifCallout: document.getElementById('notif-callout'),
+    btnCalloutEnable: document.getElementById('btn-callout-enable'),
+    btnCalloutClose: document.getElementById('btn-callout-close'),
+
+    filterButtons: document.querySelectorAll('.filter-pill'),
+    countAll: document.getElementById('count-all'),
+    countTodo: document.getElementById('count-todo'),
+    countDone: document.getElementById('count-done'),
+    taskTools: document.getElementById('task-tools'),
+    taskSearch: document.getElementById('task-search'),
+    btnClearSearch: document.getElementById('btn-clear-search'),
+    catFilterButtons: document.querySelectorAll('[data-cat-filter]'),
+
+    taskList: document.getElementById('task-list'),
+    emptyState: document.getElementById('empty-state'),
+    emptyTitle: document.getElementById('empty-title'),
+    emptyDesc: document.getElementById('empty-desc'),
+    btnEmptyAdd: document.getElementById('btn-empty-add'),
+
+    statTodayCompleted: document.getElementById('stat-today-completed'),
+    statStreak: document.getElementById('stat-streak'),
+    statBestStreak: document.getElementById('stat-best-streak'),
+    statPrayersToday: document.getElementById('stat-prayers-today'),
+    statPrayerStreak: document.getElementById('stat-prayer-streak'),
+    statFocusToday: document.getElementById('stat-focus-today'),
+    statFocusWeek: document.getElementById('stat-focus-week'),
+    weekStrip: document.getElementById('week-strip'),
+
+    toggleDarkMode: document.getElementById('toggle-dark-mode'),
+    fontScaleBtns: document.querySelectorAll('#font-scale-picker .font-scale-btn'),
+    toggleSound: document.getElementById('toggle-sound'),
+    toggleVoiceCheers: document.getElementById('toggle-voice-cheers'),
+    selectCoachVoice: document.getElementById('select-coach-voice'),
+    btnTestCoachVoice: document.getElementById('btn-test-coach-voice'),
+    coachVoiceHint: document.getElementById('coach-voice-hint'),
+    toggleVibration: document.getElementById('toggle-vibration'),
+    toggleWakelock: document.getElementById('toggle-wakelock'),
+    notifStatusText: document.getElementById('notif-status-text'),
+    btnEnableNotif: document.getElementById('btn-enable-notif'),
+    btnTestReminder: document.getElementById('btn-test-reminder'),
+    btnCleanCompleted: document.getElementById('btn-clean-completed'),
+    btnCleanLabel: document.getElementById('btn-clean-label'),
+    btnExportEncrypted: document.getElementById('btn-export-encrypted'),
+    btnExportJson: document.getElementById('btn-export-json'),
+    btnImportJson: document.getElementById('btn-import-json'),
+    inputImportFile: document.getElementById('input-import-file'),
+    btnWipeAllData: document.getElementById('btn-wipe-all-data'),
+
+    adminPanelCard: document.getElementById('admin-panel-card'),
+    btnAdminLogout: document.getElementById('btn-admin-logout'),
+    swStatusText: document.getElementById('sw-status-text'),
+    networkStatusText: document.getElementById('network-status-text'),
+    storageTasksCount: document.getElementById('storage-tasks-count'),
+    adminQuranCacheText: document.getElementById('admin-quran-cache-text'),
+    adminPrayerDiagText: document.getElementById('admin-prayer-diag-text'),
+    adminSecurityDiagText: document.getElementById('admin-security-diag-text'),
+    btnAdminClearQuranCache: document.getElementById('btn-admin-clear-quran-cache'),
+    btnAdminUnlockUserPin: document.getElementById('btn-admin-unlock-user-pin'),
+    btnAdminChangeCode: document.getElementById('btn-admin-change-code'),
+    btnAppVersionFooter: document.getElementById('btn-app-version-footer'),
+
+    fabAdd: document.getElementById('fab-add'),
+    navItems: document.querySelectorAll('.nav-item'),
+    navTodoBadge: document.getElementById('nav-todo-badge'),
+
+    taskModal: document.getElementById('task-modal'),
+    taskModalTitle: document.getElementById('task-modal-title'),
+    btnCloseTaskModal: document.getElementById('btn-close-task-modal'),
+    taskForm: document.getElementById('task-form'),
+    taskIdInput: document.getElementById('task-id'),
+    taskTitleInput: document.getElementById('task-title'),
+    taskTitleError: document.getElementById('task-title-error'),
+    btnReminderFixed: document.getElementById('btn-reminder-fixed'),
+    btnReminderPrayer: document.getElementById('btn-reminder-prayer'),
+    taskFixedTimeBox: document.getElementById('task-fixed-time-box'),
+    taskPrayerAnchorBox: document.getElementById('task-prayer-anchor-box'),
+    taskAnchorOffset: document.getElementById('task-anchor-offset'),
+    taskAnchorRelation: document.getElementById('task-anchor-relation'),
+    taskAnchorPrayer: document.getElementById('task-anchor-prayer'),
+    taskPrayerPreview: document.getElementById('task-prayer-preview'),
+    taskTimeInput: document.getElementById('task-time'),
+    btnClearTime: document.getElementById('btn-clear-time'),
+    durationChips: document.querySelectorAll('.duration-chip'),
+    taskDurationHours: document.getElementById('task-duration-hours'),
+    taskDurationMins: document.getElementById('task-duration-mins'),
+    timerVoiceGroup: document.getElementById('timer-voice-group'),
+    taskVoiceInterval: document.getElementById('task-voice-interval'),
+    taskPomodoroMode: document.getElementById('task-pomodoro-mode'),
+    taskNoteInput: document.getElementById('task-note'),
+    subtaskNewInput: document.getElementById('subtask-new-input'),
+    btnAddSubtask: document.getElementById('btn-add-subtask'),
+    modalSubtaskList: document.getElementById('modal-subtask-list'),
+    btnCancelTask: document.getElementById('btn-cancel-task'),
+    btnSaveTask: document.getElementById('btn-save-task'),
+    choiceButtons: document.querySelectorAll('[data-field]'),
+
+    confirmModal: document.getElementById('confirm-modal'),
+    confirmTitle: document.getElementById('confirm-title'),
+    confirmMessage: document.getElementById('confirm-message'),
+    confirmActions: document.getElementById('confirm-actions'),
+
+    toast: document.getElementById('toast'),
+    toastMessage: document.getElementById('toast-message'),
+    toastAction: document.getElementById('toast-action')
+  };
+
+  /* ==========================================================================
+     3. UTILITAIRES DE DATE (HEURE LOCALE DU TÉLÉPHONE)
+     ========================================================================== */
+
+  /** Retourne une clé de date locale au format AAAA-MM-JJ (sans décalage UTC). */
+  function formatDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  /** Ajoute ou soustrait un nombre de jours à une clé AAAA-MM-JJ. */
+  function shiftDateKey(dateKey, deltaDays) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + deltaDays);
+    return formatDateKey(dt);
+  }
+
+  /** Retourne la date complète du jour en français avec majuscule initiale. */
+  function formatFrenchLongDate(date = new Date()) {
+    const raw = new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(date);
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+
+  /** Retourne une salutation adaptée à l'heure locale. */
+  function getFrenchGreeting(date = new Date()) {
+    const hour = date.getHours();
+    if (hour < 5) return 'Bonne nuit';
+    if (hour < 12) return 'Bonjour';
+    if (hour < 18) return 'Bon après-midi';
+    return 'Bonsoir';
+  }
+
+  /** Convertit une heure "HH:MM" en minutes depuis minuit, ou null si invalide. */
+  function parseTimeToMinutes(timeStr) {
+    if (!timeStr || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+    return hours * 60 + minutes;
+  }
+
+  /** Retourne le timestamp local du jour pour une heure "HH:MM". */
+  function getTodayTimestampForTime(timeStr, baseDate = new Date()) {
+    const mins = parseTimeToMinutes(timeStr);
+    if (mins === null) return null;
+    return new Date(
+      baseDate.getFullYear(),
+      baseDate.getMonth(),
+      baseDate.getDate(),
+      Math.floor(mins / 60),
+      mins % 60,
+      0,
+      0
+    ).getTime();
+  }
+
+  /** Génère un identifiant unique local (sans dépendance externe). */
+  function generateId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `t_${crypto.randomUUID()}`;
+    }
+    return `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  /* ==========================================================================
+     4. STOCKAGE LOCAL (localStorage UNIQUEMENT)
+     ========================================================================== */
+
+  /** Détecte la ville par défaut à partir du fuseau horaire du téléphone (100 % hors ligne). */
+  function detectDefaultPrayerCity() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const matched = PRAYER_CITIES.find((c) => c.tz === tz);
+      if (matched) return matched;
+    } catch (_) {
+      // Repli sur Dakar si le fuseau n'est pas lisible
+    }
+    return PRAYER_CITIES[0];
+  }
+
+  function createDefaultPrayersState() {
+    const city = detectDefaultPrayerCity();
+    return {
+      mode: 'city', // 'city' | 'gps'
+      cityId: city.id,
+      lat: city.lat,
+      lng: city.lng,
+      label: city.name,
+      timeZone: city.tz,
+      method: city.method,
+      asrFactor: 1, // 1 = Standard, 2 = Hanafite
+      offsetMinutes: 0,
+      remindersEnabled: true,
+      leadMinutes: 0, // 0, 5, 10 ou 15 min avant
+      adhanVolume: 0.85,
+      autoGps: false,
+      useLocalNames: false,
+      enabledPrayers: {
+        fajr: true,
+        dhuhr: true,
+        asr: true,
+        maghrib: true,
+        isha: true
+      },
+      completedByDate: {}, // ex : { "2026-12-28": ["fajr", "dhuhr"] }
+      remindedKeys: {} // ex : { fajr: "2026-12-28@06:17@0" }
+    };
+  }
+
+  function sanitizePrayersState(raw) {
+    const def = createDefaultPrayersState();
+    if (!raw || typeof raw !== 'object') return def;
+
+    const cityFound = PRAYER_CITIES.find((c) => c.id === raw.cityId);
+    const mode = raw.mode === 'gps' ? 'gps' : 'city';
+    const lat = Number.isFinite(raw.lat) && raw.lat >= -66 && raw.lat <= 66 ? raw.lat : (cityFound?.lat ?? def.lat);
+    const lng = Number.isFinite(raw.lng) && raw.lng >= -180 && raw.lng <= 180 ? raw.lng : (cityFound?.lng ?? def.lng);
+    const method = PRAYER_METHODS[raw.method] ? raw.method : def.method;
+    const asrFactor = raw.asrFactor === 2 ? 2 : 1;
+    const offsetMinutes = Number.isFinite(raw.offsetMinutes)
+      ? Math.max(-10, Math.min(10, Math.round(raw.offsetMinutes)))
+      : 0;
+    const leadMinutes = [0, 5, 10, 15].includes(Number(raw.leadMinutes)) ? Number(raw.leadMinutes) : 0;
+    const adhanVolume = Number.isFinite(raw.adhanVolume)
+      ? Math.max(0.1, Math.min(1, Number(raw.adhanVolume)))
+      : 0.85;
+
+    const enabledPrayers = {};
+    for (const key of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+      enabledPrayers[key] = raw.enabledPrayers?.[key] !== false;
+    }
+
+    const remindedKeys = {};
+    if (raw.remindedKeys && typeof raw.remindedKeys === 'object') {
+      for (const key of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+        if (typeof raw.remindedKeys[key] === 'string') {
+          remindedKeys[key] = raw.remindedKeys[key];
+        }
+      }
+    }
+
+    const validPrayerKeys = new Set(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
+    const completedByDate = {};
+    if (raw.completedByDate && typeof raw.completedByDate === 'object') {
+      for (const [dateKey, list] of Object.entries(raw.completedByDate)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(list)) {
+          const clean = [...new Set(list.filter((k) => validPrayerKeys.has(k)))];
+          if (clean.length > 0) completedByDate[dateKey] = clean;
+        }
+      }
+    }
+
+    return {
+      mode,
+      cityId: cityFound ? cityFound.id : def.cityId,
+      lat,
+      lng,
+      label: typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim().slice(0, 60) : (cityFound?.name ?? def.label),
+      timeZone: mode === 'gps'
+        ? null
+        : (typeof raw.timeZone === 'string' && raw.timeZone ? raw.timeZone : (cityFound?.tz ?? def.timeZone)),
+      method,
+      asrFactor,
+      offsetMinutes,
+      remindersEnabled: raw.remindersEnabled !== false,
+      leadMinutes,
+      adhanVolume,
+      autoGps: Boolean(raw.autoGps),
+      useLocalNames: Boolean(raw.useLocalNames),
+      enabledPrayers,
+      completedByDate,
+      remindedKeys
+    };
+  }
+
+  function createDefaultTasbihState() {
+    return {
+      dhikrId: 'subhanallah',
+      count: 0,
+      target: 33,
+      totalToday: 0,
+      lastDate: formatDateKey()
+    };
+  }
+
+  function sanitizeTasbihState(raw) {
+    const def = createDefaultTasbihState();
+    if (!raw || typeof raw !== 'object') return def;
+    const todayKey = formatDateKey();
+    const dhikrValid = TASBIH_PRESETS.some((p) => p.id === raw.dhikrId);
+    const target = [0, 33, 99, 100].includes(Number(raw.target)) ? Number(raw.target) : 33;
+    const count = Number.isFinite(raw.count) && raw.count >= 0 ? Math.min(9999, Math.floor(raw.count)) : 0;
+    const sameDay = raw.lastDate === todayKey;
+    const totalToday = sameDay && Number.isFinite(raw.totalToday) && raw.totalToday >= 0
+      ? Math.min(99999, Math.floor(raw.totalToday))
+      : 0;
+    return {
+      dhikrId: dhikrValid ? raw.dhikrId : def.dhikrId,
+      count,
+      target,
+      totalToday,
+      lastDate: todayKey
+    };
+  }
+
+  function sanitizeDuasState(raw) {
+    const validIds = new Set(DUAS_LIBRARY.map((d) => d.id));
+    const favorites = Array.isArray(raw?.favorites)
+      ? [...new Set(raw.favorites.filter((id) => validIds.has(id)))]
+      : [];
+    return { favorites };
+  }
+
+  function sanitizePrayerAnchor(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const validKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    if (!validKeys.includes(raw.prayerKey)) return null;
+    const relation = raw.relation === 'before' ? 'before' : 'after';
+    const offsetMinutes = Number.isFinite(Number(raw.offsetMinutes))
+      ? Math.max(0, Math.min(180, Math.round(Number(raw.offsetMinutes))))
+      : 0;
+    return { prayerKey: raw.prayerKey, relation, offsetMinutes };
+  }
+
+  function createDefaultQuranState() {
+    return {
+      surah: 1,
+      page: 1,
+      dailyGoal: 4,
+      pagesToday: 0,
+      lastDate: formatDateKey(),
+      readDates: [],
+      favorites: []
+    };
+  }
+
+  function sanitizeQuranState(raw) {
+    const def = createDefaultQuranState();
+    if (!raw || typeof raw !== 'object') return def;
+    const todayKey = formatDateKey();
+    const surah = Number.isFinite(Number(raw.surah)) ? Math.max(1, Math.min(114, Math.floor(Number(raw.surah)))) : 1;
+    const page = Number.isFinite(Number(raw.page)) ? Math.max(1, Math.min(604, Math.floor(Number(raw.page)))) : 1;
+    const dailyGoal = [2, 4, 10, 20].includes(Number(raw.dailyGoal)) ? Number(raw.dailyGoal) : 4;
+    const sameDay = raw.lastDate === todayKey;
+    const pagesToday = sameDay && Number.isFinite(raw.pagesToday) && raw.pagesToday >= 0
+      ? Math.min(604, Math.floor(raw.pagesToday))
+      : 0;
+    const readDates = Array.isArray(raw.readDates)
+      ? [...new Set(raw.readDates.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-400)
+      : [];
+    const favorites = Array.isArray(raw.favorites)
+      ? [...new Set(raw.favorites.map((n) => Math.floor(Number(n))).filter((n) => Number.isFinite(n) && n >= 1 && n <= 114))]
+      : [];
+    return { surah, page, dailyGoal, pagesToday, lastDate: todayKey, readDates, favorites };
+  }
+
+  function createDefaultAdhkarState() {
+    return { lastDate: formatDateKey(), morning: {}, evening: {} };
+  }
+
+  function sanitizeAdhkarState(raw) {
+    const todayKey = formatDateKey();
+    if (!raw || typeof raw !== 'object' || raw.lastDate !== todayKey) {
+      return createDefaultAdhkarState();
+    }
+    const validIds = new Set(ADHKAR_ITEMS.map((a) => a.id));
+    const cleanPeriod = (obj) => {
+      const out = {};
+      if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          if (validIds.has(k) && Number.isFinite(Number(v)) && Number(v) >= 0) {
+            out[k] = Math.min(100, Math.floor(Number(v)));
+          }
+        }
+      }
+      return out;
+    };
+    return {
+      lastDate: todayKey,
+      morning: cleanPeriod(raw.morning),
+      evening: cleanPeriod(raw.evening)
+    };
+  }
+
+  function sanitizeGratitudes(raw) {
+    const out = {};
+    if (raw && typeof raw === 'object') {
+      for (const [k, v] of Object.entries(raw)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim()) {
+          out[k] = v.trim().slice(0, 320);
+        }
+      }
+    }
+    return out;
+  }
+
+  function createDefaultState() {
+    return {
+      version: 6,
+      tasks: [],
+      activeTimer: null,
+      settings: {
+        theme: null, // null = détection automatique du téléphone au 1er lancement
+        fontScale: 'normal', // 'normal' | 'comfortable' | 'large'
+        soundEnabled: true,
+        voiceCheersEnabled: true,
+        coachVoiceURI: 'auto',
+        vibrationEnabled: true,
+        wakeLockEnabled: true,
+        ambientSound: 'off',
+        ambientVolume: 0.45,
+        duaSpeechMode: 'full',
+        duaSpeechRate: 1,
+        duaLargeText: false,
+        quranAutoVoice: true,
+        quranReciterId: 'husary',
+        quranRecitRate: 1,
+        quranAutoplayNext: true,
+        iosInstallDismissed: false,
+        pinHash: null,
+        pinAutoLock: '120',
+        privateNotifications: false,
+        notifPromptDismissed: false
+      },
+      prayers: createDefaultPrayersState(),
+      tasbih: createDefaultTasbihState(),
+      duas: { favorites: [] },
+      quran: createDefaultQuranState(),
+      adhkar: createDefaultAdhkarState(),
+      gratitudes: {},
+      stats: {
+        completedByDate: {},
+        focusSecondsByDate: {},
+        bestStreak: 0
+      },
+      meta: {
+        lastActiveDate: formatDateKey()
+      }
+    };
+  }
+
+  /** Valide et normalise un objet tâche (utile au chargement et à l'import JSON). */
+  function sanitizeTask(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const title = String(raw.title || '').trim().slice(0, 140);
+    if (!title) return null;
+
+    const prayerAnchor = sanitizePrayerAnchor(raw.prayerAnchor);
+    const time = !prayerAnchor && typeof raw.time === 'string' && parseTimeToMinutes(raw.time) !== null
+      ? raw.time
+      : '';
+    const scheduledFor = raw.scheduledFor === 'tomorrow' ? 'tomorrow' : 'today';
+    const recurrence = raw.recurrence === 'daily' ? 'daily' : 'once';
+    const priority = PRIORITY_META[raw.priority] ? raw.priority : 'medium';
+    const category = CATEGORY_META[raw.category] ? raw.category : 'perso';
+    const durationMinutes = Number.isFinite(raw.durationMinutes)
+      ? Math.max(0, Math.min(720, Math.round(raw.durationMinutes)))
+      : 0;
+    const voiceInterval = [0, 10, 30, 60].includes(Number(raw.voiceInterval))
+      ? Number(raw.voiceInterval)
+      : 30;
+    const pomodoroMode = ['off', '25-5', '50-10'].includes(raw.pomodoroMode) ? raw.pomodoroMode : 'off';
+    const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 400) : '';
+    const subtasks = Array.isArray(raw.subtasks)
+      ? raw.subtasks
+        .filter((s) => s && typeof s === 'object' && String(s.text || '').trim())
+        .slice(0, 15)
+        .map((s) => ({
+          id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : generateId(),
+          text: String(s.text).trim().slice(0, 100),
+          done: Boolean(s.done)
+        }))
+      : [];
+    const now = Date.now();
+    const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : now;
+    const sortOrder = Number.isFinite(raw.sortOrder) ? raw.sortOrder : -createdAt;
+
+    return {
+      id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId(),
+      title,
+      time,
+      prayerAnchor,
+      scheduledFor,
+      recurrence,
+      priority,
+      category,
+      durationMinutes,
+      voiceInterval,
+      pomodoroMode,
+      note,
+      subtasks,
+      completed: Boolean(raw.completed),
+      completedAt: raw.completed && raw.completedAt ? raw.completedAt : null,
+      createdAt,
+      sortOrder,
+      armedAt: Number.isFinite(raw.armedAt) ? raw.armedAt : now,
+      lastRemindedKey: typeof raw.lastRemindedKey === 'string' ? raw.lastRemindedKey : null
+    };
+  }
+
+  function sanitizeActiveTimer(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.taskId || !Number.isFinite(raw.totalSeconds) || raw.totalSeconds <= 0) {
+      return null;
+    }
+    const pomodoroMode = ['off', '25-5', '50-10'].includes(raw.pomodoroMode) ? raw.pomodoroMode : 'off';
+    const workMinutes = pomodoroMode === '50-10' ? 50 : (pomodoroMode === '25-5' ? 25 : 0);
+    const breakMinutes = pomodoroMode === '50-10' ? 10 : (pomodoroMode === '25-5' ? 5 : 0);
+    return {
+      taskId: String(raw.taskId),
+      taskTitle: String(raw.taskTitle || 'Session').slice(0, 140),
+      totalSeconds: Math.max(60, Math.round(raw.totalSeconds)),
+      remainingSeconds: Math.max(0, Math.round(Number.isFinite(raw.remainingSeconds) ? raw.remainingSeconds : raw.totalSeconds)),
+      endTimestamp: Number.isFinite(raw.endTimestamp) ? raw.endTimestamp : null,
+      running: Boolean(raw.running && Number.isFinite(raw.endTimestamp)),
+      lastFocusAt: Number.isFinite(raw.lastFocusAt) ? raw.lastFocusAt : Date.now(),
+      voiceInterval: [0, 10, 30, 60].includes(Number(raw.voiceInterval)) ? Number(raw.voiceInterval) : 30,
+      pomodoroMode,
+      phase: raw.phase === 'break' ? 'break' : 'work',
+      cycle: Number.isFinite(raw.cycle) && raw.cycle >= 1 ? Math.floor(raw.cycle) : 1,
+      workMinutes,
+      breakMinutes,
+      remainingWorkBudgetSeconds: Number.isFinite(raw.remainingWorkBudgetSeconds) && raw.remainingWorkBudgetSeconds >= 0
+        ? Math.round(raw.remainingWorkBudgetSeconds)
+        : 0,
+      announcedMarks: Array.isArray(raw.announcedMarks) ? raw.announcedMarks.map(Number).filter(Number.isFinite) : []
+    };
+  }
+
+  function loadState() {
+    const fallback = createDefaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return fallback;
+
+      const tasks = Array.isArray(parsed.tasks)
+        ? parsed.tasks.map(sanitizeTask).filter(Boolean)
+        : [];
+
+      const settings = {
+        theme: parsed.settings?.theme === 'dark' || parsed.settings?.theme === 'light'
+          ? parsed.settings.theme
+          : null,
+        fontScale: ['normal', 'comfortable', 'large'].includes(parsed.settings?.fontScale)
+          ? parsed.settings.fontScale
+          : 'normal',
+        soundEnabled: parsed.settings?.soundEnabled !== false,
+        voiceCheersEnabled: parsed.settings?.voiceCheersEnabled !== false,
+        coachVoiceURI: typeof parsed.settings?.coachVoiceURI === 'string' && parsed.settings.coachVoiceURI
+          ? parsed.settings.coachVoiceURI
+          : 'auto',
+        vibrationEnabled: parsed.settings?.vibrationEnabled !== false,
+        wakeLockEnabled: parsed.settings?.wakeLockEnabled !== false,
+        ambientSound: ['off', 'rain', 'brown', 'wind'].includes(parsed.settings?.ambientSound)
+          ? parsed.settings.ambientSound
+          : 'off',
+        ambientVolume: Number.isFinite(parsed.settings?.ambientVolume)
+          ? Math.max(0.05, Math.min(1, Number(parsed.settings.ambientVolume)))
+          : 0.45,
+        duaSpeechMode: ['full', 'fr', 'ar'].includes(parsed.settings?.duaSpeechMode)
+          ? parsed.settings.duaSpeechMode
+          : 'full',
+        duaSpeechRate: [0.85, 1, 1.15].includes(Number(parsed.settings?.duaSpeechRate))
+          ? Number(parsed.settings.duaSpeechRate)
+          : 1,
+        duaLargeText: Boolean(parsed.settings?.duaLargeText),
+        quranAutoVoice: parsed.settings?.quranAutoVoice !== false,
+        quranReciterId: ['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(parsed.settings?.quranReciterId)
+          ? parsed.settings.quranReciterId
+          : 'husary',
+        quranRecitRate: [0.85, 1, 1.15].includes(Number(parsed.settings?.quranRecitRate))
+          ? Number(parsed.settings.quranRecitRate)
+          : 1,
+        quranAutoplayNext: parsed.settings?.quranAutoplayNext !== false,
+        iosInstallDismissed: Boolean(parsed.settings?.iosInstallDismissed),
+        pinHash: typeof parsed.settings?.pinHash === 'string' && parsed.settings.pinHash.length >= 8
+          ? parsed.settings.pinHash
+          : null,
+        pinAutoLock: ['immediate', '120', 'startup'].includes(parsed.settings?.pinAutoLock)
+          ? parsed.settings.pinAutoLock
+          : '120',
+        privateNotifications: Boolean(parsed.settings?.privateNotifications),
+        notifPromptDismissed: Boolean(parsed.settings?.notifPromptDismissed)
+      };
+
+      const completedByDate = {};
+      if (parsed.stats?.completedByDate && typeof parsed.stats.completedByDate === 'object') {
+        for (const [dateKey, ids] of Object.entries(parsed.stats.completedByDate)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(ids)) {
+            completedByDate[dateKey] = [...new Set(ids.map(String))];
+          }
+        }
+      }
+
+      const focusSecondsByDate = {};
+      if (parsed.stats?.focusSecondsByDate && typeof parsed.stats.focusSecondsByDate === 'object') {
+        for (const [dateKey, secs] of Object.entries(parsed.stats.focusSecondsByDate)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Number.isFinite(secs) && secs > 0) {
+            focusSecondsByDate[dateKey] = Math.round(secs);
+          }
+        }
+      }
+
+      const bestStreak = Number.isFinite(parsed.stats?.bestStreak) && parsed.stats.bestStreak >= 0
+        ? Math.floor(parsed.stats.bestStreak)
+        : 0;
+
+      const lastActiveDate = typeof parsed.meta?.lastActiveDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.meta.lastActiveDate)
+        ? parsed.meta.lastActiveDate
+        : formatDateKey();
+
+      return {
+        version: 6,
+        tasks,
+        activeTimer: sanitizeActiveTimer(parsed.activeTimer),
+        settings,
+        prayers: sanitizePrayersState(parsed.prayers),
+        tasbih: sanitizeTasbihState(parsed.tasbih),
+        duas: sanitizeDuasState(parsed.duas),
+        quran: sanitizeQuranState(parsed.quran),
+        adhkar: sanitizeAdhkarState(parsed.adhkar),
+        gratitudes: sanitizeGratitudes(parsed.gratitudes),
+        stats: { completedByDate, focusSecondsByDate, bestStreak },
+        meta: { lastActiveDate }
+      };
+    } catch (error) {
+      console.warn('Impossible de lire localStorage, état réinitialisé :', error);
+      return fallback;
+    }
+  }
+
+  function saveState() {
+    try {
+      pruneOldHistory();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde locale :', error);
+      showToast('Stockage local saturé ou indisponible.');
+    }
+  }
+
+  /** Limite l'historique détaillé à 400 jours pour garder un localStorage léger. */
+  function pruneOldHistory() {
+    const cutoff = shiftDateKey(formatDateKey(), -400);
+    for (const dateKey of Object.keys(state.stats.completedByDate)) {
+      if (dateKey < cutoff) {
+        delete state.stats.completedByDate[dateKey];
+      }
+    }
+    if (state.prayers?.completedByDate) {
+      for (const dateKey of Object.keys(state.prayers.completedByDate)) {
+        if (dateKey < cutoff) delete state.prayers.completedByDate[dateKey];
+      }
+    }
+    if (state.stats?.focusSecondsByDate) {
+      for (const dateKey of Object.keys(state.stats.focusSecondsByDate)) {
+        if (dateKey < cutoff) delete state.stats.focusSecondsByDate[dateKey];
+      }
+    }
+    if (state.gratitudes) {
+      for (const dateKey of Object.keys(state.gratitudes)) {
+        if (dateKey < cutoff) delete state.gratitudes[dateKey];
+      }
+    }
+  }
+
+  /* ==========================================================================
+     5. THÈME CLAIR / SOMBRE & ICÔNE iOS PNG GÉNÉRÉE LOCALEMENT
+     ========================================================================== */
+
+  function getEffectiveTheme() {
+    if (state.settings.theme === 'dark' || state.settings.theme === 'light') {
+      return state.settings.theme;
+    }
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+
+  function applyFontScale() {
+    const scale = ['normal', 'comfortable', 'large'].includes(state?.settings?.fontScale)
+      ? state.settings.fontScale
+      : 'normal';
+    if (scale === 'normal') {
+      document.documentElement.removeAttribute('data-font-scale');
+    } else {
+      document.documentElement.setAttribute('data-font-scale', scale);
+    }
+    if (dom.fontScaleBtns) {
+      dom.fontScaleBtns.forEach((btn) => {
+        const active = btn.dataset.fontScale === scale;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+  }
+
+  function applyTheme() {
+    const theme = getEffectiveTheme();
+    document.documentElement.setAttribute('data-theme', theme);
+    dom.toggleDarkMode.checked = theme === 'dark';
+    applyFontScale();
+
+    // Synchronise la barre de statut du téléphone avec le thème actif
+    const statusColor = theme === 'dark' ? '#070E0E' : '#0D7362';
+    if (dom.metaThemeColor) dom.metaThemeColor.setAttribute('content', statusColor);
+    if (dom.metaAppleStatus) {
+      dom.metaAppleStatus.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default');
+    }
+  }
+
+  function setTheme(themeName) {
+    state.settings.theme = themeName;
+    saveState();
+    applyTheme();
+  }
+
+  /**
+   * Relie l'icône Apple Touch Icon (iPhone/iPad) au logo PNG officiel local (icon-192.png).
+   */
+  function generateLocalAppleTouchIcon() {
+    if (dom.appleTouchIcon) {
+      dom.appleTouchIcon.setAttribute('href', './icon-192.png');
+    }
+  }
+
+  /* ==========================================================================
+     6. AUDIO (WEB AUDIO API) & VIBRATION HAPTIC
+     ========================================================================== */
+
+  function ensureAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  /** Déverrouille l'AudioContext dès la première interaction tactile/clic. */
+  function setupAudioUnlock() {
+    const unlock = () => {
+      ensureAudioContext();
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+  }
+
+  /** Joue un carillon doux à 3 notes (Do5 - Mi5 - Sol5) généré 100 % par Web Audio API. */
+  function playGentleChime() {
+    if (!state.settings.soundEnabled) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + idx * 0.14;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(start);
+        osc.stop(start + 0.6);
+      });
+    } catch (error) {
+      console.warn('Son Web Audio non joué :', error);
+    }
+  }
+
+  /* ==========================================================================
+     6B. LECTEUR ADHAN INTÉGRÉ 100 % HORS LIGNE (Adhan_Net.mp3)
+     ========================================================================== */
+
+  const ADHAN_AUDIO_SRC = './Adhan_Net.mp3';
+
+  const adhanPlayer = {
+    playing: false,
+    token: 0,
+    audioEl: null,
+    cachedBlobUrl: null
+  };
+
+  function updateAdhanPlayingUI() {
+    if (dom.btnStopAdhan) {
+      dom.btnStopAdhan.hidden = !adhanPlayer.playing;
+    }
+  }
+
+  /** Précharge Adhan_Net.mp3 depuis le cache local sous forme de Blob URL (lecture instantanée sur iOS/Android). */
+  async function resolveAdhanSourceUrl() {
+    if (adhanPlayer.cachedBlobUrl) return adhanPlayer.cachedBlobUrl;
+    try {
+      const response = await fetch(ADHAN_AUDIO_SRC);
+      if (response.ok) {
+        const blob = await response.blob();
+        adhanPlayer.cachedBlobUrl = URL.createObjectURL(blob);
+        return adhanPlayer.cachedBlobUrl;
+      }
+    } catch (_) {
+      // Secours direct si l'app est ouverte en fichier local sans serveur
+    }
+    return ADHAN_AUDIO_SRC;
+  }
+
+  let wakeLockSentinel = null;
+  let cachedSolarArcLength = 0;
+
+  /** Maintient l'écran allumé pendant un chronomètre actif (Screen Wake Lock API hors ligne). */
+  async function syncWakeLock() {
+    const shouldHold = Boolean(
+      state?.settings?.wakeLockEnabled
+      && state?.activeTimer?.running
+      && !document.hidden
+      && 'wakeLock' in navigator
+    );
+
+    if (shouldHold) {
+      if (wakeLockSentinel) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+        });
+      } catch (_) {
+        wakeLockSentinel = null;
+      }
+    } else if (wakeLockSentinel) {
+      try { await wakeLockSentinel.release(); } catch (_) {}
+      wakeLockSentinel = null;
+    }
+  }
+
+  /** Expose l'Adhan sur l'écran verrouillé et la barre média Android/iOS (Media Session API). */
+  function updateAdhanMediaSession(prayerKey) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const pItem = PRAYER_ITEMS.find((p) => p.key === prayerKey);
+      const prayerName = pItem ? pItem.name : 'Prière';
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `Adhan — ${prayerName}`,
+          artist: 'Mizan',
+          album: state?.prayers?.label || 'Horaires de prière',
+          artwork: [
+            { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: './icon-512.png', sizes: '512x512', type: 'image/png' }
+          ]
+        });
+      }
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => stopAdhan());
+      navigator.mediaSession.setActionHandler('stop', () => stopAdhan());
+    } catch (_) {}
+  }
+
+  function clearAdhanMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = 'none';
+      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession.setActionHandler('stop', null);
+    } catch (_) {}
+  }
+
+  /** Arrête immédiatement la lecture de l'Adhan en cours. */
+  function stopAdhan() {
+    adhanPlayer.token += 1;
+    adhanPlayer.playing = false;
+
+    if (adhanPlayer.audioEl) {
+      try {
+        adhanPlayer.audioEl.pause();
+        adhanPlayer.audioEl.currentTime = 0;
+      } catch (_) {}
+      adhanPlayer.audioEl = null;
+    }
+
+    clearAdhanMediaSession();
+    updateAdhanPlayingUI();
+  }
+
+  /** Lance l'Adhan officiel intégré (Adhan_Net.mp3, 100 % hors ligne) avec suivi de progression. */
+  async function playAdhan(prayerKey, { onVerseChange = null, onProgress = null, onAutoplayBlocked = null } = {}) {
+    if (!state.settings.soundEnabled) return false;
+
+    stopAmbientSound();
+    stopDuaSpeech();
+    stopQuranGuide(true);
+    stopQuranRecitation(true);
+    stopAdhan();
+    const token = adhanPlayer.token;
+    adhanPlayer.playing = true;
+    updateAdhanPlayingUI();
+
+    if (typeof onVerseChange === 'function') {
+      onVerseChange({
+        ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ',
+        fr: 'Allâhu Akbar, Allâhu Akbar'
+      });
+    }
+
+    try {
+      const srcUrl = await resolveAdhanSourceUrl();
+      if (adhanPlayer.token !== token) return false;
+
+      const audio = new Audio(srcUrl);
+      audio.preload = 'auto';
+      audio.volume = state.prayers.adhanVolume || 0.85;
+      adhanPlayer.audioEl = audio;
+
+      if (typeof onProgress === 'function') {
+        const emitProgress = () => {
+          if (adhanPlayer.token !== token) return;
+          onProgress(audio.currentTime || 0, Number.isFinite(audio.duration) ? audio.duration : 172.2);
+        };
+        audio.addEventListener('timeupdate', emitProgress);
+        audio.addEventListener('loadedmetadata', emitProgress);
+      }
+
+      audio.addEventListener('ended', () => {
+        if (adhanPlayer.token === token) {
+          stopAdhan();
+          syncAmbientSoundWithTimer();
+          showToast('Adhan terminé · Lisez la Dou\'a après l\'Adhan', 'Voir la Dou\'a', () => {
+            openDuaById('after-adhan');
+          });
+        }
+      });
+
+      audio.addEventListener('error', () => {
+        if (adhanPlayer.token === token) {
+          stopAdhan();
+          showToast('Impossible de lire Adhan_Net.mp3.');
+        }
+      });
+
+      await audio.play();
+      updateAdhanMediaSession(prayerKey);
+      return true;
+    } catch (error) {
+      if (adhanPlayer.token !== token) return false;
+      adhanPlayer.playing = false;
+      updateAdhanPlayingUI();
+      if (error && error.name === 'NotAllowedError' && typeof onAutoplayBlocked === 'function') {
+        onAutoplayBlocked();
+      } else {
+        showToast('Touchez le bouton « Lancer l\'Adhan » pour démarrer le son.');
+      }
+      return false;
+    }
+  }
+
+  /* ==========================================================================
+     6B-BIS. SONS D'AMBIANCE FOCUS 100 % HORS LIGNE (WEB AUDIO API)
+     ========================================================================== */
+
+  const ambientAudio = {
+    type: 'off',
+    source: null,
+    lfo: null,
+    lfoGain: null,
+    gainNode: null,
+    buffers: {}
+  };
+
+  /** Génère en mémoire un bruit doux bouclable sans couture (pluie rose ou bruit brun). */
+  function getAmbientNoiseBuffer(ctx, kind) {
+    const cacheKey = `${kind}_${ctx.sampleRate}`;
+    if (ambientAudio.buffers[cacheKey]) return ambientAudio.buffers[cacheKey];
+
+    const durationSec = 4;
+    const length = ctx.sampleRate * durationSec;
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      if (kind === 'brown') {
+        let lastOut = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.022 * white) / 1.022;
+          data[i] = Math.max(-1, Math.min(1, lastOut * 3.1));
+        }
+      } else {
+        // Bruit rose filtré (Paul Kellet) pour pluie douce & vent calme
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          const pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+          b6 = white * 0.115926;
+          data[i] = Math.max(-1, Math.min(1, pink * 0.09));
+        }
+      }
+
+      // Fondu croisé discret aux extrémités pour une boucle parfaitement inaudible
+      const fadeSamples = Math.min(2048, Math.floor(length * 0.05));
+      for (let i = 0; i < fadeSamples; i++) {
+        const w = i / fadeSamples;
+        const tailIdx = length - fadeSamples + i;
+        data[tailIdx] = data[tailIdx] * (1 - w) + data[i] * w;
+      }
+    }
+
+    ambientAudio.buffers[cacheKey] = buffer;
+    return buffer;
+  }
+
+  function stopAmbientSound() {
+    if (ambientAudio.source) {
+      try { ambientAudio.source.stop(); } catch (_) {}
+      try { ambientAudio.source.disconnect(); } catch (_) {}
+      ambientAudio.source = null;
+    }
+    if (ambientAudio.lfo) {
+      try { ambientAudio.lfo.stop(); } catch (_) {}
+      try { ambientAudio.lfo.disconnect(); } catch (_) {}
+      ambientAudio.lfo = null;
+    }
+    if (ambientAudio.lfoGain) {
+      try { ambientAudio.lfoGain.disconnect(); } catch (_) {}
+      ambientAudio.lfoGain = null;
+    }
+    if (ambientAudio.gainNode) {
+      try { ambientAudio.gainNode.disconnect(); } catch (_) {}
+      ambientAudio.gainNode = null;
+    }
+    ambientAudio.type = 'off';
+  }
+
+  function startAmbientSound(type) {
+    if (!type || type === 'off' || !state.settings.soundEnabled || adhanPlayer.playing) {
+      stopAmbientSound();
+      return;
+    }
+    if (ambientAudio.type === type && ambientAudio.source) {
+      setAmbientVolume(state.settings.ambientVolume);
+      return;
+    }
+
+    stopAmbientSound();
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = getAmbientNoiseBuffer(ctx, type === 'brown' ? 'brown' : 'pink');
+      source.loop = true;
+
+      const gainNode = ctx.createGain();
+      const targetVol = Math.max(0.02, Math.min(0.45, (state.settings.ambientVolume || 0.45) * 0.40));
+      gainNode.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(targetVol, ctx.currentTime + 0.45);
+
+      if (type === 'rain') {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1050;
+        bp.Q.value = 0.55;
+        const hi = ctx.createBiquadFilter();
+        hi.type = 'highshelf';
+        hi.frequency.value = 3400;
+        hi.gain.value = -4;
+        source.connect(bp);
+        bp.connect(hi);
+        hi.connect(gainNode);
+      } else if (type === 'brown') {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 360;
+        source.connect(lp);
+        lp.connect(gainNode);
+      } else if (type === 'wind') {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 430;
+        bp.Q.value = 1.6;
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.13;
+        lfoGain.gain.value = 165;
+        lfo.connect(lfoGain);
+        lfoGain.connect(bp.frequency);
+        lfo.start();
+        ambientAudio.lfo = lfo;
+        ambientAudio.lfoGain = lfoGain;
+        source.connect(bp);
+        bp.connect(gainNode);
+      }
+
+      gainNode.connect(ctx.destination);
+      source.start();
+
+      ambientAudio.source = source;
+      ambientAudio.gainNode = gainNode;
+      ambientAudio.type = type;
+    } catch (error) {
+      console.warn('Son d\'ambiance non démarré :', error);
+      stopAmbientSound();
+    }
+  }
+
+  function setAmbientVolume(volume01) {
+    if (!ambientAudio.gainNode || !audioCtx) return;
+    const targetVol = Math.max(0.02, Math.min(0.45, volume01 * 0.40));
+    ambientAudio.gainNode.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.08);
+  }
+
+  function syncAmbientSoundWithTimer() {
+    const mode = state?.settings?.ambientSound || 'off';
+    const shouldPlay = Boolean(
+      mode !== 'off'
+      && state?.activeTimer?.running
+      && state?.settings?.soundEnabled
+      && !adhanPlayer.playing
+    );
+    if (shouldPlay) startAmbientSound(mode);
+    else stopAmbientSound();
+  }
+
+  function renderAmbientSoundUI() {
+    const mode = state?.settings?.ambientSound || 'off';
+    const volPct = Math.round((state?.settings?.ambientVolume ?? 0.45) * 100);
+    dom.ambientChips.forEach((chip) => {
+      const active = chip.dataset.ambient === mode;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+    if (dom.rangeAmbientVolume) {
+      dom.rangeAmbientVolume.hidden = mode === 'off';
+      dom.rangeAmbientVolume.value = String(volPct);
+    }
+  }
+
+  /* ==========================================================================
+     6C. EFFETS VISUELS 60 FPS (PARTICULES DE CÉLÉBRATION & ONDE TACTILE)
+     ========================================================================== */
+
+  const fxState = {
+    particles: [],
+    rafId: null
+  };
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** Déclenche une gerbe légère de particules lumineuses à l'endroit coché (0 % CPU au repos). */
+  function launchParticles(originX, originY, celebratory = false) {
+    if (prefersReducedMotion() || !dom.fxCanvas) return;
+
+    const canvas = dom.fxCanvas;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+
+    const palette = celebratory
+      ? ['#0D7362', '#10B981', '#34D399', '#D4A94B', '#FDE68A', '#FDF7E6']
+      : ['#0D7362', '#10B981', '#D4A94B', '#FDE68A'];
+
+    const count = celebratory ? 44 : 16;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const speed = (celebratory ? 3.2 : 2.0) + Math.random() * (celebratory ? 5.2 : 3.2);
+      fxState.particles.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (celebratory ? 2.4 : 1.4),
+        size: (celebratory ? 4 : 3) + Math.random() * 3.5,
+        color: palette[i % palette.length],
+        alpha: 1,
+        decay: 0.018 + Math.random() * 0.016,
+        rotation: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.22,
+        rect: i % 2 === 0
+      });
+    }
+
+    if (!fxState.rafId) {
+      const ctx = canvas.getContext('2d');
+      const step = () => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = fxState.particles.length - 1; i >= 0; i--) {
+          const p = fxState.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14; // Gravité naturelle
+          p.vx *= 0.985;
+          p.rotation += p.vr;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            fxState.particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          if (p.rect) {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        if (fxState.particles.length > 0) {
+          fxState.rafId = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, w, h);
+          fxState.rafId = null;
+        }
+      };
+      fxState.rafId = requestAnimationFrame(step);
+    }
+  }
+
+  /** Effet d'onde tactile sur les boutons principaux et cartes interactives. */
+  function setupPressRipples() {
+    document.addEventListener('pointerdown', (e) => {
+      if (prefersReducedMotion()) return;
+      const target = e.target.closest('.btn-primary, .btn-secondary, .btn-danger, .today-prayer-strip, .fab');
+      if (!target || target.disabled) return;
+
+      const rect = target.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const wave = document.createElement('span');
+      wave.className = 'ripple-wave';
+      wave.style.width = `${size}px`;
+      wave.style.height = `${size}px`;
+      wave.style.left = `${e.clientX - rect.left - size / 2}px`;
+      wave.style.top = `${e.clientY - rect.top - size / 2}px`;
+      target.appendChild(wave);
+      setTimeout(() => wave.remove(), 580);
+    }, { passive: true });
+  }
+
+  /** Déclenche une vibration tactile si le navigateur et l'utilisateur l'autorisent. */
+  function triggerVibration(pattern) {
+    if (!state.settings.vibrationEnabled) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch (_) {
+        // Ignoré sur les appareils qui ne supportent pas la vibration
+      }
+    }
+  }
+
+  /* ==========================================================================
+     7. RÉINITIALISATION QUOTIDIENNE & STATISTIQUES (STREAK)
+     ========================================================================== */
+
+  /**
+   * Vérifie si la date locale a changé depuis la dernière ouverture.
+   * - Réinitialise toutes les tâches "Tous les jours" (daily)
+   * - Nettoie les tâches "Une fois" déjà terminées les jours précédents
+   * - Conserve les tâches "Une fois" non terminées pour ne rien perdre
+   */
+  function handleDateRollover(notifyUser = false) {
+    const todayKey = formatDateKey();
+    if (state.meta.lastActiveDate === todayKey) return false;
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const startTs = startOfToday.getTime();
+
+    let resetDailyCount = 0;
+    let promotedTomorrowCount = 0;
+
+    state.tasks = state.tasks.filter((task) => {
+      if (task.scheduledFor === 'tomorrow') {
+        task.scheduledFor = 'today';
+        task.armedAt = startTs;
+        task.lastRemindedKey = null;
+        promotedTomorrowCount++;
+        return true;
+      }
+      if (task.recurrence === 'daily') {
+        if (task.completed) resetDailyCount++;
+        task.completed = false;
+        task.completedAt = null;
+        task.lastRemindedKey = null;
+        task.armedAt = startTs;
+        return true;
+      }
+      // On archive les tâches ponctuelles déjà terminées hier ou avant
+      return !task.completed;
+    });
+
+    state.meta.lastActiveDate = todayKey;
+    state.prayers.remindedKeys = {};
+    if (state.tasbih) {
+      state.tasbih.totalToday = 0;
+      state.tasbih.lastDate = todayKey;
+    }
+    if (state.quran) {
+      state.quran.pagesToday = 0;
+      state.quran.lastDate = todayKey;
+    }
+    state.adhkar = createDefaultAdhkarState();
+    // Nettoie un éventuel chronomètre orphelin dont la tâche a été archivée au changement de date
+    if (state.activeTimer && !state.tasks.some((t) => t.id === state.activeTimer.taskId)) {
+      state.activeTimer = null;
+      stopAmbientSound();
+    }
+    prayerCache.signature = '';
+    activeReminderIds.clear();
+    dom.reminderStack.innerHTML = '';
+    saveState();
+
+    if (notifyUser) {
+      const notes = [];
+      if (promotedTomorrowCount > 0) notes.push(`${promotedTomorrowCount} tâche(s) de demain activée(s)`);
+      if (resetDailyCount > 0) notes.push(`${resetDailyCount} habitude(s) réinitialisée(s)`);
+      const msg = notes.length > 0
+        ? `Nouveau jour ! ${notes.join(' · ')}.`
+        : 'Nouveau jour ! Horaires de prière actualisés automatiquement.';
+      showToast(msg);
+    }
+
+    return true;
+  }
+
+  /** Enregistre ou retire la complétion d'une tâche dans l'historique du jour. */
+  function recordTaskCompletionForToday(taskId, isCompleted) {
+    const todayKey = formatDateKey();
+    const list = state.stats.completedByDate[todayKey] || [];
+    const set = new Set(list);
+
+    if (isCompleted) {
+      set.add(taskId);
+    } else {
+      set.delete(taskId);
+    }
+
+    if (set.size > 0) {
+      state.stats.completedByDate[todayKey] = Array.from(set);
+    } else {
+      delete state.stats.completedByDate[todayKey];
+    }
+
+    const { current, best } = computeStreaks();
+    if (best > state.stats.bestStreak) {
+      state.stats.bestStreak = best;
+    }
+    if (current > state.stats.bestStreak) {
+      state.stats.bestStreak = current;
+    }
+  }
+
+  /** Calcule la série de jours consécutifs en cours et le record historique. */
+  function computeStreaks() {
+    const map = state.stats.completedByDate;
+    const todayKey = formatDateKey();
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+
+    // Série en cours : démarre aujourd'hui si >=1 tâche faite, sinon depuis hier
+    let current = 0;
+    let cursor = (map[todayKey] && map[todayKey].length > 0)
+      ? todayKey
+      : (map[yesterdayKey] && map[yesterdayKey].length > 0 ? yesterdayKey : null);
+
+    while (cursor && map[cursor] && map[cursor].length > 0) {
+      current++;
+      cursor = shiftDateKey(cursor, -1);
+    }
+
+    // Recalcul du meilleur record connu sur l'historique présent
+    const activeDates = Object.keys(map)
+      .filter((k) => Array.isArray(map[k]) && map[k].length > 0)
+      .sort();
+
+    let longestInHistory = 0;
+    let run = 0;
+    let prevDate = null;
+
+    for (const dateKey of activeDates) {
+      if (prevDate && shiftDateKey(prevDate, 1) === dateKey) {
+        run++;
+      } else {
+        run = 1;
+      }
+      if (run > longestInHistory) longestInHistory = run;
+      prevDate = dateKey;
+    }
+
+    const best = Math.max(state.stats.bestStreak || 0, longestInHistory, current);
+    return { current, best };
+  }
+
+  function getCompletedTodayCount() {
+    const todayKey = formatDateKey();
+    return (state.stats.completedByDate[todayKey] || []).length;
+  }
+
+  /* ==========================================================================
+     8. NOTIFICATIONS LOCALES & MOTEUR DE RAPPELS (SANS SERVEUR PUSH)
+     ========================================================================== */
+
+  function isNotificationSupported() {
+    return typeof window !== 'undefined' && 'Notification' in window;
+  }
+
+  function getNotificationPermission() {
+    return isNotificationSupported() ? Notification.permission : 'unsupported';
+  }
+
+  async function requestNotificationPermission() {
+    if (!isNotificationSupported()) {
+      showToast('Notifications système non supportées : alertes intégrées actives.');
+      updateNotificationUI();
+      return 'unsupported';
+    }
+
+    ensureAudioContext();
+
+    if (Notification.permission === 'denied') {
+      showToast('Notifications bloquées dans les réglages du navigateur.');
+      updateNotificationUI();
+      return 'denied';
+    }
+
+    try {
+      const result = await Notification.requestPermission();
+      if (result === 'granted') {
+        state.settings.notifPromptDismissed = true;
+        saveState();
+        showToast('Notifications locales activées !');
+        triggerVibration(25);
+      } else if (result === 'denied') {
+        showToast('Notifications refusées. Les alertes visuelles et sonores restent actives.');
+      }
+      updateNotificationUI();
+      return result;
+    } catch (error) {
+      console.warn('Erreur demande de permission notification :', error);
+      return getNotificationPermission();
+    }
+  }
+
+  /** Affiche une notification locale via Service Worker (obligatoire sur Android) ou API directe. */
+  async function showLocalSystemNotification(title, body, taskId = null, extraData = {}) {
+    if (!isNotificationSupported() || Notification.permission !== 'granted') {
+      return false;
+    }
+
+    // Mode Notifications Discrètes : masque le titre privé des tâches sur l'écran verrouillé
+    const isPrivateTaskNotif = Boolean(state?.settings?.privateNotifications && extraData.view !== 'prayers');
+    const safeTitle = isPrivateTaskNotif ? 'Mizan · Rappel privé' : title;
+    const safeBody = isPrivateTaskNotif ? 'Ouvrez l\'application pour consulter votre rappel.' : body;
+
+    const tag = extraData.tag || (taskId ? `task-${taskId}` : `reminder-${Date.now()}`);
+    const options = {
+      body: safeBody,
+      tag,
+      renotify: true,
+      vibrate: state.settings.vibrationEnabled ? [140, 80, 140] : undefined,
+      data: { taskId, url: './index.html', ...extraData }
+    };
+
+    try {
+      const reg = swRegistration || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration());
+      if (reg && typeof reg.showNotification === 'function') {
+        if (taskId && !isPrivateTaskNotif) {
+          options.actions = [
+            { action: 'complete', title: '✓ Terminer' },
+            { action: 'open', title: 'Ouvrir' }
+          ];
+        }
+        await reg.showNotification(safeTitle, options);
+        return true;
+      }
+    } catch (error) {
+      console.warn('showNotification via Service Worker échoué, repli direct :', error);
+    }
+
+    try {
+      const notif = new Notification(safeTitle, { body: safeBody, tag });
+      notif.onclick = () => {
+        window.focus();
+        if (extraData.view === 'prayers') switchView('prayers');
+        notif.close();
+      };
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** Ferme la notification système et la bannière visuelle d'une tâche cochée ou supprimée. */
+  function cancelReminderForTask(taskId) {
+    activeReminderIds.delete(taskId);
+    const existingBanner = dom.reminderStack.querySelector(`[data-reminder-id="${CSS.escape(taskId)}"]`);
+    if (existingBanner) existingBanner.remove();
+
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg && typeof reg.getNotifications === 'function') {
+          reg.getNotifications({ tag: `task-${taskId}` }).then((notifs) => {
+            notifs.forEach((n) => n.close());
+          }).catch(() => {});
+        }
+      }).catch(() => {});
+    }
+  }
+
+  /** Affiche une alerte visuelle intégrée dans l'application (avec versets & bouton Stop pour l'Adhan). */
+  function showInAppReminderBanner({ id, title, timeLabel, metaLabel, isTest = false, isPrayer = false }) {
+    if (activeReminderIds.has(id)) return null;
+    activeReminderIds.add(id);
+
+    const card = document.createElement('article');
+    card.className = `reminder-alert${isPrayer ? ' is-prayer' : ''}`;
+    card.setAttribute('data-reminder-id', id);
+
+    const top = document.createElement('div');
+    top.className = 'reminder-alert-top';
+
+    const bell = document.createElement('div');
+    bell.className = 'reminder-bell';
+    bell.innerHTML = isPrayer
+      ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
+      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
+
+    const textWrap = document.createElement('div');
+    textWrap.className = 'reminder-alert-text';
+
+    const kicker = document.createElement('div');
+    kicker.className = 'reminder-alert-kicker';
+    kicker.textContent = `${isPrayer ? 'Adhan · Heure de prière' : 'Rappel'} · ${timeLabel}${metaLabel ? ' · ' + metaLabel : ''}`;
+
+    const heading = document.createElement('p');
+    heading.className = 'reminder-alert-title';
+    heading.textContent = title;
+
+    textWrap.append(kicker, heading);
+
+    // Affichage en direct des versets de l'Adhan + égaliseur + progression audio
+    let verseArEl = null;
+    let verseFrEl = null;
+    let audioFillEl = null;
+    let audioTimeEl = null;
+    if (isPrayer) {
+      const verseBox = document.createElement('div');
+      verseBox.className = 'adhan-verse-box';
+
+      const headRow = document.createElement('div');
+      headRow.className = 'adhan-verse-head';
+
+      const eq = document.createElement('span');
+      eq.className = 'adhan-eq';
+      eq.setAttribute('aria-hidden', 'true');
+      eq.innerHTML = '<span></span><span></span><span></span><span></span>';
+
+      verseArEl = document.createElement('span');
+      verseArEl.className = 'adhan-verse-ar';
+      verseArEl.textContent = 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ';
+      headRow.append(eq, verseArEl);
+
+      verseFrEl = document.createElement('span');
+      verseFrEl.className = 'adhan-verse-fr';
+      verseFrEl.textContent = 'Allâhu Akbar, Allâhu Akbar';
+
+      const progRow = document.createElement('div');
+      progRow.className = 'adhan-audio-progress';
+      const track = document.createElement('div');
+      track.className = 'adhan-progress-track';
+      audioFillEl = document.createElement('div');
+      audioFillEl.className = 'adhan-progress-fill';
+      track.appendChild(audioFillEl);
+
+      audioTimeEl = document.createElement('span');
+      audioTimeEl.className = 'adhan-time-text';
+      audioTimeEl.textContent = '00:00 / 02:52';
+
+      progRow.append(track, audioTimeEl);
+      verseBox.append(headRow, verseFrEl, progRow);
+      textWrap.appendChild(verseBox);
+    }
+
+    top.append(bell, textWrap);
+
+    const actions = document.createElement('div');
+    actions.className = 'reminder-alert-actions';
+
+    if (!isTest && !isPrayer) {
+      const btnDone = document.createElement('button');
+      btnDone.type = 'button';
+      btnDone.className = 'btn-reminder-done';
+      btnDone.textContent = '✓ Terminer';
+      btnDone.addEventListener('click', () => {
+        toggleTaskCompletion(id, true);
+        activeReminderIds.delete(id);
+        card.remove();
+      });
+      actions.appendChild(btnDone);
+    }
+
+    if (isPrayer) {
+      const btnStop = document.createElement('button');
+      btnStop.type = 'button';
+      btnStop.className = 'btn-reminder-done';
+      btnStop.textContent = '⏹ Arrêter l\'Adhan';
+      btnStop.addEventListener('click', () => {
+        stopAdhan();
+        activeReminderIds.delete(id);
+        card.remove();
+      });
+      actions.appendChild(btnStop);
+    }
+
+    const btnOk = document.createElement('button');
+    btnOk.type = 'button';
+    btnOk.className = 'btn-reminder-ok';
+    btnOk.textContent = isPrayer ? 'Fermer' : 'OK';
+    btnOk.addEventListener('click', () => {
+      if (isPrayer) stopAdhan();
+      activeReminderIds.delete(id);
+      card.remove();
+    });
+
+    actions.appendChild(btnOk);
+    card.append(top, actions);
+    dom.reminderStack.prepend(card);
+
+    return {
+      setVerse(verse) {
+        if (verseArEl && verse?.ar) verseArEl.textContent = verse.ar;
+        if (verseFrEl && verse?.fr) verseFrEl.textContent = verse.fr;
+      },
+      setProgress(currentSec, durationSec) {
+        if (!audioFillEl || !audioTimeEl || !durationSec) return;
+        const pct = Math.max(0, Math.min(100, (currentSec / durationSec) * 100));
+        audioFillEl.style.width = `${pct.toFixed(1)}%`;
+        const fmt = (sec) => {
+          const s = Math.max(0, Math.floor(sec));
+          return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        };
+        audioTimeEl.textContent = `${fmt(currentSec)} / ${fmt(durationSec)}`;
+      },
+      showPlayFallback(onPlay) {
+        const btnPlay = document.createElement('button');
+        btnPlay.type = 'button';
+        btnPlay.className = 'btn-reminder-done';
+        btnPlay.textContent = '▶ Lancer l\'Adhan';
+        btnPlay.addEventListener('click', () => {
+          btnPlay.remove();
+          onPlay();
+        });
+        actions.prepend(btnPlay);
+      }
+    };
+  }
+
+  /** Calcule l'heure effective du jour pour un ancrage sur une prière (ex : +15 min après Fajr). */
+  function computePrayerAnchorTime(anchor) {
+    if (!anchor || !anchor.prayerKey) return '';
+    ensurePrayerScheduleFresh();
+    const entry = prayerCache.today?.times?.[anchor.prayerKey];
+    if (!entry || !Number.isFinite(entry.minutes)) return '';
+    const delta = anchor.relation === 'before' ? -(anchor.offsetMinutes || 0) : (anchor.offsetMinutes || 0);
+    return formatMinutesToHHMM(entry.minutes + delta);
+  }
+
+  /** Retourne l'heure de rappel effective d'une tâche (fixe ou calculée selon la prière du jour). */
+  function getEffectiveTaskTime(task) {
+    if (!task) return '';
+    if (task.prayerAnchor) return computePrayerAnchorTime(task.prayerAnchor);
+    return task.time || '';
+  }
+
+  /** Formate un libellé clair pour une tâche liée à une prière (ex : +15m Fajr / -30m Maghrib). */
+  function formatPrayerAnchorLabel(anchor, compact = false) {
+    if (!anchor) return '';
+    const pName = getPrayerDisplayName(anchor.prayerKey) || anchor.prayerKey;
+    const shortName = pName.split(' · ')[0];
+    const off = anchor.offsetMinutes || 0;
+    if (off === 0) return compact ? shortName : `À l'heure de ${pName}`;
+    if (compact) {
+      return `${anchor.relation === 'before' ? '-' : '+'}${off}m ${shortName}`;
+    }
+    const unit = off === 60 ? '1 heure' : `${off} min`;
+    return `${unit} ${anchor.relation === 'before' ? 'avant' : 'après'} ${pName}`;
+  }
+
+  /** Déclenche le rappel complet d'une tâche (notification locale + alerte visuelle + son + vibration). */
+  function fireTaskReminder(task, isCatchup = false, effectiveTime = '') {
+    const catLabel = CATEGORY_META[task.category]?.label || 'Tâche';
+    const prioLabel = PRIORITY_META[task.priority]?.label || 'Moyenne';
+    const displayTime = effectiveTime || getEffectiveTaskTime(task);
+    const anchorNote = task.prayerAnchor ? ` (${formatPrayerAnchorLabel(task.prayerAnchor, true)})` : '';
+    const timeLabel = isCatchup ? `${displayTime}${anchorNote} (rattrapage)` : `${displayTime}${anchorNote}`;
+    const body = `${timeLabel} · ${catLabel} · Priorité ${prioLabel}`;
+
+    showInAppReminderBanner({
+      id: task.id,
+      title: task.title,
+      timeLabel,
+      metaLabel: catLabel
+    });
+
+    showLocalSystemNotification(`Rappel — ${task.title}`, body, task.id);
+    playGentleChime();
+    triggerVibration([120, 70, 120]);
+  }
+
+  /** Vérifie toutes les tâches actives et les heures de prière pour déclencher les rappels locaux. */
+  function checkDueReminders() {
+    // Vérifie d'abord un éventuel passage à minuit
+    if (handleDateRollover(true)) {
+      renderAll();
+    }
+
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    let changed = false;
+
+    for (const task of state.tasks) {
+      // Une tâche prévue pour demain, terminée ou sans heure ne déclenche jamais de rappel aujourd'hui
+      const effectiveTime = getEffectiveTaskTime(task);
+      if (task.scheduledFor === 'tomorrow' || task.completed || !effectiveTime) continue;
+
+      const dueMinutes = parseTimeToMinutes(effectiveTime);
+      if (dueMinutes === null) continue;
+
+      const reminderKey = `${todayKey}@${effectiveTime}`;
+      if (task.lastRemindedKey === reminderKey) continue;
+
+      const diffMinutes = nowMinutes - dueMinutes;
+      const dueTimestamp = getTodayTimestampForTime(effectiveTime, now);
+
+      // Déclenchement exact à la minute prévue, OU rattrapage si armée avant l'heure prévue
+      const isExactMinute = diffMinutes === 0;
+      const isValidCatchup = diffMinutes > 0
+        && diffMinutes <= CATCHUP_WINDOW_MINUTES
+        && task.armedAt < dueTimestamp;
+
+      if (isExactMinute || isValidCatchup) {
+        task.lastRemindedKey = reminderKey;
+        changed = true;
+        fireTaskReminder(task, isValidCatchup, effectiveTime);
+      }
+    }
+
+    if (changed) {
+      saveState();
+    }
+
+    // Vérification automatique des heures de prière (recalculées chaque jour)
+    checkDuePrayerReminders(now);
+  }
+
+  function testLocalReminder() {
+    ensureAudioContext();
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const testId = `test_${Date.now()}`;
+
+    showInAppReminderBanner({
+      id: testId,
+      title: 'Ceci est un rappel test de Mizan',
+      timeLabel: `${hh}:${mm}`,
+      metaLabel: 'Test local',
+      isTest: true
+    });
+
+    showLocalSystemNotification(
+      'Test de rappel — Mizan',
+      'Vos rappels locaux fonctionnent parfaitement hors ligne !'
+    );
+    playGentleChime();
+    triggerVibration([100, 60, 100]);
+  }
+
+  function updateNotificationUI() {
+    const permission = getNotificationPermission();
+    const hasPendingReminders = state.tasks.some((t) => !t.completed && (t.time || t.prayerAnchor)) || state.prayers.remindersEnabled;
+
+    // Icône cloche dans l'en-tête
+    dom.btnHeaderNotif.classList.toggle('is-active', permission === 'granted');
+    dom.headerNotifDot.hidden = !(permission === 'default' && hasPendingReminders);
+
+    // Carte d'incitation douce sur l'écran Aujourd'hui
+    dom.notifCallout.hidden = !(
+      permission === 'default'
+      && !state.settings.notifPromptDismissed
+    );
+
+    // Panneau Paramètres
+    if (permission === 'granted') {
+      dom.notifStatusText.textContent = 'Activées (notifications locales prêtes)';
+      dom.btnEnableNotif.textContent = 'Activées';
+      dom.btnEnableNotif.disabled = true;
+      dom.btnEnableNotif.className = 'btn-small btn-secondary';
+    } else if (permission === 'denied') {
+      dom.notifStatusText.textContent = 'Bloquées — réactivez-les dans les réglages du navigateur';
+      dom.btnEnableNotif.textContent = 'Bloquées';
+      dom.btnEnableNotif.disabled = true;
+      dom.btnEnableNotif.className = 'btn-small btn-secondary';
+    } else if (permission === 'unsupported') {
+      dom.notifStatusText.textContent = 'Non supportées ici — alertes visuelles et sonores actives';
+      dom.btnEnableNotif.hidden = true;
+    } else {
+      dom.notifStatusText.textContent = 'Désactivées — touchez pour autoriser les rappels';
+      dom.btnEnableNotif.textContent = 'Activer';
+      dom.btnEnableNotif.disabled = false;
+      dom.btnEnableNotif.hidden = false;
+      dom.btnEnableNotif.className = 'btn-small btn-primary';
+    }
+  }
+
+  /* ==========================================================================
+     8B. MOTEUR ASTRONOMIQUE & RAPPELS AUTOMATIQUES DES HEURES DE PRIÈRE (HORS LIGNE)
+     ========================================================================== */
+
+  function degToRad(deg) { return (deg * Math.PI) / 180; }
+  function radToDeg(rad) { return (rad * 180) / Math.PI; }
+  function normalizeAngle(a) { return ((a % 360) + 360) % 360; }
+  function normalizeHour(h) { return ((h % 24) + 24) % 24; }
+
+  /** Calcule le jour julien pour une date grégorienne (algorithme astronomique standard). */
+  function computeJulianDate(year, month, day) {
+    let y = year;
+    let m = month;
+    if (m <= 2) {
+      y -= 1;
+      m += 12;
+    }
+    const a = Math.floor(y / 100);
+    const b = 2 - a + Math.floor(a / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
+  }
+
+  /** Calcule la déclinaison solaire et l'équation du temps pour un jour julien donné. */
+  function computeSunPosition(jd) {
+    const d = jd - 2451545.0;
+    const g = normalizeAngle(357.529 + 0.98560028 * d);
+    const q = normalizeAngle(280.459 + 0.98564736 * d);
+    const l = normalizeAngle(q + 1.915 * Math.sin(degToRad(g)) + 0.020 * Math.sin(degToRad(2 * g)));
+    const e = 23.439 - 0.00000036 * d;
+    const ra = radToDeg(Math.atan2(Math.cos(degToRad(e)) * Math.sin(degToRad(l)), Math.cos(degToRad(l)))) / 15;
+    let eqt = q / 15 - normalizeHour(ra);
+    if (eqt > 12) eqt -= 24;
+    if (eqt < -12) eqt += 24;
+    const decl = radToDeg(Math.asin(Math.sin(degToRad(e)) * Math.sin(degToRad(l))));
+    return { declination: decl, equation: eqt };
+  }
+
+  function computeSolarMidDay(jDate, timeFraction) {
+    const { equation } = computeSunPosition(jDate + timeFraction);
+    return normalizeHour(12 - equation);
+  }
+
+  function computeSunAngleTime(jDate, lat, angle, timeFraction, counterClockwise) {
+    const { declination } = computeSunPosition(jDate + timeFraction);
+    const noon = computeSolarMidDay(jDate, timeFraction);
+    const cosH = (-Math.sin(degToRad(angle)) - Math.sin(degToRad(declination)) * Math.sin(degToRad(lat)))
+      / (Math.cos(degToRad(declination)) * Math.cos(degToRad(lat)));
+    if (cosH > 1 || cosH < -1) return null;
+    const t = radToDeg(Math.acos(cosH)) / 15;
+    return noon + (counterClockwise ? -t : t);
+  }
+
+  function computeAsrHour(jDate, lat, factor, timeFraction) {
+    const { declination } = computeSunPosition(jDate + timeFraction);
+    const angle = -radToDeg(Math.atan(1 / (factor + Math.tan(degToRad(Math.abs(lat - declination))))));
+    return computeSunAngleTime(jDate, lat, angle, timeFraction, false);
+  }
+
+  /**
+   * Calcule le décalage UTC en heures pour une date et un fuseau horaire donnés
+   * (gère automatiquement les passages heure d'été / heure d'hiver hors ligne).
+   */
+  function getTimezoneOffsetHours(year, month, day, timeZone) {
+    if (!timeZone) {
+      return -(new Date(year, month - 1, day, 12, 0).getTimezoneOffset()) / 60;
+    }
+    try {
+      const utcDate = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).formatToParts(utcDate);
+      const map = {};
+      for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = Number(p.value);
+      }
+      const asUtc = Date.UTC(map.year, map.month - 1, map.day, map.hour === 24 ? 0 : map.hour, map.minute, map.second);
+      return (asUtc - utcDate.getTime()) / 3600000;
+    } catch (_) {
+      return -(new Date(year, month - 1, day, 12, 0).getTimezoneOffset()) / 60;
+    }
+  }
+
+  function formatMinutesToHHMM(totalMinutes) {
+    const wrapped = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+    const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+    const mm = String(wrapped % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  /** Calcule les 5 heures de prière + le lever du soleil pour une date donnée (100 % local). */
+  function computePrayerTimesForDate(date, config) {
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    const lat = config.lat;
+    const lng = config.lng;
+    const method = PRAYER_METHODS[config.method] || PRAYER_METHODS.MWL;
+    const asrFactor = config.asrFactor === 2 ? 2 : 1;
+    const offsetMinutes = config.offsetMinutes || 0;
+    const tzHours = getTimezoneOffsetHours(year, month, day, config.timeZone);
+    const jDate = computeJulianDate(year, month, day) - lng / (15 * 24);
+
+    let fractions = {
+      fajr: 5 / 24,
+      sunrise: 6 / 24,
+      dhuhr: 12 / 24,
+      asr: 13 / 24,
+      maghrib: 18 / 24,
+      isha: 18 / 24
+    };
+
+    let resultHours = null;
+    for (let iter = 0; iter < 2; iter++) {
+      const fajr = computeSunAngleTime(jDate, lat, method.fajr, fractions.fajr, true);
+      const sunrise = computeSunAngleTime(jDate, lat, 0.833, fractions.sunrise, true);
+      const dhuhr = computeSolarMidDay(jDate, fractions.dhuhr);
+      const asr = computeAsrHour(jDate, lat, asrFactor, fractions.asr);
+      const maghrib = computeSunAngleTime(jDate, lat, 0.833, fractions.maghrib, false);
+      const isha = method.ishaMin != null
+        ? (maghrib !== null ? maghrib + method.ishaMin / 60 : null)
+        : computeSunAngleTime(jDate, lat, method.isha, fractions.isha, false);
+
+      fractions = {
+        fajr: (fajr ?? 5) / 24,
+        sunrise: (sunrise ?? 6) / 24,
+        dhuhr: dhuhr / 24,
+        asr: (asr ?? 15) / 24,
+        maghrib: (maghrib ?? 18) / 24,
+        isha: (isha ?? 19.5) / 24
+      };
+
+      if (iter === 1) {
+        let f = fajr;
+        const s = sunrise;
+        const d = dhuhr;
+        const a = asr;
+        const m = maghrib;
+        let is = isha;
+
+        // Secours hautes latitudes (été au nord de l'Europe) : règle proportionnelle à la nuit
+        const nightHours = (s !== null && m !== null) ? normalizeHour(s - m) : 8;
+        if (f === null && s !== null) f = s - (method.fajr / 60) * nightHours;
+        if (is === null && m !== null) is = m + ((method.isha || 15) / 60) * nightHours;
+
+        resultHours = { fajr: f, sunrise: s, dhuhr: d, asr: a, maghrib: m, isha: is };
+      }
+    }
+
+    const shiftHours = tzHours - lng / 15;
+    const schedule = {};
+    for (const [key, rawHour] of Object.entries(resultHours)) {
+      const adjustedHour = rawHour + shiftHours;
+      const rawMinutes = Math.round(adjustedHour * 60) + (key === 'sunrise' ? 0 : offsetMinutes);
+      schedule[key] = {
+        rawMinutes,
+        minutes: ((rawMinutes % 1440) + 1440) % 1440,
+        time: formatMinutesToHHMM(rawMinutes)
+      };
+    }
+
+    return { dateKey: formatDateKey(date), tzHours, times: schedule };
+  }
+
+  /** Retourne la date hégirienne en français via Intl (100 % intégré au navigateur). */
+  function formatHijriDate(date = new Date()) {
+    try {
+      const formatted = new Intl.DateTimeFormat('fr-FR-u-ca-islamic', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(date);
+      return formatted.replace(/\s*AH$/i, ' H');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /**
+   * Garantit que les horaires d'aujourd'hui et de demain sont toujours à jour.
+   * Recalcule automatiquement dès que la date, le fuseau (été/hiver) ou les réglages changent.
+   */
+  function ensurePrayerScheduleFresh(force = false) {
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const p = state.prayers;
+    const tzNow = getTimezoneOffsetHours(now.getFullYear(), now.getMonth() + 1, now.getDate(), p.timeZone);
+    const signature = `${todayKey}|${tzNow}|${p.lat.toFixed(4)}|${p.lng.toFixed(4)}|${p.method}|${p.asrFactor}|${p.offsetMinutes}`;
+
+    if (!force && prayerCache.signature === signature && prayerCache.today && prayerCache.tomorrow) {
+      return false;
+    }
+
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12, 0, 0);
+    prayerCache.today = computePrayerTimesForDate(now, p);
+    prayerCache.tomorrow = computePrayerTimesForDate(tomorrow, p);
+    prayerCache.dateKey = todayKey;
+    prayerCache.signature = signature;
+    return true;
+  }
+
+  /** Identifie la prochaine prière obligatoire et le temps restant exact en secondes. */
+  function getNextPrayerInfo(now = new Date()) {
+    ensurePrayerScheduleFresh();
+    const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const obligatory = PRAYER_ITEMS.filter((item) => item.obligatory);
+
+    for (const item of obligatory) {
+      const entry = prayerCache.today.times[item.key];
+      const targetSeconds = entry.rawMinutes * 60;
+      if (targetSeconds > nowSeconds) {
+        return {
+          key: item.key,
+          name: getPrayerDisplayName(item),
+          time: entry.time,
+          isTomorrow: false,
+          remainingSeconds: targetSeconds - nowSeconds
+        };
+      }
+    }
+
+    // Toutes les prières du jour sont passées -> prochaine = Fajr de demain
+    const tomorrowFajr = prayerCache.tomorrow.times.fajr;
+    const remainingSeconds = (24 * 3600 - nowSeconds) + tomorrowFajr.minutes * 60;
+    return {
+      key: 'fajr',
+      name: `${getPrayerDisplayName('fajr')} (demain)`,
+      time: tomorrowFajr.time,
+      isTomorrow: true,
+      remainingSeconds
+    };
+  }
+
+  function formatCountdownHMS(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `Dans ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s`;
+  }
+
+  function formatCountdownCompact(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (h > 0) return `Dans ${h}h ${String(m).padStart(2, '0')}min`;
+    if (m > 0) return `Dans ${m} min`;
+    return 'Dans moins d\'1 min';
+  }
+
+  /** Déclenche un rappel local de prière (notification + bannière Adhan + audio Adhan + vibration). */
+  function firePrayerReminder(prayerItem, timeStr, leadMinutes) {
+    const bannerId = `prayer_${prayerItem.key}_${formatDateKey()}`;
+    const title = leadMinutes > 0
+      ? `${prayerItem.name} dans ${leadMinutes} min (${timeStr})`
+      : `C'est l'heure de ${prayerItem.name}`;
+    const body = leadMinutes > 0
+      ? `Préparez-vous pour ${prayerItem.name} à ${timeStr} (${state.prayers.label}).`
+      : `Adhan de ${prayerItem.name} · ${timeStr} · ${state.prayers.label}`;
+
+    const bannerHandle = showInAppReminderBanner({
+      id: bannerId,
+      title,
+      timeLabel: timeStr,
+      metaLabel: state.prayers.label,
+      isPrayer: true
+    });
+
+    showLocalSystemNotification(
+      `Adhan — ${prayerItem.name} (${timeStr})`,
+      body,
+      null,
+      { view: 'prayers', tag: `prayer-${prayerItem.key}` }
+    );
+
+    playAdhan(prayerItem.key, {
+      onVerseChange: (verse) => bannerHandle && bannerHandle.setVerse(verse),
+      onProgress: (cur, dur) => bannerHandle && bannerHandle.setProgress(cur, dur),
+      onAutoplayBlocked: () => {
+        if (bannerHandle) {
+          bannerHandle.showPlayFallback(() => {
+            playAdhan(prayerItem.key, {
+              onVerseChange: (verse) => bannerHandle.setVerse(verse),
+              onProgress: (cur, dur) => bannerHandle.setProgress(cur, dur)
+            });
+          });
+        }
+      }
+    });
+    triggerVibration([140, 90, 140, 90, 180]);
+  }
+
+  /** Vérifie automatiquement si une prière (ou son rappel anticipé) arrive maintenant. */
+  function checkDuePrayerReminders(now = new Date()) {
+    const refreshed = ensurePrayerScheduleFresh();
+    if (refreshed) {
+      renderPrayerSummaryAndView();
+    }
+
+    const p = state.prayers;
+    if (!p.remindersEnabled) return;
+
+    const todayKey = formatDateKey(now);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const lead = p.leadMinutes || 0;
+    let changed = false;
+
+    for (const item of PRAYER_ITEMS) {
+      if (!item.obligatory) continue;
+      if (!p.enabledPrayers[item.key]) continue;
+
+      const entry = prayerCache.today.times[item.key];
+      const triggerMinutes = entry.minutes - lead;
+      const reminderKey = `${todayKey}@${entry.time}@${lead}`;
+
+      if (p.remindedKeys[item.key] === reminderKey) continue;
+
+      // Déclenche à la minute exacte (ou jusqu'à 2 min de rattrapage si réveil de l'écran)
+      const diff = nowMinutes - triggerMinutes;
+      if (diff >= 0 && diff <= 2) {
+        p.remindedKeys[item.key] = reminderKey;
+        changed = true;
+        firePrayerReminder(item, entry.time, lead);
+      }
+    }
+
+    if (changed) {
+      saveState();
+    }
+  }
+
+  function testPrayerReminder() {
+    ensureAudioContext();
+    ensurePrayerScheduleFresh();
+    const next = getNextPrayerInfo();
+    const cleanName = next.name.replace(' (demain)', '');
+    const bannerId = `prayer_test_${Date.now()}`;
+
+    const bannerHandle = showInAppReminderBanner({
+      id: bannerId,
+      title: `Adhan — ${cleanName}`,
+      timeLabel: next.time,
+      metaLabel: state.prayers.label,
+      isTest: true,
+      isPrayer: true
+    });
+
+    showLocalSystemNotification(
+      `Adhan — ${cleanName} (${next.time})`,
+      `Rappels automatiques avec Adhan actifs pour ${state.prayers.label}.`,
+      null,
+      { view: 'prayers', tag: 'prayer-test' }
+    );
+
+    playAdhan(next.key, {
+      onVerseChange: (verse) => bannerHandle && bannerHandle.setVerse(verse),
+      onProgress: (cur, dur) => bannerHandle && bannerHandle.setProgress(cur, dur)
+    });
+    if (!state.settings.soundEnabled) {
+      showToast('Le son des rappels est désactivé dans Réglages.');
+    }
+    triggerVibration([120, 80, 140]);
+  }
+
+  /** Distance approximative en km (formule de Haversine) pour identifier la ville la plus proche hors ligne. */
+  function distanceKm(lat1, lng1, lat2, lng2) {
+    const r = 6371;
+    const dLat = degToRad(lat2 - lat1);
+    const dLng = degToRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(degToRad(lat1)) * Math.cos(degToRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  /** Utilise le GPS intégré du téléphone (fonctionne sans internet) pour actualiser les horaires. */
+  function requestPrayerGpsLocation(silent = false) {
+    if (!('geolocation' in navigator)) {
+      if (!silent) showToast('Géolocalisation GPS non disponible sur cet appareil.');
+      return;
+    }
+
+    if (!silent) {
+      dom.btnPrayerGps.disabled = true;
+      dom.btnPrayerGps.querySelector('span').textContent = 'Recherche GPS en cours...';
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+
+        if (silent) {
+          // En mode voyage automatique, on n'actualise que si l'utilisateur s'est déplacé de > 15 km
+          const moved = distanceKm(state.prayers.lat, state.prayers.lng, lat, lng);
+          if (moved < 15) return;
+        }
+
+        // Recherche de la ville connue la plus proche dans notre base hors ligne
+        let nearest = null;
+        let minDist = Infinity;
+        for (const city of PRAYER_CITIES) {
+          const d = distanceKm(lat, lng, city.lat, city.lng);
+          if (d < minDist) {
+            minDist = d;
+            nearest = city;
+          }
+        }
+
+        const label = nearest && minDist <= 35
+          ? `${nearest.name.split(',')[0]} (GPS)`
+          : `Ma position (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
+
+        state.prayers.mode = 'gps';
+        state.prayers.lat = lat;
+        state.prayers.lng = lng;
+        state.prayers.label = label;
+        state.prayers.timeZone = null; // Utilise automatiquement le fuseau du téléphone
+        state.prayers.remindedKeys = {};
+        prayerCache.signature = '';
+
+        saveState();
+        renderPrayerSummaryAndView();
+        renderTaskList(false);
+
+        if (!silent) {
+          dom.btnPrayerGps.disabled = false;
+          dom.btnPrayerGps.querySelector('span').textContent = 'Utiliser ma position GPS (hors ligne)';
+          showToast(`Position GPS enregistrée : ${label}`);
+          triggerVibration(25);
+        } else {
+          showToast(`Horaires de prière actualisés pour : ${label}`);
+        }
+      },
+      () => {
+        if (!silent) {
+          dom.btnPrayerGps.disabled = false;
+          dom.btnPrayerGps.querySelector('span').textContent = 'Utiliser ma position GPS (hors ligne)';
+          showToast('Position GPS refusée ou indisponible. Choisissez votre ville dans la liste.');
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+    );
+  }
+
+  function getPrayerDisplayName(itemOrKey) {
+    const item = typeof itemOrKey === 'string'
+      ? PRAYER_ITEMS.find((p) => p.key === itemOrKey)
+      : itemOrKey;
+    if (!item) return '';
+    if (state?.prayers?.useLocalNames && item.localName) {
+      return `${item.name} · ${item.localName}`;
+    }
+    return item.name;
+  }
+
+  function getTodayCompletedPrayers() {
+    const key = formatDateKey();
+    return state?.prayers?.completedByDate?.[key] || [];
+  }
+
+  function computePrayerStreak() {
+    const map = state?.prayers?.completedByDate || {};
+    const todayKey = formatDateKey();
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+    let cursor = (map[todayKey]?.length >= 5)
+      ? todayKey
+      : ((map[yesterdayKey]?.length >= 5) ? yesterdayKey : null);
+    let streak = 0;
+    while (cursor && map[cursor] && map[cursor].length >= 5) {
+      streak += 1;
+      cursor = shiftDateKey(cursor, -1);
+    }
+    return streak;
+  }
+
+  function togglePrayerDone(prayerKey, fxOrigin = null) {
+    const todayKey = formatDateKey();
+    const set = new Set(state.prayers.completedByDate[todayKey] || []);
+    const willBeDone = !set.has(prayerKey);
+    if (willBeDone) set.add(prayerKey);
+    else set.delete(prayerKey);
+
+    if (set.size > 0) state.prayers.completedByDate[todayKey] = Array.from(set);
+    else delete state.prayers.completedByDate[todayKey];
+
+    saveState();
+    renderPrayerSummaryAndView();
+    renderSettingsAndStats();
+
+    const pName = getPrayerDisplayName(prayerKey);
+    if (willBeDone) {
+      playCompletionSparkle();
+      if (set.size === 5) {
+        triggerVibration([25, 45, 35]);
+        const rect = dom.prayerHero.getBoundingClientRect();
+        launchParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+        showToast('Ma sha Allah ! Vos 5 prières du jour sont accomplies !');
+        if (state.settings.voiceCheersEnabled) {
+          speakFrenchTimer('Ma cha Allah ! Toutes vos cinq prières du jour sont accomplies. Qu\'Allah accepte vos prières !', false, true);
+        }
+      } else {
+        triggerVibration(20);
+        if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, false);
+        showToast(`${pName} marquée comme accomplie (${set.size}/5).`);
+      }
+    } else {
+      triggerVibration(12);
+    }
+  }
+
+  /* ---------- Boussole Qibla 100 % hors ligne (trigonométrie sphérique) ---------- */
+  const KAABA_LAT = 21.422487;
+  const KAABA_LNG = 39.826206;
+  const qiblaCompassState = {
+    active: false,
+    wasAligned: false,
+    handler: null
+  };
+
+  function computeQiblaBearing(lat, lng) {
+    const phi1 = degToRad(lat);
+    const phi2 = degToRad(KAABA_LAT);
+    const dLng = degToRad(KAABA_LNG - lng);
+    const y = Math.sin(dLng) * Math.cos(phi2);
+    const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLng);
+    return (radToDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  function formatCompassCardinal(deg) {
+    const dirs = [
+      { short: 'N', full: 'Nord' },
+      { short: 'NNE', full: 'Nord-Nord-Est' },
+      { short: 'NE', full: 'Nord-Est' },
+      { short: 'ENE', full: 'Est-Nord-Est' },
+      { short: 'E', full: 'Est' },
+      { short: 'ESE', full: 'Est-Sud-Est' },
+      { short: 'SE', full: 'Sud-Est' },
+      { short: 'SSE', full: 'Sud-Sud-Est' },
+      { short: 'S', full: 'Sud' },
+      { short: 'SSO', full: 'Sud-Sud-Ouest' },
+      { short: 'SO', full: 'Sud-Ouest' },
+      { short: 'OSO', full: 'Ouest-Sud-Ouest' },
+      { short: 'O', full: 'Ouest' },
+      { short: 'ONO', full: 'Ouest-Nord-Ouest' },
+      { short: 'NO', full: 'Nord-Ouest' },
+      { short: 'NNO', full: 'Nord-Nord-Ouest' }
+    ];
+    return dirs[Math.round(deg / 22.5) % 16];
+  }
+
+  function renderQiblaCard() {
+    if (!dom.qiblaNeedleGroup) return;
+    const p = state.prayers;
+    const bearing = computeQiblaBearing(p.lat, p.lng);
+    const rounded = Math.round(bearing);
+    const cardinal = formatCompassCardinal(bearing);
+    const dist = Math.round(distanceKm(p.lat, p.lng, KAABA_LAT, KAABA_LNG));
+
+    dom.qiblaAngleBadge.textContent = `${rounded}° ${cardinal.short}`;
+    dom.qiblaAngleText.textContent = `${rounded}° (${cardinal.full})`;
+    dom.qiblaMetaText.textContent = `${dist.toLocaleString('fr-FR')} km jusqu'à la Kaaba (La Mecque)`;
+    dom.qiblaNeedleGroup.setAttribute('transform', `rotate(${bearing.toFixed(1)} 90 90)`);
+  }
+
+  function stopLiveQiblaCompass() {
+    if (!qiblaCompassState.active) return;
+    window.removeEventListener('deviceorientationabsolute', qiblaCompassState.handler, true);
+    window.removeEventListener('deviceorientation', qiblaCompassState.handler, true);
+    qiblaCompassState.active = false;
+    qiblaCompassState.wasAligned = false;
+    qiblaCompassState.handler = null;
+    if (dom.qiblaDialGroup) dom.qiblaDialGroup.setAttribute('transform', 'rotate(0 90 90)');
+    if (dom.qiblaCompassWrap) dom.qiblaCompassWrap.classList.remove('is-aligned');
+    if (dom.qiblaStatusText) {
+      dom.qiblaStatusText.classList.remove('is-aligned');
+      dom.qiblaStatusText.textContent = 'Orientez le haut du téléphone vers le nord ou activez la boussole en direct.';
+    }
+    if (dom.btnQiblaCompass) dom.btnQiblaCompass.textContent = 'Activer la boussole en direct';
+  }
+
+  async function toggleLiveQiblaCompass() {
+    if (qiblaCompassState.active) {
+      stopLiveQiblaCompass();
+      return;
+    }
+
+    if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+      showToast('Capteur boussole non disponible sur cet appareil : utilisez l\'angle affiché.');
+      return;
+    }
+
+    // Sur iOS 13+, demande explicite de permission requise sur geste utilisateur
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') {
+          showToast('Accès à la boussole refusé.');
+          return;
+        }
+      } catch (_) {
+        showToast('Impossible d\'activer la boussole sur ce navigateur.');
+        return;
+      }
+    }
+
+    let gotReading = false;
+    const bearing = computeQiblaBearing(state.prayers.lat, state.prayers.lng);
+
+    qiblaCompassState.handler = (event) => {
+      let heading = null;
+      if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
+        heading = event.webkitCompassHeading;
+      } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)) {
+        heading = (360 - event.alpha) % 360;
+      }
+      if (heading === null) return;
+      gotReading = true;
+
+      const dialRotation = -heading;
+      dom.qiblaDialGroup.setAttribute('transform', `rotate(${dialRotation.toFixed(1)} 90 90)`);
+
+      const diff = Math.abs((((bearing - heading) + 540) % 360) - 180);
+      const aligned = diff <= 8;
+      dom.qiblaCompassWrap.classList.toggle('is-aligned', aligned);
+      dom.qiblaStatusText.classList.toggle('is-aligned', aligned);
+
+      if (aligned) {
+        dom.qiblaStatusText.textContent = '✓ Parfait ! Vous êtes orienté vers la Qibla.';
+        if (!qiblaCompassState.wasAligned) {
+          qiblaCompassState.wasAligned = true;
+          triggerVibration(35);
+        }
+      } else {
+        qiblaCompassState.wasAligned = false;
+        const turn = (((bearing - heading) + 540) % 360) - 180;
+        dom.qiblaStatusText.textContent = turn > 0
+          ? `Tournez de ${Math.round(diff)}° vers la droite →`
+          : `← Tournez de ${Math.round(diff)}° vers la gauche`;
+      }
+    };
+
+    qiblaCompassState.active = true;
+    window.addEventListener('deviceorientationabsolute', qiblaCompassState.handler, true);
+    window.addEventListener('deviceorientation', qiblaCompassState.handler, true);
+    dom.btnQiblaCompass.textContent = 'Arrêter la boussole';
+    dom.qiblaStatusText.textContent = 'Tenez le téléphone à plat et tournez lentement...';
+
+    setTimeout(() => {
+      if (qiblaCompassState.active && !gotReading) {
+        dom.qiblaStatusText.textContent = 'Aucun capteur magnétique détecté (normal sur PC) — suivez l\'angle indiqué.';
+      }
+    }, 2500);
+  }
+
+  function populatePrayerCitySelect() {
+    dom.selectPrayerCity.innerHTML = '';
+    for (const city of PRAYER_CITIES) {
+      const opt = document.createElement('option');
+      opt.value = city.id;
+      opt.textContent = city.name;
+      dom.selectPrayerCity.appendChild(opt);
+    }
+  }
+
+  /**
+   * Adapte dynamiquement le ciel (aube, matin, zénith, après-midi, crépuscule, nuit étoilée)
+   * et déplace l'astre solaire/lunaire en temps réel sur l'arc d'horizon.
+   */
+  function updateSkyAndSolarArc(now = new Date()) {
+    ensurePrayerScheduleFresh();
+    const times = prayerCache.today.times;
+    const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+    const fajr = times.fajr.rawMinutes;
+    const sunrise = times.sunrise.rawMinutes;
+    const dhuhr = times.dhuhr.rawMinutes;
+    const asr = times.asr.rawMinutes;
+    const maghrib = times.maghrib.rawMinutes;
+    const isha = times.isha.rawMinutes;
+
+    let sky = 'isha';
+    let phaseLabel = 'Nuit · Prochaine prière';
+
+    if (nowMin >= fajr && nowMin < sunrise) {
+      sky = 'fajr';
+      phaseLabel = 'Aube · Prochaine prière';
+    } else if (nowMin >= sunrise && nowMin < dhuhr) {
+      sky = 'morning';
+      phaseLabel = 'Matinée · Prochaine prière';
+    } else if (nowMin >= dhuhr && nowMin < asr) {
+      sky = 'dhuhr';
+      phaseLabel = 'Zénith · Prochaine prière';
+    } else if (nowMin >= asr && nowMin < maghrib) {
+      sky = 'asr';
+      phaseLabel = 'Après-midi · Prochaine prière';
+    } else if (nowMin >= maghrib && nowMin < isha) {
+      sky = 'maghrib';
+      phaseLabel = 'Crépuscule · Prochaine prière';
+    }
+
+    document.documentElement.setAttribute('data-sky', sky);
+    if (dom.prayerHero) dom.prayerHero.setAttribute('data-sky', sky);
+    if (dom.prayerPhaseLabel) dom.prayerPhaseLabel.textContent = phaseLabel;
+
+    // Position réelle sur l'arc quadratique (P0=(24,62), P1=(160,-26), P2=(296,62))
+    const isDaytime = nowMin >= sunrise && nowMin <= maghrib;
+    let progress = 0;
+
+    if (isDaytime) {
+      progress = Math.max(0, Math.min(1, (nowMin - sunrise) / Math.max(1, maghrib - sunrise)));
+      dom.solarStartLabel.textContent = `Lever ${times.sunrise.time}`;
+      dom.solarMidLabel.textContent = `Dhuhr ${times.dhuhr.time}`;
+      dom.solarEndLabel.textContent = `Maghrib ${times.maghrib.time}`;
+    } else {
+      const tomorrowSunrise = prayerCache.tomorrow.times.sunrise.minutes;
+      const nightTotal = (1440 - maghrib) + tomorrowSunrise;
+      const elapsed = nowMin >= maghrib ? (nowMin - maghrib) : ((1440 - maghrib) + nowMin);
+      progress = Math.max(0, Math.min(1, elapsed / Math.max(1, nightTotal)));
+      dom.solarStartLabel.textContent = `Maghrib ${times.maghrib.time}`;
+      dom.solarMidLabel.textContent = `Isha ${times.isha.time}`;
+      dom.solarEndLabel.textContent = `Fajr ${prayerCache.tomorrow.times.fajr.time}`;
+    }
+
+    const t = progress;
+    const inv = 1 - t;
+    const orbX = inv * inv * 24 + 2 * inv * t * 160 + t * t * 296;
+    const orbY = inv * inv * 62 + 2 * inv * t * (-26) + t * t * 62;
+
+    if (dom.solarOrb) {
+      dom.solarOrb.setAttribute('transform', `translate(${orbX.toFixed(1)}, ${orbY.toFixed(1)})`);
+      const innerOrb = dom.solarOrb.querySelectorAll('circle')[1];
+      if (innerOrb) {
+        innerOrb.setAttribute('fill', isDaytime ? '#FEF08A' : '#E0F2FE');
+      }
+    }
+
+    if (dom.solarArcProgress && typeof dom.solarArcProgress.getTotalLength === 'function') {
+      if (!cachedSolarArcLength) {
+        cachedSolarArcLength = dom.solarArcProgress.getTotalLength() || 296;
+        dom.solarArcProgress.style.strokeDasharray = `${cachedSolarArcLength}`;
+      }
+      dom.solarArcProgress.style.strokeDashoffset = `${cachedSolarArcLength * (1 - t)}`;
+    }
+  }
+
+  /** Met à jour le bandeau rapide sur Aujourd'hui + le compte à rebours temps réel (1 fois/sec). */
+  function updatePrayerCountdownTick() {
+    const now = new Date();
+    const dateChanged = prayerCache.dateKey && prayerCache.dateKey !== formatDateKey(now);
+    if (dateChanged) {
+      ensurePrayerScheduleFresh(true);
+      renderPrayerSummaryAndView();
+      return;
+    }
+
+    const next = getNextPrayerInfo(now);
+    const nextSignature = `${next.key}|${next.isTomorrow}`;
+
+    // Dès qu'on vient de franchir une prière, on rafraîchit toute la liste des statuts
+    if (prayerCache.lastNextKey && prayerCache.lastNextKey !== nextSignature) {
+      renderPrayerSummaryAndView();
+      return;
+    }
+    prayerCache.lastNextKey = nextSignature;
+
+    dom.todayPrayerName.textContent = `Prochaine prière : ${next.name}`;
+    dom.todayPrayerTime.textContent = next.time;
+    dom.todayPrayerCountdown.textContent = `${formatCountdownCompact(next.remainingSeconds)} · ${state.prayers.label.split(',')[0]}`;
+
+    dom.prayerNextName.textContent = next.name;
+    dom.prayerNextTime.textContent = next.time;
+    dom.prayerCountdown.textContent = formatCountdownHMS(next.remainingSeconds);
+    updateSkyAndSolarArc(now);
+  }
+
+  /** Affiche l'aperçu des changements d'horaires prévus demain (Fajr / Maghrib / etc.). */
+  function renderTomorrowShiftSummary() {
+    const diffs = [];
+    for (const item of PRAYER_ITEMS) {
+      if (!item.obligatory) continue;
+      const tToday = prayerCache.today.times[item.key].minutes;
+      const tTomorrow = prayerCache.tomorrow.times[item.key].minutes;
+      const delta = tTomorrow - tToday;
+      if (delta !== 0) {
+        const sign = delta > 0 ? '+' : '';
+        diffs.push(`${item.name} ${prayerCache.tomorrow.times[item.key].time} (${sign}${delta} min)`);
+      }
+    }
+
+    if (diffs.length > 0) {
+      dom.prayerTomorrowDiff.innerHTML = `<strong>Évolution auto demain :</strong> ${diffs.join(' · ')}`;
+    } else {
+      dom.prayerTomorrowDiff.innerHTML = '<strong>Demain :</strong> mêmes horaires — actualisation automatique active toute l\'année.';
+    }
+  }
+
+  /** Rendu complet de l'espace Prières et du bandeau Aujourd'hui. */
+  function renderPrayerSummaryAndView() {
+    ensurePrayerScheduleFresh();
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const p = state.prayers;
+    const next = getNextPrayerInfo(now);
+    prayerCache.lastNextKey = `${next.key}|${next.isTomorrow}`;
+
+    // En-tête héroïque
+    dom.prayerLocationLabel.textContent = p.label;
+    dom.prayerHijriDate.textContent = formatHijriDate(now);
+    dom.prayerAutoStatus.textContent = p.remindersEnabled ? 'Rappels auto actifs' : 'Rappels en pause';
+
+    // Bandeau rapide & compte à rebours
+    updatePrayerCountdownTick();
+
+    // Liste des 6 créneaux (5 prières avec suivi ✓ + Lever du soleil)
+    const doneToday = new Set(getTodayCompletedPrayers());
+    if (dom.prayerProgressPill) {
+      dom.prayerProgressPill.textContent = `${doneToday.size} / 5 prières`;
+    }
+
+    dom.prayerList.innerHTML = '';
+    const fragment = document.createDocumentFragment();
+
+    PRAYER_ITEMS.forEach((item, idx) => {
+      const entry = prayerCache.today.times[item.key];
+      const isPrayed = item.obligatory && doneToday.has(item.key);
+      const isNext = item.obligatory && !next.isTomorrow && next.key === item.key;
+      const isPassed = item.obligatory
+        ? (!isNext && (next.isTomorrow || entry.rawMinutes <= nowMinutes))
+        : entry.rawMinutes <= nowMinutes;
+
+      const row = document.createElement('div');
+      row.className = `prayer-row${!item.obligatory ? ' is-info' : ''}${isNext ? ' is-next' : ''}${isPassed && !isPrayed ? ' is-passed' : ''}${isPrayed ? ' is-prayed' : ''}`;
+      row.style.setProperty('--i', String(idx));
+      row.setAttribute('role', 'listitem');
+
+      if (item.obligatory) {
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = `prayer-check-btn${isPrayed ? ' is-prayed' : ''}`;
+        checkBtn.setAttribute('aria-label', isPrayed ? `Décocher ${getPrayerDisplayName(item)}` : `Marquer ${getPrayerDisplayName(item)} comme priée`);
+        checkBtn.setAttribute('aria-pressed', String(isPrayed));
+        checkBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        checkBtn.addEventListener('click', () => {
+          const rect = checkBtn.getBoundingClientRect();
+          togglePrayerDone(item.key, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+        });
+        row.appendChild(checkBtn);
+      } else {
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'prayer-row-icon';
+        iconWrap.innerHTML = item.icon;
+        row.appendChild(iconWrap);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'prayer-row-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'prayer-row-name';
+      nameEl.textContent = getPrayerDisplayName(item);
+
+      const statusEl = document.createElement('span');
+      statusEl.className = 'prayer-row-status';
+      if (!item.obligatory) {
+        statusEl.textContent = 'Fin du temps de Fajr (informatif)';
+      } else if (isPrayed) {
+        statusEl.textContent = '✓ Accomplie aujourd\'hui';
+      } else if (isNext) {
+        statusEl.textContent = p.leadMinutes > 0 && p.remindersEnabled && p.enabledPrayers[item.key]
+          ? `Prochaine · Rappel ${p.leadMinutes} min avant`
+          : 'Prochaine prière';
+      } else if (isPassed) {
+        statusEl.textContent = 'Heure passée';
+      } else {
+        statusEl.textContent = p.remindersEnabled && p.enabledPrayers[item.key]
+          ? 'Rappel auto programmé'
+          : 'À venir (rappel muet)';
+      }
+
+      info.append(nameEl, statusEl);
+
+      const timeEl = document.createElement('strong');
+      timeEl.className = 'prayer-row-time';
+      timeEl.textContent = entry.time;
+
+      row.append(info, timeEl);
+
+      // Bouton cloche individuel pour chacune des 5 prières obligatoires
+      if (item.obligatory) {
+        const enabled = p.remindersEnabled && p.enabledPrayers[item.key];
+        const bellBtn = document.createElement('button');
+        bellBtn.type = 'button';
+        bellBtn.className = `prayer-bell-btn${enabled ? ' is-enabled' : ''}`;
+        bellBtn.setAttribute('aria-label', `${enabled ? 'Couper' : 'Activer'} le rappel pour ${item.name}`);
+        bellBtn.setAttribute('aria-pressed', String(enabled));
+        bellBtn.innerHTML = enabled
+          ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>'
+          : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+        bellBtn.addEventListener('click', () => {
+          if (!state.prayers.remindersEnabled) {
+            state.prayers.remindersEnabled = true;
+            state.prayers.enabledPrayers[item.key] = true;
+          } else {
+            state.prayers.enabledPrayers[item.key] = !state.prayers.enabledPrayers[item.key];
+          }
+          saveState();
+          renderPrayerSummaryAndView();
+          triggerVibration(16);
+          showToast(
+            state.prayers.enabledPrayers[item.key]
+              ? `Rappel activé pour ${item.name}.`
+              : `Rappel désactivé pour ${item.name}.`
+          );
+        });
+        row.appendChild(bellBtn);
+      }
+
+      fragment.appendChild(row);
+    });
+
+    dom.prayerList.appendChild(fragment);
+    renderTomorrowShiftSummary();
+    renderQiblaCard();
+
+    // Synchronisation des contrôles de réglages Prières & Adhan
+    dom.togglePrayerReminders.checked = p.remindersEnabled;
+    dom.selectPrayerLead.value = String(p.leadMinutes);
+    if (dom.toggleLocalPrayerNames) dom.toggleLocalPrayerNames.checked = Boolean(p.useLocalNames);
+
+    const volumePct = Math.round((p.adhanVolume || 0.85) * 100);
+    dom.rangeAdhanVolume.value = String(volumePct);
+    dom.adhanVolumeLabel.textContent = `${volumePct} % · Adhan intégré hors ligne`;
+    updateAdhanPlayingUI();
+
+    dom.selectPrayerCity.value = p.cityId;
+    dom.togglePrayerAutogps.checked = p.autoGps;
+    dom.selectPrayerMethod.value = p.method;
+    dom.selectPrayerAsr.value = String(p.asrFactor);
+    dom.prayerOffsetValue.textContent = `${p.offsetMinutes > 0 ? '+' : ''}${p.offsetMinutes} min`;
+    dom.prayerCoordsMeta.textContent = `Calcul solaire local (${p.lat.toFixed(2)}°, ${p.lng.toFixed(2)}° · UTC${prayerCache.today.tzHours >= 0 ? '+' : ''}${prayerCache.today.tzHours}) — recalculé automatiquement chaque jour sans internet.`;
+  }
+
+  /* ==========================================================================
+     8C. CHRONOMÈTRE DE TÂCHE & COACH VOCAL HORS LIGNE (1H / 30 MIN / 10 MIN)
+     ========================================================================== */
+
+  function formatShortDuration(minutes) {
+    const mins = Math.max(0, Math.round(minutes || 0));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h}h ${String(m).padStart(2, '0')}`;
+    if (h > 0) return `${h}h`;
+    return `${m} min`;
+  }
+
+  function formatTimerClock(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) {
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  }
+
+  /** Formate une durée en français naturel pour la voix de synthèse hors ligne. */
+  function formatFrenchDurationSpoken(totalSeconds) {
+    const s = Math.max(0, Math.round(totalSeconds));
+    if (s < 60) {
+      return s <= 1 ? 'une seconde' : `${s} secondes`;
+    }
+    const totalMins = Math.max(1, Math.round(s / 60));
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    const hPart = h === 1 ? 'une heure' : `${h} heures`;
+    const mPart = m === 1 ? 'une minute' : `${m} minutes`;
+    if (h > 0 && m > 0) return `${hPart} et ${mPart}`;
+    if (h > 0) return hPart;
+    return mPart;
+  }
+
+  /** Calcule les paliers d'annonce vocale en minutes (ex : [90, 60, 30, 10] pour 2h / 30 min). */
+  function getTimerCheckpoints(totalSeconds, voiceInterval) {
+    if (!voiceInterval) return [];
+    const totalMinutes = Math.floor(totalSeconds / 60);
+    const marks = new Set();
+
+    if (voiceInterval === 30 || voiceInterval === 60) {
+      for (let m = voiceInterval; m < totalMinutes; m += voiceInterval) {
+        marks.add(m);
+      }
+    }
+    // Alerte vocale systématique à 10 minutes restantes si la session dure plus de 10 min
+    if (totalMinutes > 10) {
+      marks.add(10);
+    }
+
+    return Array.from(marks).sort((a, b) => b - a);
+  }
+
+  /** Attribue un score de naturel humain à chaque voix française disponible sur l'appareil. */
+  function scoreFrenchVoice(voice, preferLocalOnly = false) {
+    const name = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
+    const lang = (voice.lang || '').toLowerCase();
+    let score = 0;
+
+    // Bonus fort pour les voix neuronales / naturelles / améliorées (Edge, iOS, Android, Chrome)
+    if (/(natural|neural|premium|enhanced|siri|wavenet|am[ée]lior[ée])/i.test(name)) score += 130;
+    if (/(denise|henri|vivienne|remy|eloise|brigitte|alain|maurice|celeste|coralie)/i.test(name)) score += 85;
+    if (/(google|fr-fr-x-fr[a-z]|fr-ca-x-)/i.test(name)) score += 75;
+    if (/(audrey|am[ée]lie|thomas|aur[ée]lie|chantal|nicolas|virginie)/i.test(name)) score += 55;
+    if (/(julie|paul)/i.test(name)) score += 32;
+
+    // Pénalise les anciennes voix robotiques (Windows SAPI Hortense, eSpeak, Compact)
+    if (/(hortense|espeak|compact|robot)/i.test(name)) score -= 35;
+
+    if (/^fr(-|_)fr/.test(lang)) score += 12;
+    if (preferLocalOnly) {
+      score += voice.localService ? 200 : -200;
+    } else if (voice.localService) {
+      score += 5;
+    }
+
+    return score;
+  }
+
+  /** Retourne toutes les voix françaises classées de la plus humaine à la plus basique. */
+  function getRankedFrenchVoices(preferLocalOnly = false) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+    const voices = window.speechSynthesis.getVoices() || [];
+    return voices
+      .filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'))
+      .sort((a, b) => scoreFrenchVoice(b, preferLocalOnly) - scoreFrenchVoice(a, preferLocalOnly));
+  }
+
+  function findFrenchSpeechVoice(forceLocalOffline = false) {
+    const mustBeLocal = forceLocalOffline || !navigator.onLine;
+    const ranked = getRankedFrenchVoices(mustBeLocal);
+    if (ranked.length === 0) return null;
+
+    const chosenUri = state?.settings?.coachVoiceURI || 'auto';
+    if (chosenUri !== 'auto') {
+      const custom = ranked.find((v) => v.voiceURI === chosenUri || v.name === chosenUri);
+      if (custom && (!mustBeLocal || custom.localService)) {
+        return custom;
+      }
+    }
+
+    if (mustBeLocal) {
+      return ranked.find((v) => v.localService) || ranked[0];
+    }
+    return ranked[0];
+  }
+
+  function populateCoachVoiceSelect() {
+    if (!dom.selectCoachVoice) return;
+    const ranked = getRankedFrenchVoices(false);
+    const saved = state?.settings?.coachVoiceURI || 'auto';
+
+    dom.selectCoachVoice.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = 'Automatique (meilleure voix humaine)';
+    dom.selectCoachVoice.appendChild(autoOpt);
+
+    for (const voice of ranked) {
+      const opt = document.createElement('option');
+      opt.value = voice.voiceURI || voice.name;
+      const isNatural = /(natural|neural|premium|enhanced|siri|google|denise|henri|audrey|am[ée]lie|thomas)/i.test(voice.name);
+      const tag = voice.localService
+        ? (isNatural ? 'Naturelle · Hors ligne' : 'Hors ligne')
+        : 'Naturelle · En ligne';
+      opt.textContent = `${voice.name} (${tag})`;
+      dom.selectCoachVoice.appendChild(opt);
+    }
+
+    const exists = Array.from(dom.selectCoachVoice.options).some((o) => o.value === saved);
+    dom.selectCoachVoice.value = exists ? saved : 'auto';
+
+    const active = findFrenchSpeechVoice(false);
+    if (!dom.coachVoiceHint) return;
+    if (!active) {
+      dom.coachVoiceHint.textContent = 'Aucune voix française détectée sur ce navigateur (les bips sonores restent actifs).';
+    } else if (/hortense/i.test(active.name) && ranked.every((v) => /hortense|julie|paul/i.test(v.name))) {
+      dom.coachVoiceHint.textContent = `Voix active : ${active.name}. Astuce : sur iPhone/Android (ou Edge), activez une voix « Améliorée / Naturelle » dans les réglages vocaux du téléphone pour un rendu ultra-humain hors ligne.`;
+    } else {
+      dom.coachVoiceHint.textContent = `Voix active : ${active.name}${active.localService ? ' (100 % hors ligne)' : ' (repli hors ligne automatique sans internet)'}.`;
+    }
+  }
+
+  /** Petit signal sonore doux avant chaque annonce vocale (Web Audio API). */
+  function playSoftVoicePing() {
+    if (!state.settings.soundEnabled) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + idx * 0.11;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      });
+    } catch (_) {}
+  }
+
+  /** Prononce un message en français avec la voix la plus humaine disponible (et repli hors ligne automatique). */
+  function speakFrenchTimer(text, withPing = true, isCheer = false) {
+    if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    if (withPing) playSoftVoicePing();
+
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      if (duaSpeech.active) stopDuaSpeech(true);
+      if (quranGuide.active) stopQuranGuide(true);
+      window.speechSynthesis.cancel();
+
+      // Atténuation douce (ducking) du Coran pendant l'annonce du coach pour éviter toute superposition
+      const duckedAudio = (quranReciter.playing && quranReciter.audioEl) ? quranReciter.audioEl : null;
+      let duckRestoreTimer = null;
+      const restoreDuckedVolume = () => {
+        if (duckRestoreTimer) {
+          clearTimeout(duckRestoreTimer);
+          duckRestoreTimer = null;
+        }
+        if (duckedAudio) {
+          try { duckedAudio.volume = 1; } catch (_) {}
+        }
+      };
+      if (duckedAudio) {
+        try { duckedAudio.volume = 0.14; } catch (_) {}
+        duckRestoreTimer = setTimeout(restoreDuckedVolume, 9000);
+      }
+
+      const speakWithVoice = (voice, allowRetryOffline) => {
+        const utter = new SpeechSynthesisUtterance(text);
+        if (voice) utter.voice = voice;
+        utter.lang = voice?.lang || 'fr-FR';
+        // Prosodie plus fluide et chaleureuse que le rythme ralenti par défaut
+        utter.rate = isCheer ? 1.03 : 0.99;
+        utter.pitch = isCheer ? 1.04 : 1.0;
+        utter.volume = 1.0;
+        utter.onend = restoreDuckedVolume;
+
+        if (allowRetryOffline && voice && !voice.localService) {
+          utter.onerror = () => {
+            const offlineVoice = findFrenchSpeechVoice(true);
+            if (offlineVoice && offlineVoice !== voice && !adhanPlayer.playing) {
+              speakWithVoice(offlineVoice, false);
+            } else {
+              restoreDuckedVolume();
+            }
+          };
+        } else {
+          utter.onerror = restoreDuckedVolume;
+        }
+
+        window.speechSynthesis.speak(utter);
+      };
+
+      const frVoice = findFrenchSpeechVoice(false);
+      setTimeout(() => {
+        if (!adhanPlayer.playing) {
+          speakWithVoice(frVoice, true);
+        }
+      }, withPing ? 240 : 0);
+    } catch (error) {
+      console.warn('Synthèse vocale indisponible :', error);
+    }
+  }
+
+  let lastCheerPhrase = '';
+
+  /** Petit son joyeux (Mi5 -> Si5) à la validation d'une tâche (Web Audio API). */
+  function playCompletionSparkle() {
+    if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [659.25, 987.77].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + idx * 0.09;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.35);
+      });
+    } catch (_) {}
+  }
+
+  /** Félicite et encourage l'utilisateur à voix haute (français hors ligne) quand il termine une tâche. */
+  function speakTaskCelebration(task, remainingTodo, allDone) {
+    if (!state.settings.soundEnabled || !state.settings.voiceCheersEnabled || adhanPlayer.playing) {
+      return;
+    }
+
+    let pool;
+    if (allDone) {
+      pool = [
+        'Félicitations ! Vous avez terminé toutes vos tâches du jour ! Quelle belle discipline, soyez fier de vous !',
+        'Bravo ! Cent pour cent de vos tâches sont accomplies aujourd\'hui. Excellent travail, continuez sur cette voie !',
+        'Magnifique ! Toute votre journée est bouclée avec succès. Prenez le temps d\'apprécier vos efforts !'
+      ];
+    } else if (remainingTodo === 1) {
+      pool = [
+        'Bravo ! Plus qu\'une seule tâche et votre journée est complète. Vous y êtes presque, courage !',
+        'Excellent travail ! Il ne vous reste plus qu\'une dernière tâche pour tout réussir aujourd\'hui !'
+      ];
+    } else {
+      pool = [
+        'Bravo ! Tâche terminée, continuez sur cette belle lancée !',
+        `Excellent travail ! Plus que ${remainingTodo} tâches, vous avancez vraiment bien !`,
+        'Félicitations ! Chaque effort compte, gardez ce superbe rythme !',
+        'Bien joué ! Vous progressez très bien aujourd\'hui, ne lâchez rien !',
+        `Super ! Encore ${remainingTodo} tâches et votre journée sera parfaite. Continuez comme ça !`
+      ];
+      if (task && task.category === 'sport') {
+        pool.push('Bravo pour votre séance de sport ! Votre santé vous remercie, continuez ainsi !');
+      } else if (task && task.category === 'travail') {
+        pool.push('Félicitations pour votre travail ! Quelle belle concentration, continuez sur cet élan !');
+      }
+    }
+
+    const candidates = pool.filter((p) => p !== lastCheerPhrase);
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+    lastCheerPhrase = chosen;
+
+    playCompletionSparkle();
+    speakFrenchTimer(chosen, false, true);
+  }
+
+  /** Crédite les secondes de concentration écoulées dans les statistiques locales du jour (hors pauses Pomodoro). */
+  function flushFocusTimeElapsed(forceSave = false) {
+    const t = state.activeTimer;
+    if (!t || !t.running || t.phase === 'break') return;
+    const now = Date.now();
+    const effectiveEnd = t.endTimestamp ? Math.min(now, t.endTimestamp) : now;
+    const since = Number.isFinite(t.lastFocusAt) ? t.lastFocusAt : now;
+    const elapsedSec = Math.floor((effectiveEnd - since) / 1000);
+    if (elapsedSec <= 0) return;
+
+    const todayKey = formatDateKey();
+    const cur = state.stats.focusSecondsByDate[todayKey] || 0;
+    state.stats.focusSecondsByDate[todayKey] = cur + Math.min(elapsedSec, t.totalSeconds);
+    t.lastFocusAt = effectiveEnd;
+    if (forceSave) saveState();
+  }
+
+  function getFocusMinutesToday() {
+    const secs = state.stats.focusSecondsByDate[formatDateKey()] || 0;
+    return Math.floor(secs / 60);
+  }
+
+  function getFocusMinutesLast7Days() {
+    const todayKey = formatDateKey();
+    let totalSec = 0;
+    for (let offset = -6; offset <= 0; offset++) {
+      totalSec += state.stats.focusSecondsByDate[shiftDateKey(todayKey, offset)] || 0;
+    }
+    return Math.floor(totalSec / 60);
+  }
+
+  function getActiveTimerRemainingSeconds() {
+    const t = state.activeTimer;
+    if (!t) return 0;
+    if (t.running && t.endTimestamp) {
+      return Math.max(0, Math.ceil((t.endTimestamp - Date.now()) / 1000));
+    }
+    return Math.max(0, Math.round(t.remainingSeconds || 0));
+  }
+
+  function parsePomodoroSpec(mode) {
+    if (mode === '25-5') return { workMinutes: 25, breakMinutes: 5 };
+    if (mode === '50-10') return { workMinutes: 50, breakMinutes: 10 };
+    return null;
+  }
+
+  function startTaskTimer(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task || !task.durationMinutes) return;
+
+    ensureAudioContext();
+
+    // Si ce chronomètre est déjà actif, bascule Pause / Reprendre
+    if (state.activeTimer && state.activeTimer.taskId === task.id) {
+      toggleActiveTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const totalWorkBudget = task.durationMinutes * 60;
+    const pomodoroMode = ['25-5', '50-10'].includes(task.pomodoroMode) ? task.pomodoroMode : 'off';
+    const spec = parsePomodoroSpec(pomodoroMode);
+    const firstSlice = spec ? Math.min(spec.workMinutes * 60, totalWorkBudget) : totalWorkBudget;
+    const remainingWorkBudgetSeconds = spec ? Math.max(0, totalWorkBudget - firstSlice) : 0;
+
+    const nowTs = Date.now();
+    state.activeTimer = {
+      taskId: task.id,
+      taskTitle: task.title,
+      totalSeconds: firstSlice,
+      remainingSeconds: firstSlice,
+      endTimestamp: nowTs + firstSlice * 1000,
+      lastFocusAt: nowTs,
+      running: true,
+      voiceInterval: task.voiceInterval,
+      pomodoroMode,
+      phase: 'work',
+      cycle: 1,
+      workMinutes: spec ? spec.workMinutes : 0,
+      breakMinutes: spec ? spec.breakMinutes : 0,
+      remainingWorkBudgetSeconds,
+      announcedMarks: []
+    };
+
+    saveState();
+    renderActiveTimer();
+    renderTaskList();
+    triggerVibration(22);
+
+    if (task.voiceInterval > 0) {
+      const startSpeech = spec
+        ? `Mode Pomodoro lancé pour ${task.title}. Cycle 1 : ${formatFrenchDurationSpoken(firstSlice)} de concentration.`
+        : `Chronomètre lancé pour ${task.title}. Durée : ${formatFrenchDurationSpoken(firstSlice)}.`;
+      speakFrenchTimer(startSpeech, false);
+    } else {
+      showToast(`Chronomètre lancé (${formatShortDuration(task.durationMinutes)}).`);
+    }
+
+    if (currentView !== 'today') switchView('today');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleActiveTimer() {
+    const t = state.activeTimer;
+    if (!t) return;
+
+    ensureAudioContext();
+    const rem = getActiveTimerRemainingSeconds();
+
+    if (rem <= 0) {
+      resetActiveTimer(true);
+      return;
+    }
+
+    if (t.running) {
+      flushFocusTimeElapsed(false);
+      t.remainingSeconds = rem;
+      t.endTimestamp = null;
+      t.running = false;
+      stopAmbientSound();
+      showToast('Chronomètre en pause.');
+    } else {
+      const nowTs = Date.now();
+      t.endTimestamp = nowTs + rem * 1000;
+      t.lastFocusAt = nowTs;
+      t.running = true;
+      showToast('Chronomètre repris.');
+    }
+
+    saveState();
+    renderActiveTimer();
+    renderTaskList();
+    triggerVibration(16);
+  }
+
+  function resetActiveTimer(autoStart = false) {
+    const t = state.activeTimer;
+    if (!t) return;
+    const task = state.tasks.find((item) => item.id === t.taskId);
+    const totalWorkBudget = task && task.durationMinutes ? task.durationMinutes * 60 : t.totalSeconds;
+    const spec = parsePomodoroSpec(t.pomodoroMode);
+    const firstSlice = spec ? Math.min(spec.workMinutes * 60, totalWorkBudget) : totalWorkBudget;
+
+    t.totalSeconds = firstSlice;
+    t.remainingSeconds = firstSlice;
+    t.phase = 'work';
+    t.cycle = 1;
+    t.remainingWorkBudgetSeconds = spec ? Math.max(0, totalWorkBudget - firstSlice) : 0;
+    t.announcedMarks = [];
+    t.running = Boolean(autoStart);
+    t.lastFocusAt = Date.now();
+    t.endTimestamp = autoStart ? Date.now() + firstSlice * 1000 : null;
+
+    saveState();
+    renderActiveTimer();
+    renderTaskList();
+    showToast('Chronomètre réinitialisé.');
+  }
+
+  function extendActiveTimer(extraMinutes = 5) {
+    const t = state.activeTimer;
+    if (!t) return;
+    const extraSec = extraMinutes * 60;
+    const curRem = getActiveTimerRemainingSeconds();
+    const nextRem = curRem + extraSec;
+
+    t.totalSeconds = Math.max(t.totalSeconds + extraSec, nextRem);
+    t.remainingSeconds = nextRem;
+    if (t.running) {
+      t.endTimestamp = Date.now() + nextRem * 1000;
+    }
+    // Réarme les paliers vocaux désormais repassés dans le futur (ex : 10 min)
+    t.announcedMarks = t.announcedMarks.filter((mark) => mark * 60 > nextRem);
+
+    saveState();
+    renderActiveTimer();
+    showToast(`+${extraMinutes} min ajoutées au chronomètre.`);
+    triggerVibration(14);
+  }
+
+  function closeActiveTimer() {
+    if (!state.activeTimer) return;
+    flushFocusTimeElapsed(false);
+    state.activeTimer = null;
+    stopAmbientSound();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    saveState();
+    renderActiveTimer();
+    renderTaskList();
+  }
+
+  function finishActiveTimerTask() {
+    const t = state.activeTimer;
+    if (!t) return;
+    const taskId = t.taskId;
+    closeActiveTimer();
+    toggleTaskCompletion(taskId, true);
+  }
+
+  function announceRemainingNow() {
+    const t = state.activeTimer;
+    if (!t) return;
+    ensureAudioContext();
+    const rem = getActiveTimerRemainingSeconds();
+    if (rem <= 0) {
+      speakFrenchTimer(`Votre session pour ${t.taskTitle} est terminée.`);
+    } else if (t.phase === 'break') {
+      speakFrenchTimer(`Il vous reste ${formatFrenchDurationSpoken(rem)} de pause avant le prochain cycle.`);
+    } else {
+      speakFrenchTimer(`Pour ${t.taskTitle}, il vous reste ${formatFrenchDurationSpoken(rem)}.`);
+    }
+    showToast(`Temps restant : ${formatFrenchDurationSpoken(rem)}.`);
+  }
+
+  /** Vérifie chaque seconde le chronomètre actif (paliers vocaux 1h / 30 min / 10 min + cycles Pomodoro). */
+  function tickActiveTimer() {
+    const t = state.activeTimer;
+    if (!t) return;
+
+    const rem = getActiveTimerRemainingSeconds();
+
+    if (t.running) {
+      // Sauvegarde le temps de focus accumulé toutes les 30 secondes (hors pauses)
+      if (t.phase !== 'break' && Number.isFinite(t.lastFocusAt) && (Date.now() - t.lastFocusAt) >= 30000) {
+        flushFocusTimeElapsed(true);
+      }
+
+      if (t.phase !== 'break') {
+        const checkpoints = getTimerCheckpoints(t.totalSeconds, t.voiceInterval);
+        const crossed = checkpoints.filter((mark) => rem <= mark * 60 && !t.announcedMarks.includes(mark));
+
+        if (crossed.length > 0 && rem > 0) {
+          crossed.forEach((m) => t.announcedMarks.push(m));
+          const latestMark = Math.min(...crossed);
+          const isTenMinAlert = latestMark === 10 || rem <= 600;
+          const spokenLeft = (latestMark === 10 && rem >= 570)
+            ? 'dix minutes'
+            : formatFrenchDurationSpoken(rem);
+
+          const voiceLine = isTenMinAlert
+            ? `Attention, il ne vous reste plus que ${spokenLeft} pour ${t.taskTitle} !`
+            : `Pour ${t.taskTitle}, il vous reste ${spokenLeft}.`;
+
+          speakFrenchTimer(voiceLine, true);
+          showLocalSystemNotification(
+            isTenMinAlert ? `Plus que 10 min — ${t.taskTitle}` : `Chronomètre — ${t.taskTitle}`,
+            voiceLine,
+            t.taskId
+          );
+          showToast(isTenMinAlert ? `⏳ Plus que ${spokenLeft} pour « ${t.taskTitle} » !` : `🔊 Il reste ${spokenLeft}.`);
+          triggerVibration(isTenMinAlert ? [120, 70, 120] : 40);
+          saveState();
+        }
+      }
+
+      // Fin d'une phase (00:00) : transition Pomodoro Travail <-> Pause ou fin définitive
+      if (rem <= 0 && !t.announcedMarks.includes(0)) {
+        const spec = parsePomodoroSpec(t.pomodoroMode);
+
+        if (spec && t.phase === 'work' && t.remainingWorkBudgetSeconds > 0) {
+          // Passage automatique en phase PAUSE Pomodoro
+          flushFocusTimeElapsed(false);
+          const breakSec = spec.breakMinutes * 60;
+          const nowTs = Date.now();
+          t.phase = 'break';
+          t.totalSeconds = breakSec;
+          t.remainingSeconds = breakSec;
+          t.endTimestamp = nowTs + breakSec * 1000;
+          t.announcedMarks = [];
+          saveState();
+
+          const breakMsg = `Bravo ! Cycle ${t.cycle} terminé pour ${t.taskTitle}. Prenez une pause de ${spec.breakMinutes} minutes !`;
+          if (t.voiceInterval > 0) speakFrenchTimer(breakMsg, true, true);
+          playCompletionSparkle();
+          showLocalSystemNotification(`Pause ${spec.breakMinutes} min — ${t.taskTitle}`, breakMsg, t.taskId);
+          triggerVibration([100, 60, 120]);
+          showToast(`☕ Pause de ${spec.breakMinutes} min (Cycle ${t.cycle} réussi !)`);
+          renderActiveTimer();
+          return;
+        }
+
+        if (spec && t.phase === 'break') {
+          // Reprise automatique du prochain cycle de travail
+          const nextSlice = Math.min(spec.workMinutes * 60, Math.max(60, t.remainingWorkBudgetSeconds));
+          const nowTs = Date.now();
+          t.cycle = (t.cycle || 1) + 1;
+          t.phase = 'work';
+          t.remainingWorkBudgetSeconds = Math.max(0, t.remainingWorkBudgetSeconds - nextSlice);
+          t.totalSeconds = nextSlice;
+          t.remainingSeconds = nextSlice;
+          t.endTimestamp = nowTs + nextSlice * 1000;
+          t.lastFocusAt = nowTs;
+          t.announcedMarks = [];
+          saveState();
+
+          const workMsg = `Pause terminée ! C'est reparti pour le cycle ${t.cycle} de ${t.taskTitle}, pendant ${formatFrenchDurationSpoken(nextSlice)}.`;
+          if (t.voiceInterval > 0) speakFrenchTimer(workMsg, true);
+          playGentleChime();
+          showLocalSystemNotification(`Cycle ${t.cycle} — ${t.taskTitle}`, workMsg, t.taskId);
+          triggerVibration([120, 70, 120]);
+          showToast(`🔥 Cycle ${t.cycle} démarré (${formatShortDuration(Math.round(nextSlice / 60))})`);
+          renderActiveTimer();
+          return;
+        }
+
+        // Fin définitive de la session
+        flushFocusTimeElapsed(false);
+        t.announcedMarks.push(0);
+        t.remainingSeconds = 0;
+        t.endTimestamp = null;
+        t.running = false;
+        stopAmbientSound();
+        saveState();
+
+        const finishMsg = `Temps écoulé ! Votre session pour ${t.taskTitle} est terminée. Bravo !`;
+        if (t.voiceInterval > 0) speakFrenchTimer(finishMsg, true, true);
+        playGentleChime();
+        showLocalSystemNotification(`Session terminée — ${t.taskTitle}`, finishMsg, t.taskId);
+        triggerVibration([140, 80, 140, 80, 180]);
+        showToast(`🎉 Temps écoulé pour « ${t.taskTitle} » !`);
+        const rect = dom.focusTimerCard.getBoundingClientRect();
+        if (rect.width > 0) {
+          launchParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+        }
+        renderTaskList();
+      }
+    }
+
+    renderActiveTimer();
+  }
+
+  function renderActiveTimer() {
+    const t = state.activeTimer;
+    syncWakeLock();
+    syncAmbientSoundWithTimer();
+    renderAmbientSoundUI();
+
+    if (!t) {
+      dom.focusTimerCard.hidden = true;
+      dom.floatingTimerPill.hidden = true;
+      return;
+    }
+
+    const rem = getActiveTimerRemainingSeconds();
+    const isDone = rem <= 0;
+    const isBreak = !isDone && t.phase === 'break';
+    const isWarning = !isDone && !isBreak && rem <= 600;
+    const clockStr = formatTimerClock(rem);
+
+    dom.focusTimerCard.hidden = false;
+    dom.focusTimerCard.classList.toggle('is-paused', !t.running && !isDone);
+    dom.focusTimerCard.classList.toggle('is-break', isBreak);
+    dom.focusTimerCard.classList.toggle('is-warning', isWarning);
+    dom.focusTimerCard.classList.toggle('is-done', isDone);
+
+    if (dom.timerCyclePill) {
+      const hasPomodoro = t.pomodoroMode && t.pomodoroMode !== 'off';
+      dom.timerCyclePill.hidden = !hasPomodoro;
+      if (hasPomodoro) {
+        dom.timerCyclePill.textContent = isBreak
+          ? `Pause ${t.breakMinutes} min`
+          : `Cycle ${t.cycle || 1} · Focus`;
+      }
+    }
+
+    dom.timerStatusKicker.textContent = isDone
+      ? 'Session terminée !'
+      : (!t.running
+        ? 'En pause'
+        : (isBreak
+          ? 'Pause Pomodoro'
+          : (isWarning ? 'Dernières 10 minutes' : 'Chronomètre en cours')));
+    dom.timerTaskTitle.textContent = t.taskTitle;
+    dom.timerDisplay.textContent = clockStr;
+
+    // Anneau circulaire SVG (r=46 -> circonférence 289.03)
+    const circumference = 2 * Math.PI * 46;
+    const ratio = t.totalSeconds > 0 ? Math.max(0, Math.min(1, rem / t.totalSeconds)) : 0;
+    dom.timerRingFill.style.strokeDasharray = `${circumference.toFixed(2)}`;
+    dom.timerRingFill.style.strokeDashoffset = `${(circumference * (1 - ratio)).toFixed(2)}`;
+
+    // Indication de la prochaine annonce vocale / transition Pomodoro
+    if (isDone) {
+      dom.timerNextVoice.textContent = '✓ Bravo ! Vous pouvez marquer la tâche terminée.';
+    } else if (isBreak) {
+      dom.timerNextVoice.textContent = `☕ Respirez ! Cycle ${(t.cycle || 1) + 1} automatique à 00:00`;
+    } else if (!t.voiceInterval) {
+      dom.timerNextVoice.textContent = 'Mode silencieux (annonces vocales désactivées)';
+    } else {
+      const upcoming = getTimerCheckpoints(t.totalSeconds, t.voiceInterval)
+        .filter((mark) => mark * 60 < rem && !t.announcedMarks.includes(mark));
+      if (upcoming.length > 0) {
+        const nextMark = upcoming[0];
+        dom.timerNextVoice.textContent = `🔊 Prochaine annonce vocale à ${formatShortDuration(nextMark)} restantes`;
+      } else if (t.pomodoroMode && t.pomodoroMode !== 'off' && t.remainingWorkBudgetSeconds > 0) {
+        dom.timerNextVoice.textContent = `☕ Pause de ${t.breakMinutes} min prévue à la fin du cycle`;
+      } else {
+        dom.timerNextVoice.textContent = '🔊 Prochaine annonce vocale à la fin (00:00)';
+      }
+    }
+
+    dom.btnTimerToggle.textContent = isDone ? '↻ Relancer' : (t.running ? '⏸ Pause' : '▶ Reprendre');
+
+    // Pilule flottante visible uniquement si l'utilisateur consulte Prières ou Réglages
+    dom.floatingTimerPill.hidden = currentView === 'today';
+    dom.floatingTimerPill.classList.toggle('is-break', isBreak);
+    dom.floatingTimerPill.classList.toggle('is-warning', isWarning);
+    dom.floatingTimerPill.classList.toggle('is-done', isDone);
+    dom.floatingTimerTitle.textContent = isBreak ? `Pause · ${t.taskTitle}` : t.taskTitle;
+    dom.floatingTimerTime.textContent = clockStr;
+  }
+
+  /* ==========================================================================
+     9. GESTION DES TÂCHES (CRUD)
+     ========================================================================== */
+
+  function upsertTask({
+    id,
+    title,
+    time,
+    prayerAnchor = null,
+    scheduledFor = 'today',
+    recurrence,
+    priority,
+    category,
+    durationMinutes = 0,
+    voiceInterval = 30,
+    pomodoroMode = 'off',
+    note = '',
+    subtasks = []
+  }) {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) return false;
+
+    const cleanAnchor = sanitizePrayerAnchor(prayerAnchor);
+    const cleanTime = cleanAnchor ? '' : (time || '');
+    const cleanDay = scheduledFor === 'tomorrow' ? 'tomorrow' : 'today';
+    const cleanDuration = Math.max(0, Math.min(720, Math.round(Number(durationMinutes) || 0)));
+    const cleanVoice = [0, 10, 30, 60].includes(Number(voiceInterval)) ? Number(voiceInterval) : 30;
+    const cleanPomodoro = ['off', '25-5', '50-10'].includes(pomodoroMode) ? pomodoroMode : 'off';
+    const cleanNote = String(note || '').trim().slice(0, 400);
+    const cleanSubtasks = Array.isArray(subtasks)
+      ? subtasks
+        .filter((s) => s && String(s.text || '').trim())
+        .slice(0, 15)
+        .map((s) => ({
+          id: s.id || generateId(),
+          text: String(s.text).trim().slice(0, 100),
+          done: Boolean(s.done)
+        }))
+      : [];
+
+    const now = Date.now();
+    const nowDate = new Date(now);
+    const todayKey = formatDateKey(nowDate);
+    const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+    const effectiveTime = cleanAnchor ? computePrayerAnchorTime(cleanAnchor) : cleanTime;
+    const dueMinutes = parseTimeToMinutes(effectiveTime);
+
+    // Si l'heure choisie est déjà strictement passée aujourd'hui, on évite un faux déclenchement immédiat
+    const isAlreadyPastToday = cleanDay === 'today' && dueMinutes !== null && dueMinutes < nowMinutes;
+    const initialRemindedKey = isAlreadyPastToday ? `${todayKey}@${effectiveTime}` : null;
+
+    if (id) {
+      const existing = state.tasks.find((t) => t.id === id);
+      if (!existing) return false;
+
+      const prevSig = `${existing.scheduledFor || 'today'}|${existing.time || ''}|${JSON.stringify(existing.prayerAnchor || null)}`;
+      const nextSig = `${cleanDay}|${cleanTime}|${JSON.stringify(cleanAnchor)}`;
+      const timeChanged = prevSig !== nextSig;
+
+      existing.title = trimmedTitle;
+      existing.time = cleanTime;
+      existing.prayerAnchor = cleanAnchor;
+      existing.scheduledFor = cleanDay;
+      existing.recurrence = recurrence;
+      existing.priority = priority;
+      existing.category = category;
+      existing.durationMinutes = cleanDuration;
+      existing.voiceInterval = cleanVoice;
+      existing.pomodoroMode = cleanPomodoro;
+      existing.note = cleanNote;
+      existing.subtasks = cleanSubtasks;
+
+      if (timeChanged) {
+        existing.armedAt = now;
+        existing.lastRemindedKey = initialRemindedKey;
+        cancelReminderForTask(existing.id);
+      }
+
+      if (state.activeTimer && state.activeTimer.taskId === existing.id) {
+        state.activeTimer.taskTitle = trimmedTitle;
+        state.activeTimer.voiceInterval = cleanVoice;
+      }
+
+      saveState();
+      renderAll();
+      showToast('Tâche mise à jour.');
+    } else {
+      const minOrder = state.tasks.reduce((min, t) => Math.min(min, Number.isFinite(t.sortOrder) ? t.sortOrder : 0), 0);
+      const newTask = {
+        id: generateId(),
+        title: trimmedTitle,
+        time: cleanTime,
+        prayerAnchor: cleanAnchor,
+        scheduledFor: cleanDay,
+        recurrence,
+        priority,
+        category,
+        durationMinutes: cleanDuration,
+        voiceInterval: cleanVoice,
+        pomodoroMode: cleanPomodoro,
+        note: cleanNote,
+        subtasks: cleanSubtasks,
+        completed: false,
+        completedAt: null,
+        createdAt: now,
+        sortOrder: minOrder - 1,
+        armedAt: now,
+        lastRemindedKey: initialRemindedKey
+      };
+
+      state.tasks.unshift(newTask);
+      saveState();
+      renderAll();
+
+      if (cleanDay === 'tomorrow') {
+        showToast('Tâche planifiée pour demain.');
+      } else if (isAlreadyPastToday && recurrence === 'daily') {
+        showToast('Tâche ajoutée (rappel prévu demain à ' + effectiveTime + ').');
+      } else if (cleanAnchor && effectiveTime) {
+        showToast(`Tâche liée à la prière (${effectiveTime} aujourd'hui).`);
+      } else {
+        showToast('Tâche ajoutée.');
+      }
+    }
+
+    triggerVibration(18);
+    checkDueReminders();
+    return true;
+  }
+
+  function moveTaskDay(taskId, targetDay) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const nextDay = targetDay === 'tomorrow' ? 'tomorrow' : 'today';
+    if ((task.scheduledFor || 'today') === nextDay) return;
+
+    task.scheduledFor = nextDay;
+    task.completed = false;
+    task.completedAt = null;
+    task.armedAt = Date.now();
+    task.lastRemindedKey = null;
+
+    if (nextDay === 'tomorrow') {
+      cancelReminderForTask(task.id);
+      if (state.activeTimer && state.activeTimer.taskId === task.id) {
+        flushFocusTimeElapsed(false);
+        state.activeTimer = null;
+        stopAmbientSound();
+      }
+    }
+
+    saveState();
+    renderAll();
+    triggerVibration(18);
+    showToast(nextDay === 'tomorrow' ? `« ${task.title} » reportée à demain.` : `« ${task.title} » déplacée sur aujourd'hui.`);
+  }
+
+  function moveTaskOrder(taskId, delta) {
+    const visible = getSortedFilteredTasks().filter((t) => !t.completed && !getEffectiveTaskTime(t));
+    const idx = visible.findIndex((t) => t.id === taskId);
+    const swapIdx = idx + delta;
+    if (idx === -1 || swapIdx < 0 || swapIdx >= visible.length) return;
+
+    // Normalise les sortOrder pour un échange toujours exact
+    visible.forEach((t, i) => { t.sortOrder = i * 10; });
+    const tmp = visible[idx].sortOrder;
+    visible[idx].sortOrder = visible[swapIdx].sortOrder;
+    visible[swapIdx].sortOrder = tmp;
+
+    saveState();
+    renderTaskList(false);
+    triggerVibration(12);
+  }
+
+  function carryOverTodayRemainingToTomorrow() {
+    const remaining = state.tasks.filter((t) => (t.scheduledFor || 'today') === 'today' && !t.completed && t.recurrence === 'once');
+    if (remaining.length === 0) {
+      showToast('Aucune tâche ponctuelle restante à reporter.');
+      return;
+    }
+    remaining.forEach((t) => {
+      t.scheduledFor = 'tomorrow';
+      t.lastRemindedKey = null;
+      cancelReminderForTask(t.id);
+      if (state.activeTimer && state.activeTimer.taskId === t.id) {
+        flushFocusTimeElapsed(false);
+        state.activeTimer = null;
+        stopAmbientSound();
+      }
+    });
+    saveState();
+    renderAll();
+    openEveningReviewModal();
+    triggerVibration(20);
+    showToast(`${remaining.length} tâche(s) reportée(s) à demain.`);
+  }
+
+  function toggleTaskCompletion(taskId, forceState = null, fxOrigin = null) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    const nextCompleted = forceState !== null ? Boolean(forceState) : !task.completed;
+    if (task.completed === nextCompleted) return;
+
+    task.completed = nextCompleted;
+    task.completedAt = nextCompleted ? new Date().toISOString() : null;
+
+    if (nextCompleted) {
+      // Une tâche cochée ne déclenche plus de rappel et arrête son chronomètre actif
+      cancelReminderForTask(task.id);
+      if (state.activeTimer && state.activeTimer.taskId === task.id) {
+        flushFocusTimeElapsed(false);
+        state.activeTimer = null;
+        stopAmbientSound();
+      }
+    }
+
+    recordTaskCompletionForToday(task.id, nextCompleted);
+    saveState();
+    renderAll();
+
+    // Retour haptique + gerbe de particules 60 fps + félicitations vocales (centrées sur les tâches du jour)
+    const todayScopeTasks = state.tasks.filter((t) => (t.scheduledFor || 'today') === (task.scheduledFor || 'today'));
+    const remainingTodo = todayScopeTasks.filter((t) => !t.completed).length;
+    const allDone = todayScopeTasks.length > 0 && remainingTodo === 0;
+    if (nextCompleted) {
+      speakTaskCelebration(task, remainingTodo, allDone);
+    }
+
+    if (nextCompleted && allDone) {
+      triggerVibration([20, 40, 35]);
+      const rect = dom.progressCard.getBoundingClientRect();
+      launchParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+      showToast('Bravo ! Toutes vos tâches du jour sont terminées.');
+    } else {
+      triggerVibration(nextCompleted ? 25 : 12);
+      if (nextCompleted && fxOrigin) {
+        launchParticles(fxOrigin.x, fxOrigin.y, false);
+      }
+    }
+  }
+
+  function toggleSubtask(taskId, subtaskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task || !Array.isArray(task.subtasks)) return;
+    const sub = task.subtasks.find((s) => s.id === subtaskId);
+    if (!sub) return;
+    sub.done = !sub.done;
+    saveState();
+    renderTaskList(false);
+    triggerVibration(12);
+  }
+
+  function deleteTask(taskId) {
+    const index = state.tasks.findIndex((t) => t.id === taskId);
+    if (index === -1) return;
+
+    const [removed] = state.tasks.splice(index, 1);
+    // Une tâche supprimée ne déclenche plus de rappel ni de chronomètre
+    cancelReminderForTask(removed.id);
+    if (state.activeTimer && state.activeTimer.taskId === removed.id) {
+      flushFocusTimeElapsed(false);
+      state.activeTimer = null;
+      stopAmbientSound();
+    }
+
+    undoPayload = { task: removed, index };
+    saveState();
+    renderAll();
+    triggerVibration(16);
+
+    showToast(`« ${removed.title} » supprimée.`, 'Annuler', () => {
+      if (!undoPayload) return;
+      const insertAt = Math.min(undoPayload.index, state.tasks.length);
+      state.tasks.splice(insertAt, 0, undoPayload.task);
+      undoPayload = null;
+      saveState();
+      renderAll();
+      showToast('Tâche restaurée.');
+    });
+  }
+
+  /** Nettoie les tâches terminées (en préservant les tâches "Tous les jours" par défaut). */
+  function promptCleanCompleted() {
+    const completedOnce = state.tasks.filter((t) => t.completed && t.recurrence === 'once');
+    const completedDaily = state.tasks.filter((t) => t.completed && t.recurrence === 'daily');
+
+    if (completedOnce.length === 0 && completedDaily.length === 0) {
+      showToast('Aucune tâche terminée à nettoyer.');
+      return;
+    }
+
+    if (completedOnce.length > 0) {
+      const dailyNote = completedDaily.length > 0
+        ? ` Vos ${completedDaily.length} tâche(s) « Tous les jours » seront conservées pour demain.`
+        : '';
+
+      openConfirmDialog({
+        title: 'Nettoyer les tâches terminées',
+        message: `Supprimer ${completedOnce.length} tâche(s) ponctuelle(s) terminée(s) ?${dailyNote} Vos statistiques du jour resteront intactes.`,
+        buttons: [
+          { label: 'Annuler', className: 'btn-secondary' },
+          {
+            label: 'Nettoyer',
+            className: 'btn-danger',
+            onClick: () => {
+              state.tasks = state.tasks.filter((t) => !(t.completed && t.recurrence === 'once'));
+              saveState();
+              renderAll();
+              showToast(`${completedOnce.length} tâche(s) terminée(s) nettoyée(s).`);
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    // Cas où seules des tâches récurrentes "Tous les jours" sont terminées
+    openConfirmDialog({
+      title: 'Tâches quotidiennes terminées',
+      message: `Vos ${completedDaily.length} tâche(s) terminée(s) sont récurrentes (« Tous les jours ») et se réinitialiseront automatiquement demain. Voulez-vous quand même les supprimer définitivement ?`,
+      buttons: [
+        { label: 'Conserver', className: 'btn-secondary' },
+        {
+          label: 'Supprimer quand même',
+          className: 'btn-danger',
+          onClick: () => {
+            state.tasks = state.tasks.filter((t) => !t.completed);
+            saveState();
+            renderAll();
+            showToast('Tâches terminées supprimées.');
+          }
+        }
+      ]
+    });
+  }
+
+  /* ==========================================================================
+     10. EXPORT & IMPORT HORS LIGNE (JSON)
+     ========================================================================== */
+
+  const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024; // 2 Mo max
+  const BACKUP_PBKDF2_ITERATIONS = 150000;
+  const cryptoModalState = {
+    mode: 'encrypt', // 'encrypt' | 'decrypt'
+    pendingEnvelope: null
+  };
+
+  /** Parse JSON sécurisé : supprime toute clé dangereuse (__proto__, constructor, prototype). */
+  function safeJsonParse(rawText) {
+    return JSON.parse(rawText, (key, value) => {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        return undefined;
+      }
+      return value;
+    });
+  }
+
+  /** Prépare une copie propre des données à exporter (exclut toujours pinHash). */
+  function buildSanitizedExportPayload() {
+    const cloned = safeJsonParse(JSON.stringify(state));
+    if (cloned && cloned.settings && typeof cloned.settings === 'object') {
+      delete cloned.settings.pinHash;
+    }
+    return {
+      app: 'Mizan',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      data: cloned
+    };
+  }
+
+  function downloadJsonBlob(obj, filename) {
+    const jsonString = JSON.stringify(obj, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function deriveAesBackupKey(password, saltBytes, iterations = BACKUP_PBKDF2_ITERATIONS, usages = ['encrypt']) {
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      usages
+    );
+  }
+
+  async function encryptBackupPayload(payloadObj, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesBackupKey(password, salt, BACKUP_PBKDF2_ITERATIONS, ['encrypt']);
+    const plaintext = new TextEncoder().encode(JSON.stringify(payloadObj));
+    const encryptedBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
+    return {
+      app: 'Mizan',
+      format: 'mizan-encrypted-v1',
+      cipher: 'AES-256-GCM',
+      kdf: 'PBKDF2-SHA256',
+      iterations: BACKUP_PBKDF2_ITERATIONS,
+      exportedAt: new Date().toISOString(),
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      ciphertext: bytesToBase64(new Uint8Array(encryptedBuf))
+    };
+  }
+
+  async function decryptBackupEnvelope(envelope, password) {
+    const iters = Math.max(50000, Math.min(500000, Number(envelope.iterations) || BACKUP_PBKDF2_ITERATIONS));
+    const salt = base64ToBytes(envelope.salt);
+    const iv = base64ToBytes(envelope.iv);
+    const ciphertext = base64ToBytes(envelope.ciphertext);
+    const key = await deriveAesBackupKey(password, salt, iters, ['decrypt']);
+    const decryptedBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    const rawJson = new TextDecoder().decode(decryptedBuf);
+    return safeJsonParse(rawJson);
+  }
+
+  function openCryptoModal(mode = 'encrypt', pendingEnvelope = null) {
+    if (!dom.cryptoModal) return;
+    if (!hasWebCrypto()) {
+      showToast('Le chiffrement AES-256 nécessite HTTPS ou localhost (Web Crypto API).');
+      return;
+    }
+    cryptoModalState.mode = mode;
+    cryptoModalState.pendingEnvelope = pendingEnvelope;
+
+    if (dom.cryptoPasswordInput) {
+      dom.cryptoPasswordInput.value = '';
+      dom.cryptoPasswordInput.type = 'password';
+    }
+    if (dom.cryptoConfirmInput) {
+      dom.cryptoConfirmInput.value = '';
+      dom.cryptoConfirmInput.type = 'password';
+    }
+    if (dom.cryptoErrorText) {
+      dom.cryptoErrorText.hidden = true;
+      dom.cryptoErrorText.textContent = '';
+    }
+
+    const isEncrypt = mode === 'encrypt';
+    if (dom.cryptoModalTitle) {
+      dom.cryptoModalTitle.textContent = isEncrypt ? 'Protéger ma sauvegarde' : 'Déverrouiller la sauvegarde';
+    }
+    if (dom.cryptoModalDesc) {
+      dom.cryptoModalDesc.textContent = isEncrypt
+        ? 'Choisissez un mot de passe (6 caractères minimum) pour rendre votre sauvegarde privée et illisible par un tiers.'
+        : 'Cette sauvegarde est protégée par un mot de passe. Saisissez-le pour restaurer vos données.';
+    }
+    if (dom.cryptoConfirmWrap) dom.cryptoConfirmWrap.hidden = !isEncrypt;
+    if (dom.btnSubmitCrypto) {
+      dom.btnSubmitCrypto.disabled = false;
+      dom.btnSubmitCrypto.textContent = isEncrypt ? '🔒 Sauvegarder' : '🔓 Restaurer';
+    }
+
+    dom.cryptoModal.hidden = false;
+    setTimeout(() => dom.cryptoPasswordInput && dom.cryptoPasswordInput.focus(), 60);
+  }
+
+  function closeCryptoModal() {
+    if (!dom.cryptoModal) return;
+    dom.cryptoModal.hidden = true;
+    cryptoModalState.pendingEnvelope = null;
+    if (dom.cryptoPasswordInput) dom.cryptoPasswordInput.value = '';
+    if (dom.cryptoConfirmInput) dom.cryptoConfirmInput.value = '';
+  }
+
+  function showCryptoError(msg) {
+    if (!dom.cryptoErrorText) return;
+    dom.cryptoErrorText.textContent = msg;
+    dom.cryptoErrorText.hidden = false;
+  }
+
+  function promptConfirmImportSource(source, label = 'JSON') {
+    if (!source || !Array.isArray(source.tasks)) {
+      showToast('Sauvegarde invalide : aucune liste de tâches trouvée.');
+      return;
+    }
+    const importedTasks = source.tasks.map(sanitizeTask).filter(Boolean);
+    openConfirmDialog({
+      title: 'Restaurer une sauvegarde',
+      message: `Cette sauvegarde contient ${importedTasks.length} tâche(s). Souhaitez-vous remplacer vos données actuelles ou fusionner les tâches ?`,
+      buttons: [
+        { label: 'Annuler', className: 'btn-secondary' },
+        {
+          label: 'Fusionner',
+          className: 'btn-secondary',
+          onClick: () => applyImportedData(source, importedTasks, 'merge')
+        },
+        {
+          label: 'Remplacer',
+          className: 'btn-primary',
+          onClick: () => applyImportedData(source, importedTasks, 'replace')
+        }
+      ]
+    });
+  }
+
+  async function handleCryptoFormSubmit(event) {
+    event.preventDefault();
+    const pwd = dom.cryptoPasswordInput ? dom.cryptoPasswordInput.value : '';
+    if (dom.cryptoErrorText) dom.cryptoErrorText.hidden = true;
+
+    if (cryptoModalState.mode === 'encrypt') {
+      const confirmPwd = dom.cryptoConfirmInput ? dom.cryptoConfirmInput.value : '';
+      if (pwd.length < 6) {
+        showCryptoError('Le mot de passe doit contenir au moins 6 caractères.');
+        return;
+      }
+      if (pwd !== confirmPwd) {
+        showCryptoError('Les deux mots de passe ne correspondent pas.');
+        return;
+      }
+      if (dom.btnSubmitCrypto) {
+        dom.btnSubmitCrypto.disabled = true;
+        dom.btnSubmitCrypto.textContent = 'Chiffrement...';
+      }
+      try {
+        const envelope = await encryptBackupPayload(buildSanitizedExportPayload(), pwd);
+        downloadJsonBlob(envelope, `mizan-sauvegarde-protegee-${formatDateKey()}.json`);
+        closeCryptoModal();
+        showToast('Sauvegarde protégée téléchargée !');
+        triggerVibration(22);
+      } catch (err) {
+        console.warn('Erreur chiffrement :', err);
+        showCryptoError('Impossible de créer la sauvegarde protégée sur cet appareil.');
+        if (dom.btnSubmitCrypto) {
+          dom.btnSubmitCrypto.disabled = false;
+          dom.btnSubmitCrypto.textContent = '🔒 Sauvegarder';
+        }
+      }
+      return;
+    }
+
+    // Mode déchiffrement
+    if (!pwd) {
+      showCryptoError('Veuillez saisir votre mot de passe.');
+      return;
+    }
+    if (dom.btnSubmitCrypto) {
+      dom.btnSubmitCrypto.disabled = true;
+      dom.btnSubmitCrypto.textContent = 'Vérification...';
+    }
+    try {
+      const decrypted = await decryptBackupEnvelope(cryptoModalState.pendingEnvelope, pwd);
+      const source = decrypted && decrypted.data && typeof decrypted.data === 'object' ? decrypted.data : decrypted;
+      closeCryptoModal();
+      promptConfirmImportSource(source, 'protégée');
+    } catch (_) {
+      showCryptoError('Mot de passe incorrect ou fichier endommagé.');
+      if (dom.btnSubmitCrypto) {
+        dom.btnSubmitCrypto.disabled = false;
+        dom.btnSubmitCrypto.textContent = '🔓 Restaurer';
+      }
+    }
+  }
+
+  function exportDataAsJson() {
+    const payload = buildSanitizedExportPayload();
+    downloadJsonBlob(payload, `mizan-diagnostic-${formatDateKey()}.json`);
+    showToast('Export JSON brut téléchargé (Admin · code PIN exclu).');
+  }
+
+  function handleImportFileSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = ''; // Permet de réimporter le même fichier si besoin
+    if (!file) return;
+
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      showToast('Fichier trop volumineux (limite de sécurité : 2 Mo).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = safeJsonParse(String(reader.result || ''));
+        if (
+          parsed &&
+          (parsed.format === 'mizan-encrypted-v1' || parsed.format === 'ma-journee-encrypted-v1') &&
+          typeof parsed.salt === 'string' &&
+          typeof parsed.iv === 'string' &&
+          typeof parsed.ciphertext === 'string'
+        ) {
+          openCryptoModal('decrypt', parsed);
+          return;
+        }
+        const source = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+        promptConfirmImportSource(source, 'JSON');
+      } catch (error) {
+        console.warn('Erreur import JSON :', error);
+        showToast('Impossible de lire ce fichier de sauvegarde.');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  async function wipeAllLocalData() {
+    stopAdhan();
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranGuide(true);
+    stopQuranRecitation(true);
+
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
+    if (typeof caches !== 'undefined') {
+      try { await caches.delete(QURAN_USER_CACHE_NAME); } catch (_) {}
+      try { await caches.delete(QURAN_VERSES_CACHE_NAME); } catch (_) {}
+    }
+
+    quranReciter.cachedKeys.clear();
+    quranReciter.cacheLoaded = false;
+    state = createDefaultState();
+    prayerCache.signature = '';
+    saveState();
+    applyTheme();
+    closePinOverlay();
+    if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+    renderAll();
+    switchView('today');
+    showToast('Toutes vos données locales et caches personnels ont été effacés.');
+    triggerVibration([25, 45, 25]);
+  }
+
+  function promptWipeAllLocalData() {
+    openConfirmDialog({
+      title: 'Effacer toutes mes données ?',
+      message: 'Cette action supprime définitivement toutes vos tâches, statistiques, notes de gratitude, réglages de prières, code PIN et sourates téléchargées hors ligne sur cet appareil.',
+      buttons: [
+        { label: 'Annuler', className: 'btn-secondary' },
+        {
+          label: 'Tout effacer',
+          className: 'btn-danger',
+          onClick: () => wipeAllLocalData()
+        }
+      ]
+    });
+  }
+
+  function applyImportedData(source, importedTasks, mode) {
+    if (mode === 'replace') {
+      state.tasks = importedTasks;
+      if (source.stats && typeof source.stats === 'object') {
+        const mergedHistory = {};
+        if (source.stats.completedByDate && typeof source.stats.completedByDate === 'object') {
+          for (const [k, v] of Object.entries(source.stats.completedByDate)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v)) {
+              mergedHistory[k] = [...new Set(v.map(String))];
+            }
+          }
+        }
+        state.stats.completedByDate = mergedHistory;
+        const importedFocus = {};
+        if (source.stats.focusSecondsByDate && typeof source.stats.focusSecondsByDate === 'object') {
+          for (const [k, v] of Object.entries(source.stats.focusSecondsByDate)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v) && v > 0) importedFocus[k] = Math.round(v);
+          }
+        }
+        state.stats.focusSecondsByDate = importedFocus;
+        state.stats.bestStreak = Number.isFinite(source.stats.bestStreak)
+          ? Math.max(0, Math.floor(source.stats.bestStreak))
+          : 0;
+      }
+      if (source.settings && typeof source.settings === 'object') {
+        if (source.settings.theme === 'dark' || source.settings.theme === 'light') {
+          state.settings.theme = source.settings.theme;
+        }
+        if (typeof source.settings.soundEnabled === 'boolean') {
+          state.settings.soundEnabled = source.settings.soundEnabled;
+        }
+        if (typeof source.settings.voiceCheersEnabled === 'boolean') {
+          state.settings.voiceCheersEnabled = source.settings.voiceCheersEnabled;
+        }
+        if (typeof source.settings.coachVoiceURI === 'string' && source.settings.coachVoiceURI) {
+          state.settings.coachVoiceURI = source.settings.coachVoiceURI;
+        }
+        if (typeof source.settings.vibrationEnabled === 'boolean') {
+          state.settings.vibrationEnabled = source.settings.vibrationEnabled;
+        }
+        if (['full', 'fr', 'ar'].includes(source.settings.duaSpeechMode)) {
+          state.settings.duaSpeechMode = source.settings.duaSpeechMode;
+        }
+        if ([0.85, 1, 1.15].includes(Number(source.settings.duaSpeechRate))) {
+          state.settings.duaSpeechRate = Number(source.settings.duaSpeechRate);
+        }
+        if (typeof source.settings.duaLargeText === 'boolean') {
+          state.settings.duaLargeText = source.settings.duaLargeText;
+        }
+        if (['normal', 'comfortable', 'large'].includes(source.settings.fontScale)) {
+          state.settings.fontScale = source.settings.fontScale;
+        }
+        if (typeof source.settings.quranAutoVoice === 'boolean') {
+          state.settings.quranAutoVoice = source.settings.quranAutoVoice;
+        }
+        if (['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(source.settings.quranReciterId)) {
+          state.settings.quranReciterId = source.settings.quranReciterId;
+        }
+        if ([0.85, 1, 1.15].includes(Number(source.settings.quranRecitRate))) {
+          state.settings.quranRecitRate = Number(source.settings.quranRecitRate);
+        }
+        if (typeof source.settings.quranAutoplayNext === 'boolean') {
+          state.settings.quranAutoplayNext = source.settings.quranAutoplayNext;
+        }
+        if (['immediate', '120', 'startup'].includes(source.settings.pinAutoLock)) {
+          state.settings.pinAutoLock = source.settings.pinAutoLock;
+        }
+        if (typeof source.settings.privateNotifications === 'boolean') {
+          state.settings.privateNotifications = source.settings.privateNotifications;
+        }
+      }
+      if (source.prayers && typeof source.prayers === 'object') {
+        state.prayers = sanitizePrayersState(source.prayers);
+        prayerCache.signature = '';
+      }
+      if (source.tasbih && typeof source.tasbih === 'object') {
+        state.tasbih = sanitizeTasbihState(source.tasbih);
+      }
+      if (source.duas && typeof source.duas === 'object') {
+        state.duas = sanitizeDuasState(source.duas);
+      }
+      if (source.quran && typeof source.quran === 'object') {
+        state.quran = sanitizeQuranState(source.quran);
+      }
+      if (source.adhkar && typeof source.adhkar === 'object') {
+        state.adhkar = sanitizeAdhkarState(source.adhkar);
+      }
+      if (source.gratitudes && typeof source.gratitudes === 'object') {
+        state.gratitudes = sanitizeGratitudes(source.gratitudes);
+      }
+    } else {
+      // Mode fusion : évite les doublons d'identifiants
+      const existingIds = new Set(state.tasks.map((t) => t.id));
+      for (const task of importedTasks) {
+        if (existingIds.has(task.id)) {
+          task.id = generateId();
+        }
+        state.tasks.push(task);
+      }
+
+      if (source.stats?.completedByDate && typeof source.stats.completedByDate === 'object') {
+        for (const [dateKey, ids] of Object.entries(source.stats.completedByDate)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && Array.isArray(ids)) {
+            const merged = new Set([...(state.stats.completedByDate[dateKey] || []), ...ids.map(String)]);
+            state.stats.completedByDate[dateKey] = Array.from(merged);
+          }
+        }
+      }
+      if (Number.isFinite(source.stats?.bestStreak)) {
+        state.stats.bestStreak = Math.max(state.stats.bestStreak, Math.floor(source.stats.bestStreak));
+      }
+      if (source.duas && Array.isArray(source.duas.favorites)) {
+        const cleanImported = sanitizeDuasState(source.duas).favorites;
+        state.duas.favorites = [...new Set([...(state.duas.favorites || []), ...cleanImported])];
+      }
+      if (source.gratitudes && typeof source.gratitudes === 'object') {
+        state.gratitudes = { ...sanitizeGratitudes(source.gratitudes), ...(state.gratitudes || {}) };
+      }
+    }
+
+    state.meta.lastActiveDate = formatDateKey();
+    saveState();
+    applyTheme();
+    renderAll();
+    showToast(`Import réussi (${importedTasks.length} tâche(s)).`);
+  }
+
+  /* ==========================================================================
+     11. RENDU DE L'INTERFACE
+     ========================================================================== */
+
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /** Trie et filtre les tâches (jour Aujourd'hui/Demain, statut, catégorie, recherche insensible aux accents). */
+  function getSortedFilteredTasks() {
+    const q = normalizeSearchText(currentSearchQuery.trim());
+    const filtered = state.tasks.filter((task) => {
+      const taskDay = task.scheduledFor === 'tomorrow' ? 'tomorrow' : 'today';
+      if (taskDay !== currentDayScope) return false;
+      if (currentFilter === 'todo' && task.completed) return false;
+      if (currentFilter === 'done' && !task.completed) return false;
+      if (currentCategoryFilter !== 'all' && task.category !== currentCategoryFilter) return false;
+      if (q) {
+        const hay = normalizeSearchText(
+          `${task.title} ${task.note || ''} ${(task.subtasks || []).map((s) => s.text).join(' ')}`
+        );
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return filtered.sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+
+      const aTime = parseTimeToMinutes(getEffectiveTaskTime(a));
+      const bTime = parseTimeToMinutes(getEffectiveTaskTime(b));
+      if (aTime !== null && bTime !== null && aTime !== bTime) return aTime - bTime;
+      if (aTime !== null && bTime === null) return -1;
+      if (aTime === null && bTime !== null) return 1;
+
+      // Pour les tâches sans heure fixe, respecte l'ordre manuel choisi par l'utilisateur
+      const aOrder = Number.isFinite(a.sortOrder) ? a.sortOrder : -a.createdAt;
+      const bOrder = Number.isFinite(b.sortOrder) ? b.sortOrder : -b.createdAt;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+
+      const prioDiff = PRIORITY_META[a.priority].order - PRIORITY_META[b.priority].order;
+      if (prioDiff !== 0) return prioDiff;
+
+      return b.createdAt - a.createdAt;
+    });
+  }
+
+  function renderHeaderAndProgress() {
+    const now = new Date();
+    dom.todayDate.textContent = formatFrenchLongDate(now);
+    dom.greetingText.textContent = currentDayScope === 'tomorrow' ? 'Préparation de demain' : getFrenchGreeting(now);
+
+    const todayTasks = state.tasks.filter((t) => (t.scheduledFor || 'today') === 'today');
+    const tomorrowTasks = state.tasks.filter((t) => t.scheduledFor === 'tomorrow');
+    const scopedTasks = currentDayScope === 'tomorrow' ? tomorrowTasks : todayTasks;
+
+    const total = scopedTasks.length;
+    const done = scopedTasks.filter((t) => t.completed).length;
+    const todo = total - done;
+    const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    dom.progressPercent.textContent = `${percent} %`;
+    dom.progressFill.style.width = `${percent}%`;
+    if (dom.progressRingFill) {
+      const circumference = 2 * Math.PI * 28;
+      dom.progressRingFill.style.strokeDasharray = `${circumference.toFixed(2)}`;
+      dom.progressRingFill.style.strokeDashoffset = `${(circumference * (1 - percent / 100)).toFixed(2)}`;
+    }
+    dom.progressBarRole.setAttribute('aria-valuenow', String(percent));
+    dom.progressCard.classList.toggle('all-done', total > 0 && done === total);
+
+    if (currentDayScope === 'tomorrow') {
+      dom.progressSummary.textContent = total === 0
+        ? 'Rien encore prévu pour demain'
+        : `${total} tâche${total > 1 ? 's' : ''} planifiée${total > 1 ? 's' : ''} pour demain`;
+    } else if (total === 0) {
+      dom.progressSummary.textContent = 'Aucune tâche pour aujourd\'hui';
+    } else if (done === total) {
+      dom.progressSummary.textContent = `Tout est accompli (${done}/${total})`;
+    } else {
+      dom.progressSummary.textContent = `${done} tâche${done > 1 ? 's' : ''} terminée${done > 1 ? 's' : ''} sur ${total}`;
+    }
+
+    // Compteurs sur les filtres, badge Demain et badge de navigation (tâches d'aujourd'hui à faire)
+    dom.countAll.textContent = String(total);
+    dom.countTodo.textContent = String(todo);
+    dom.countDone.textContent = String(done);
+
+    if (dom.tomorrowCountBadge) {
+      dom.tomorrowCountBadge.textContent = String(tomorrowTasks.length);
+      dom.tomorrowCountBadge.hidden = tomorrowTasks.length === 0;
+    }
+
+    const todayTodoCount = todayTasks.filter((t) => !t.completed).length;
+    dom.navTodoBadge.textContent = String(todayTodoCount);
+    dom.navTodoBadge.hidden = todayTodoCount === 0;
+
+    // Met en lumière le bouton Bilan le soir (dès 19h) si aucune note n'a encore été enregistrée
+    if (dom.btnOpenEveningReview) {
+      const hasNoteToday = Boolean(state.gratitudes && state.gratitudes[formatDateKey(now)]);
+      dom.btnOpenEveningReview.classList.toggle('is-evening-prompt', now.getHours() >= 19 && !hasNoteToday);
+    }
+
+    const { current } = computeStreaks();
+    dom.miniStreakCount.textContent = `${current} j`;
+  }
+
+  /** Attache les gestes tactiles natifs (glisser droite = cocher, gauche = reporter demain / supprimer). */
+  function attachTaskSwipe(wrap, card, bg, leftHintEl, rightHintEl, task) {
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let mode = null; // null | 'horizontal' | 'vertical'
+
+    const resetSwipe = () => {
+      card.classList.remove('is-swiping');
+      card.style.transform = '';
+      bg.classList.remove('is-swipe-right', 'is-swipe-left', 'is-swipe-left-delete');
+      mode = null;
+      dx = 0;
+    };
+
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      mode = null;
+    }, { passive: true });
+
+    card.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX - startX;
+      const curY = e.touches[0].clientY - startY;
+
+      if (!mode) {
+        if (Math.abs(curX) < 10 && Math.abs(curY) < 10) return;
+        mode = Math.abs(curX) > Math.abs(curY) * 1.35 ? 'horizontal' : 'vertical';
+      }
+      if (mode !== 'horizontal') return;
+
+      e.preventDefault();
+      dx = Math.max(-135, Math.min(135, curX));
+      card.classList.add('is-swiping');
+      card.style.transform = `translateX(${dx}px)`;
+
+      if (dx > 16) {
+        leftHintEl.textContent = task.completed ? '↩ À faire' : '✓ Terminer';
+        rightHintEl.textContent = '';
+        bg.classList.add('is-swipe-right');
+        bg.classList.remove('is-swipe-left', 'is-swipe-left-delete');
+      } else if (dx < -16) {
+        leftHintEl.textContent = '';
+        if (task.completed) {
+          rightHintEl.textContent = '🗑 Supprimer';
+          bg.classList.add('is-swipe-left-delete');
+          bg.classList.remove('is-swipe-right', 'is-swipe-left');
+        } else {
+          rightHintEl.textContent = (task.scheduledFor || 'today') === 'today' ? '→ Demain' : '← Aujourd\'hui';
+          bg.classList.add('is-swipe-left');
+          bg.classList.remove('is-swipe-right', 'is-swipe-left-delete');
+        }
+      } else {
+        bg.classList.remove('is-swipe-right', 'is-swipe-left', 'is-swipe-left-delete');
+      }
+    }, { passive: false });
+
+    card.addEventListener('touchend', () => {
+      if (mode !== 'horizontal') {
+        resetSwipe();
+        return;
+      }
+      const finalDx = dx;
+      const rect = card.getBoundingClientRect();
+      resetSwipe();
+
+      if (finalDx >= 76) {
+        toggleTaskCompletion(task.id, null, { x: rect.left + rect.width * 0.25, y: rect.top + rect.height / 2 });
+      } else if (finalDx <= -76) {
+        if (task.completed) {
+          deleteTask(task.id);
+        } else {
+          const targetDay = (task.scheduledFor || 'today') === 'today' ? 'tomorrow' : 'today';
+          moveTaskDay(task.id, targetDay);
+        }
+      }
+    });
+
+    card.addEventListener('touchcancel', resetSwipe);
+  }
+
+  function renderTaskList(animateList = false) {
+    const tasks = getSortedFilteredTasks();
+    const scopedTotal = state.tasks.filter((t) => (t.scheduledFor || 'today') === currentDayScope).length;
+    dom.taskList.classList.toggle('no-stagger', !animateList);
+    dom.taskList.innerHTML = '';
+
+    if (tasks.length === 0) {
+      dom.emptyState.hidden = false;
+      if (scopedTotal === 0) {
+        if (currentDayScope === 'tomorrow') {
+          dom.emptyTitle.textContent = 'Demain est encore libre';
+          dom.emptyDesc.textContent = 'Préparez vos tâches de demain soir : elles passeront automatiquement dans Aujourd\'hui à minuit.';
+        } else {
+          dom.emptyTitle.textContent = 'Votre journée est libre';
+          dom.emptyDesc.textContent = 'Appuyez sur le bouton + pour ajouter votre première tâche ou habitude quotidienne.';
+        }
+        dom.btnEmptyAdd.hidden = false;
+      } else if (currentSearchQuery.trim() || currentCategoryFilter !== 'all') {
+        dom.emptyTitle.textContent = 'Aucun résultat';
+        dom.emptyDesc.textContent = 'Aucune tâche ne correspond à votre recherche ou à cette catégorie.';
+        dom.btnEmptyAdd.hidden = true;
+      } else if (currentFilter === 'todo') {
+        dom.emptyTitle.textContent = 'Tout est terminé !';
+        dom.emptyDesc.textContent = 'Vous n\'avez plus aucune tâche à faire pour le moment.';
+        dom.btnEmptyAdd.hidden = true;
+      } else {
+        dom.emptyTitle.textContent = 'Aucune tâche terminée';
+        dom.emptyDesc.textContent = 'Cochez une tâche pour suivre votre progression du jour.';
+        dom.btnEmptyAdd.hidden = true;
+      }
+      return;
+    }
+
+    dom.emptyState.hidden = true;
+    const untimedActiveIds = tasks
+      .filter((t) => !t.completed && !getEffectiveTaskTime(t))
+      .map((t) => t.id);
+    const fragment = document.createDocumentFragment();
+
+    tasks.forEach((task, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'task-swipe-wrap';
+      wrap.setAttribute('role', 'listitem');
+
+      const swipeBg = document.createElement('div');
+      swipeBg.className = 'task-swipe-bg';
+      swipeBg.setAttribute('aria-hidden', 'true');
+      const leftHint = document.createElement('span');
+      const rightHint = document.createElement('span');
+      swipeBg.append(leftHint, rightHint);
+
+      const card = document.createElement('article');
+      card.className = `task-card prio-${task.priority}${task.completed ? ' is-completed' : ''}`;
+      card.style.setProperty('--i', String(Math.min(idx, 10)));
+      card.dataset.id = task.id;
+
+      // 1. Bouton cocher / décocher
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'task-check-btn';
+      checkBtn.setAttribute('aria-label', task.completed ? `Décocher « ${task.title} »` : `Marquer « ${task.title} » comme terminée`);
+      checkBtn.setAttribute('aria-pressed', String(task.completed));
+      checkBtn.innerHTML = '<span class="check-circle"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></span>';
+      checkBtn.addEventListener('click', () => {
+        const rect = checkBtn.getBoundingClientRect();
+        toggleTaskCompletion(task.id, null, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      });
+
+      // 2. Corps de la tâche
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      const titleEl = document.createElement('p');
+      titleEl.className = 'task-title';
+      titleEl.textContent = task.title;
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      // Heure de rappel (fixe OU calculée automatiquement selon la prière du jour)
+      const effectiveTime = getEffectiveTaskTime(task);
+      if (task.prayerAnchor && effectiveTime) {
+        const timeBadge = document.createElement('span');
+        timeBadge.className = 'meta-badge badge-prayer-time';
+        timeBadge.title = `S'ajuste automatiquement toute l'année (${formatPrayerAnchorLabel(task.prayerAnchor)})`;
+        timeBadge.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span>${effectiveTime} · ${formatPrayerAnchorLabel(task.prayerAnchor, true)}</span>`;
+        meta.appendChild(timeBadge);
+      } else if (task.time) {
+        const timeBadge = document.createElement('span');
+        timeBadge.className = 'meta-badge badge-time';
+        timeBadge.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg><span>${task.time}</span>`;
+        meta.appendChild(timeBadge);
+      }
+
+      // Récurrence "Tous les jours"
+      if (task.recurrence === 'daily') {
+        const dailyBadge = document.createElement('span');
+        dailyBadge.className = 'meta-badge badge-daily';
+        dailyBadge.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg><span>Tous les jours</span>';
+        meta.appendChild(dailyBadge);
+      }
+
+      // Priorité
+      const prioInfo = PRIORITY_META[task.priority];
+      const prioBadge = document.createElement('span');
+      prioBadge.className = `meta-badge ${prioInfo.badgeClass}`;
+      prioBadge.textContent = prioInfo.label;
+      meta.appendChild(prioBadge);
+
+      // Catégorie
+      const catInfo = CATEGORY_META[task.category];
+      const catBadge = document.createElement('span');
+      catBadge.className = 'meta-badge';
+      catBadge.innerHTML = `${catInfo.icon}<span>${catInfo.label}</span>`;
+      meta.appendChild(catBadge);
+
+      // Durée & bouton Chronomètre si défini sur la tâche
+      if (task.durationMinutes > 0) {
+        const durBadge = document.createElement('span');
+        durBadge.className = 'meta-badge badge-duration';
+        durBadge.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M10 2h4"></path></svg><span>${formatShortDuration(task.durationMinutes)}</span>`;
+        meta.appendChild(durBadge);
+
+        if (task.pomodoroMode && task.pomodoroMode !== 'off') {
+          const pomoBadge = document.createElement('span');
+          pomoBadge.className = 'meta-badge badge-pomodoro';
+          pomoBadge.textContent = `Pomodoro ${task.pomodoroMode.replace('-', '/')}`;
+          meta.appendChild(pomoBadge);
+        }
+
+        if (!task.completed) {
+          const isThisRunning = Boolean(state.activeTimer && state.activeTimer.taskId === task.id && state.activeTimer.running);
+          const isThisPaused = Boolean(state.activeTimer && state.activeTimer.taskId === task.id && !state.activeTimer.running);
+          const timerBtn = document.createElement('button');
+          timerBtn.type = 'button';
+          timerBtn.className = `task-timer-btn${isThisRunning ? ' is-running' : ''}`;
+          timerBtn.textContent = isThisRunning ? '⏸ En cours' : (isThisPaused ? '▶ Reprendre' : '▶ Chrono');
+          timerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startTaskTimer(task.id);
+          });
+          meta.appendChild(timerBtn);
+        }
+      }
+
+      // Badge sous-tâches si présentes
+      if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
+        const subDone = task.subtasks.filter((s) => s.done).length;
+        const subBadge = document.createElement('span');
+        subBadge.className = 'meta-badge';
+        subBadge.textContent = `✓ ${subDone}/${task.subtasks.length} étapes`;
+        meta.appendChild(subBadge);
+      }
+
+      body.append(titleEl);
+
+      // Note libre (aperçu discret)
+      if (task.note) {
+        const noteEl = document.createElement('p');
+        noteEl.className = 'task-note-preview';
+        noteEl.textContent = task.note;
+        body.appendChild(noteEl);
+      }
+
+      body.appendChild(meta);
+
+      // Sous-tâches cochables directement sur la carte
+      if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
+        const subWrap = document.createElement('div');
+        subWrap.className = 'task-subtasks';
+        for (const sub of task.subtasks) {
+          const subBtn = document.createElement('button');
+          subBtn.type = 'button';
+          subBtn.className = `subtask-row${sub.done ? ' is-done' : ''}`;
+          subBtn.setAttribute('aria-pressed', String(sub.done));
+          subBtn.innerHTML = '<span class="subtask-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></span>';
+          const subTxt = document.createElement('span');
+          subTxt.textContent = sub.text;
+          subBtn.appendChild(subTxt);
+          subBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSubtask(task.id, sub.id);
+          });
+          subWrap.appendChild(subBtn);
+        }
+        body.appendChild(subWrap);
+      }
+
+      // 3. Actions (Réorganiser / Reporter demain / Modifier / Supprimer)
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const untimedIdx = untimedActiveIds.indexOf(task.id);
+      if (reorderMode && untimedIdx !== -1 && untimedActiveIds.length > 1) {
+        const reorderWrap = document.createElement('div');
+        reorderWrap.className = 'reorder-controls';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'reorder-btn';
+        upBtn.textContent = '↑';
+        upBtn.disabled = untimedIdx === 0;
+        upBtn.setAttribute('aria-label', `Monter « ${task.title} »`);
+        upBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveTaskOrder(task.id, -1);
+        });
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'reorder-btn';
+        downBtn.textContent = '↓';
+        downBtn.disabled = untimedIdx === untimedActiveIds.length - 1;
+        downBtn.setAttribute('aria-label', `Descendre « ${task.title} »`);
+        downBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveTaskOrder(task.id, 1);
+        });
+
+        reorderWrap.append(upBtn, downBtn);
+        actions.appendChild(reorderWrap);
+      }
+
+      if (!task.completed && !reorderMode) {
+        const moveBtn = document.createElement('button');
+        moveBtn.type = 'button';
+        moveBtn.className = 'task-action-btn';
+        const isTomorrow = task.scheduledFor === 'tomorrow';
+        moveBtn.setAttribute('aria-label', isTomorrow ? `Déplacer « ${task.title} » sur aujourd'hui` : `Reporter « ${task.title} » à demain`);
+        moveBtn.title = isTomorrow ? 'Passer à aujourd\'hui' : 'Reporter à demain';
+        moveBtn.innerHTML = isTomorrow
+          ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>'
+          : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+        moveBtn.addEventListener('click', () => moveTaskDay(task.id, isTomorrow ? 'today' : 'tomorrow'));
+        actions.appendChild(moveBtn);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'task-action-btn';
+      editBtn.setAttribute('aria-label', `Modifier « ${task.title} »`);
+      editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+      editBtn.addEventListener('click', () => openTaskModal(task));
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'task-action-btn btn-delete';
+      deleteBtn.setAttribute('aria-label', `Supprimer « ${task.title} »`);
+      deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>';
+      deleteBtn.addEventListener('click', () => deleteTask(task.id));
+
+      actions.append(editBtn, deleteBtn);
+      card.append(checkBtn, body, actions);
+      attachTaskSwipe(wrap, card, swipeBg, leftHint, rightHint, task);
+      wrap.append(swipeBg, card);
+      fragment.appendChild(wrap);
+    });
+
+    dom.taskList.appendChild(fragment);
+  }
+
+  function renderSettingsAndStats() {
+    const completedToday = getCompletedTodayCount();
+    const { current, best } = computeStreaks();
+
+    dom.statTodayCompleted.textContent = String(completedToday);
+    dom.statStreak.textContent = `${current} j`;
+    dom.statBestStreak.textContent = `Série en cours · Record : ${best} j`;
+
+    if (dom.statPrayersToday) {
+      const donePrayers = getTodayCompletedPrayers().length;
+      const pStreak = computePrayerStreak();
+      dom.statPrayersToday.textContent = `${donePrayers} / 5`;
+      dom.statPrayerStreak.textContent = `Prières du jour · Série 5/5 : ${pStreak} j`;
+    }
+
+    if (dom.statFocusToday) {
+      const todayMin = getFocusMinutesToday();
+      const weekMin = getFocusMinutesLast7Days();
+      dom.statFocusToday.textContent = formatShortDuration(todayMin);
+      dom.statFocusWeek.textContent = `Temps de focus · 7 j : ${formatShortDuration(weekMin)}`;
+    }
+
+    // Graphique en barres des 7 derniers jours
+    dom.weekStrip.innerHTML = '';
+    const todayKey = formatDateKey();
+    const dayFormatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+    const weekPoints = [];
+    let maxDayCount = 1;
+
+    for (let offset = -6; offset <= 0; offset++) {
+      const key = shiftDateKey(todayKey, offset);
+      const count = (state.stats.completedByDate[key] || []).length;
+      if (count > maxDayCount) maxDayCount = count;
+      weekPoints.push({ key, offset, count });
+    }
+
+    for (const pt of weekPoints) {
+      const [y, m, d] = pt.key.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const barPct = pt.count > 0 ? Math.max(18, Math.round((pt.count / maxDayCount) * 100)) : 0;
+
+      const cell = document.createElement('div');
+      cell.className = `week-day${pt.count > 0 ? ' has-activity' : ''}${pt.offset === 0 ? ' is-today' : ''}`;
+      cell.title = `${pt.key} : ${pt.count} tâche(s) accomplie(s)`;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'week-day-count';
+      countEl.textContent = pt.count > 0 ? String(pt.count) : '0';
+
+      const track = document.createElement('div');
+      track.className = 'week-bar-track';
+      const fill = document.createElement('div');
+      fill.className = 'week-bar-fill';
+      fill.style.height = `${barPct}%`;
+      track.appendChild(fill);
+
+      const name = document.createElement('span');
+      name.className = 'week-day-name';
+      name.textContent = dayFormatter.format(dt).replace('.', '').slice(0, 3);
+
+      cell.append(countEl, track, name);
+      dom.weekStrip.appendChild(cell);
+    }
+
+    // Réglages
+    dom.toggleDarkMode.checked = getEffectiveTheme() === 'dark';
+    applyFontScale();
+    dom.toggleSound.checked = state.settings.soundEnabled;
+    dom.toggleVoiceCheers.checked = state.settings.voiceCheersEnabled;
+    dom.toggleVibration.checked = state.settings.vibrationEnabled;
+    dom.toggleWakelock.checked = state.settings.wakeLockEnabled;
+    if (dom.togglePrivateNotifs) dom.togglePrivateNotifs.checked = Boolean(state.settings.privateNotifications);
+    renderPinSettingsUI();
+    if (adminSessionUnlocked) refreshAdminDiagnostics();
+    populateCoachVoiceSelect();
+
+    const completedCount = state.tasks.filter((t) => t.completed).length;
+    dom.btnCleanLabel.textContent = completedCount > 0
+      ? `Nettoyer les tâches terminées (${completedCount})`
+      : 'Nettoyer les tâches terminées';
+
+    dom.storageTasksCount.textContent = `${state.tasks.length} tâche${state.tasks.length > 1 ? 's' : ''}`;
+    updateNotificationUI();
+    updateConnectivityUI();
+  }
+
+  /* ==========================================================================
+     11B. COMPTEUR TASBIH / DHIKR TACTILE 3D & BIBLIOTHÈQUE DE DUAS (HORS LIGNE)
+     ========================================================================== */
+
+  /** Petit clic acoustique très doux (style grain de chapelet) généré via Web Audio API. */
+  function playTasbihBeadClick() {
+    if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(290, now + 0.045);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.075, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } catch (_) {}
+  }
+
+  function getActiveTasbihPreset() {
+    return TASBIH_PRESETS.find((p) => p.id === state.tasbih?.dhikrId) || TASBIH_PRESETS[0];
+  }
+
+  function renderTasbih() {
+    if (!dom.tasbihDhikrStrip || !state.tasbih) return;
+    const t = state.tasbih;
+    const preset = getActiveTasbihPreset();
+
+    dom.tasbihTotalToday.textContent = `Aujourd'hui : ${t.totalToday || 0}`;
+    dom.tasbihAr.textContent = preset.ar;
+    dom.tasbihPhonetic.textContent = preset.phonetic;
+    dom.tasbihCount.textContent = String(t.count || 0);
+    dom.tasbihTargetLabel.textContent = t.target > 0 ? `/ ${t.target}` : 'Libre';
+
+    const circumference = 2 * Math.PI * 62; // 389.56
+    const ratio = t.target > 0
+      ? Math.max(0, Math.min(1, t.count / t.target))
+      : Math.min(1, ((t.count % 33) || (t.count > 0 ? 33 : 0)) / 33);
+    dom.tasbihRingFill.style.strokeDasharray = `${circumference.toFixed(2)}`;
+    dom.tasbihRingFill.style.strokeDashoffset = `${(circumference * (1 - ratio)).toFixed(2)}`;
+
+    const reached = t.target > 0 && t.count >= t.target;
+    dom.btnTasbihTap.classList.toggle('is-milestone', reached);
+
+    dom.tasbihTargetButtons.forEach((btn) => {
+      const active = Number(btn.dataset.tasbihTarget) === t.target;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    dom.tasbihDhikrStrip.innerHTML = '';
+    for (const item of TASBIH_PRESETS) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `tasbih-dhikr-chip${item.id === preset.id ? ' active' : ''}`;
+      chip.setAttribute('aria-pressed', String(item.id === preset.id));
+      chip.textContent = item.short;
+      chip.addEventListener('click', () => {
+        if (state.tasbih.dhikrId === item.id) return;
+        state.tasbih.dhikrId = item.id;
+        state.tasbih.count = 0;
+        saveState();
+        renderTasbih();
+        triggerVibration(12);
+      });
+      dom.tasbihDhikrStrip.appendChild(chip);
+    }
+  }
+
+  function tapTasbih(fxOrigin = null) {
+    ensureAudioContext();
+    const t = state.tasbih;
+    const todayKey = formatDateKey();
+    if (t.lastDate !== todayKey) {
+      t.totalToday = 0;
+      t.lastDate = todayKey;
+    }
+
+    if (t.target > 0 && t.count >= t.target) {
+      t.count = 1;
+    } else {
+      t.count += 1;
+    }
+    t.totalToday = (t.totalToday || 0) + 1;
+
+    saveState();
+    renderTasbih();
+
+    const preset = getActiveTasbihPreset();
+    const isMilestone = t.target > 0 && t.count === t.target;
+    if (isMilestone) {
+      playCompletionSparkle();
+      triggerVibration([24, 45, 34]);
+      if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, true);
+      showToast(`Ma sha Allah ! ${t.target} × ${preset.short} accomplis.`);
+    } else {
+      playTasbihBeadClick();
+      triggerVibration(14);
+    }
+  }
+
+  function resetTasbih() {
+    state.tasbih.count = 0;
+    saveState();
+    renderTasbih();
+    triggerVibration(12);
+    showToast('Compteur Tasbih remis à zéro (total du jour conservé).');
+  }
+
+  function toggleDuaFavorite(duaId) {
+    const favs = new Set(state.duas?.favorites || []);
+    const added = !favs.has(duaId);
+    if (added) favs.add(duaId);
+    else favs.delete(duaId);
+    state.duas.favorites = Array.from(favs);
+    saveState();
+    renderDuas();
+    triggerVibration(14);
+    showToast(added ? 'Ajouté aux duas favoris.' : 'Retiré des favoris.');
+  }
+
+  async function copyDuaToClipboard(dua) {
+    const text = `${dua.title}\n\n${dua.arabic}\n\n${dua.phonetic}\n\n${dua.french}\n\nEffet : ${dua.effect} (${dua.source})`;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        showToast('Dua copié dans le presse-papiers.');
+        triggerVibration(12);
+        return;
+      }
+    } catch (_) {}
+    showToast('Copie non disponible sur ce navigateur.');
+  }
+
+  /* ---------- Lecteur vocal arabe doux & calme pour les Duas (malvoyants, 100 % hors ligne) ---------- */
+  const duaSpeech = {
+    active: false,
+    token: 0,
+    audioEl: null,
+    blobCache: {},
+    currentDuaId: null,
+    currentPart: null,
+    isPlayAll: false,
+    statusText: ''
+  };
+
+  function scoreArabicVoice(voice, preferLocalOnly = false) {
+    const name = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
+    const lang = (voice.lang || '').toLowerCase();
+    let score = 0;
+
+    if (/(natural|neural|premium|enhanced|siri|wavenet|am[ée]lior[ée])/i.test(name)) score += 130;
+    if (/(shakir|maged|tarik|laila|mariam|hamed|zariyah|salma|google)/i.test(name)) score += 80;
+    if (/^ar(-|_)(eg|sa|ae|ma|dz|tn)/.test(lang)) score += 15;
+    if (preferLocalOnly) {
+      score += voice.localService ? 200 : -200;
+    } else if (voice.localService) {
+      score += 8;
+    }
+    return score;
+  }
+
+  function findArabicSpeechVoice(forceLocalOffline = false) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+    const mustBeLocal = forceLocalOffline || !navigator.onLine;
+    const voices = (window.speechSynthesis.getVoices() || [])
+      .filter((v) => v.lang && v.lang.toLowerCase().startsWith('ar'))
+      .sort((a, b) => scoreArabicVoice(b, mustBeLocal) - scoreArabicVoice(a, mustBeLocal));
+    if (voices.length === 0) return null;
+    if (mustBeLocal) return voices.find((v) => v.localService) || voices[0];
+    return voices[0];
+  }
+
+  function getFilteredDuas() {
+    const favSet = new Set(state.duas?.favorites || []);
+    const q = normalizeSearchText(currentDuaSearch.trim());
+    return DUAS_LIBRARY.filter((dua) => {
+      if (currentDuaCategory === 'favorites' && !favSet.has(dua.id)) return false;
+      if (currentDuaCategory !== 'all' && currentDuaCategory !== 'favorites' && dua.category !== currentDuaCategory) {
+        return false;
+      }
+      if (q) {
+        const hay = normalizeSearchText(
+          `${dua.title} ${dua.categoryLabel} ${dua.phonetic} ${dua.french} ${dua.effect} ${dua.source} ${dua.keywords || ''}`
+        );
+        if (!hay.includes(q) && !dua.arabic.includes(currentDuaSearch.trim())) return false;
+      }
+      return true;
+    });
+  }
+
+  function applyDuaA11ySettingsUI() {
+    const rate = [0.85, 1, 1.15].includes(Number(state?.settings?.duaSpeechRate))
+      ? Number(state.settings.duaSpeechRate)
+      : 1;
+    const large = Boolean(state?.settings?.duaLargeText);
+
+    if (dom.selectDuaSpeechRate) dom.selectDuaSpeechRate.value = String(rate);
+    if (dom.duasSection) dom.duasSection.classList.toggle('is-large-text', large);
+    if (dom.btnDuaLargeText) {
+      dom.btnDuaLargeText.classList.toggle('is-active', large);
+      dom.btnDuaLargeText.setAttribute('aria-pressed', String(large));
+    }
+  }
+
+  function syncDuaSpeechHighlightUI() {
+    if (dom.btnDuaStop) dom.btnDuaStop.hidden = !duaSpeech.active;
+    if (dom.btnDuaPlayAllLabel) {
+      dom.btnDuaPlayAllLabel.textContent = duaSpeech.active && duaSpeech.isPlayAll
+        ? 'Récitation en cours...'
+        : 'Tout écouter (Arabe)';
+    }
+    if (dom.duaSpeechStatus) {
+      dom.duaSpeechStatus.hidden = !duaSpeech.active || !duaSpeech.statusText;
+      dom.duaSpeechStatus.textContent = duaSpeech.statusText;
+    }
+
+    if (!dom.duasList) return;
+    dom.duasList.querySelectorAll('.dua-card').forEach((card) => {
+      const duaId = card.dataset.duaId;
+      const isCurrent = duaSpeech.active && duaSpeech.currentDuaId === duaId;
+      card.classList.toggle('is-reading', isCurrent);
+
+      card.querySelectorAll('[data-speech-part]').forEach((seg) => {
+        seg.classList.toggle('is-speaking-segment', isCurrent && seg.dataset.speechPart === 'arabic');
+      });
+
+      const btn = card.querySelector('.btn-dua-listen');
+      if (btn) {
+        btn.classList.toggle('is-speaking', isCurrent);
+        btn.setAttribute('aria-pressed', String(isCurrent));
+        const label = btn.dataset.duaTitle || 'ce dua';
+        btn.setAttribute('aria-label', isCurrent ? `Arrêter la récitation de « ${label} »` : `Écouter « ${label} » en arabe`);
+        btn.innerHTML = isCurrent
+          ? '<span class="adhan-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Arrêter la récitation</span>'
+          : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Écouter en arabe</span>';
+      }
+    });
+  }
+
+  function updateDuaMediaSession(dua) {
+    if (!('mediaSession' in navigator) || adhanPlayer.playing) return;
+    try {
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: dua.title,
+          artist: 'Mizan · Dua (Arabe)',
+          album: dua.categoryLabel,
+          artwork: [
+            { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: './icon-512.png', sizes: '512x512', type: 'image/png' }
+          ]
+        });
+      }
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => stopDuaSpeech());
+      navigator.mediaSession.setActionHandler('stop', () => stopDuaSpeech());
+    } catch (_) {}
+  }
+
+  function stopDuaSpeech(silent = false) {
+    const wasActive = duaSpeech.active;
+    duaSpeech.token += 1;
+    duaSpeech.active = false;
+    duaSpeech.currentDuaId = null;
+    duaSpeech.currentPart = null;
+    duaSpeech.isPlayAll = false;
+    duaSpeech.statusText = '';
+
+    if (duaSpeech.audioEl) {
+      try {
+        duaSpeech.audioEl.pause();
+        duaSpeech.audioEl.currentTime = 0;
+        duaSpeech.audioEl.src = '';
+      } catch (_) {}
+      duaSpeech.audioEl = null;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    if (!adhanPlayer.playing) clearAdhanMediaSession();
+    syncDuaSpeechHighlightUI();
+    if (wasActive && !silent) {
+      triggerVibration(12);
+    }
+  }
+
+  async function resolveDuaAudioUrl(duaId) {
+    const src = `./duas-audio/${duaId}.mp3`;
+    if (duaSpeech.blobCache[duaId]) return duaSpeech.blobCache[duaId];
+    try {
+      const resp = await fetch(src);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        duaSpeech.blobCache[duaId] = url;
+        return url;
+      }
+    } catch (_) {
+      // Secours direct par chemin relatif si ouvert en file://
+    }
+    return src;
+  }
+
+  /** Secours synthèse vocale arabe uniquement si le fichier MP3 local ne peut pas être lu. */
+  function playDuaFallbackTTS(dua, baseRate, token, onDone) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onDone();
+      return;
+    }
+    const arVoice = findArabicSpeechVoice(false);
+    const utter = new SpeechSynthesisUtterance(arVoice ? dua.arabic : dua.phonetic);
+    if (arVoice) {
+      utter.voice = arVoice;
+      utter.lang = arVoice.lang || 'ar-EG';
+    } else {
+      const frVoice = findFrenchSpeechVoice(false);
+      if (frVoice) utter.voice = frVoice;
+      utter.lang = 'fr-FR';
+    }
+    utter.rate = Math.max(0.68, Math.min(1.05, baseRate * 0.78));
+    utter.onend = () => { if (duaSpeech.token === token) onDone(); };
+    utter.onerror = () => { if (duaSpeech.token === token) onDone(); };
+    try { window.speechSynthesis.speak(utter); } catch (_) { onDone(); }
+  }
+
+  /** Récite un ou plusieurs Duas uniquement en arabe avec voix humaine douce & calme (100 % hors ligne). */
+  function speakDuaList(duas, isPlayAll = false) {
+    if (!Array.isArray(duas) || duas.length === 0) {
+      showToast('Aucun dua à réciter dans cette sélection.');
+      return;
+    }
+    if (adhanPlayer.playing) {
+      showToast('L\'Adhan est en cours de lecture.');
+      return;
+    }
+    if (!state.settings.soundEnabled) {
+      showToast('Activez « Son des rappels » dans Réglages pour écouter les duas.');
+      return;
+    }
+
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranGuide(true);
+    stopQuranRecitation(true);
+    ensureAudioContext();
+
+    const token = duaSpeech.token;
+    const baseRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+      ? Number(state.settings.duaSpeechRate)
+      : 1;
+
+    duaSpeech.active = true;
+    duaSpeech.isPlayAll = isPlayAll;
+    triggerVibration(16);
+
+    const playDuaAt = async (duaIdx) => {
+      if (duaSpeech.token !== token || adhanPlayer.playing) return;
+      if (duaIdx >= duas.length) {
+        stopDuaSpeech(true);
+        if (isPlayAll) showToast('Récitation des duas terminée.');
+        return;
+      }
+
+      const dua = duas[duaIdx];
+      const prefixLabel = isPlayAll ? `(${duaIdx + 1}/${duas.length}) ` : '';
+      duaSpeech.currentDuaId = dua.id;
+      duaSpeech.currentPart = 'arabic';
+      duaSpeech.statusText = `${prefixLabel}Récitation en arabe · ${dua.title}`;
+      syncDuaSpeechHighlightUI();
+
+      if (isPlayAll) {
+        if (!document.getElementById(`dua-card-${dua.id}`) && duaIdx >= duasVisibleLimit) {
+          duasVisibleLimit = duaIdx + 1;
+          renderDuas();
+        }
+        const cardEl = document.getElementById(`dua-card-${dua.id}`);
+        if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      const advanceNext = () => {
+        if (duaSpeech.token !== token) return;
+        setTimeout(() => playDuaAt(duaIdx + 1), isPlayAll ? 900 : 80);
+      };
+
+      const audioUrl = await resolveDuaAudioUrl(dua.id);
+      if (duaSpeech.token !== token || adhanPlayer.playing) return;
+
+      const audio = new Audio(audioUrl);
+      audio.preload = 'auto';
+      audio.playbackRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+        ? Number(state.settings.duaSpeechRate)
+        : baseRate;
+      if ('preservesPitch' in audio) audio.preservesPitch = true;
+      else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+      duaSpeech.audioEl = audio;
+
+      let finishedThis = false;
+      const finishTrack = () => {
+        if (finishedThis || duaSpeech.token !== token) return;
+        finishedThis = true;
+        try { audio.pause(); } catch (_) {}
+        advanceNext();
+      };
+
+      audio.addEventListener('ended', finishTrack);
+      audio.addEventListener('error', () => {
+        if (duaSpeech.token !== token || finishedThis) return;
+        finishedThis = true;
+        playDuaFallbackTTS(dua, baseRate, token, advanceNext);
+      });
+
+      try {
+        await audio.play();
+        updateDuaMediaSession(dua);
+      } catch (_) {
+        if (duaSpeech.token === token && !finishedThis) {
+          finishedThis = true;
+          playDuaFallbackTTS(dua, baseRate, token, advanceNext);
+        }
+      }
+    };
+
+    playDuaAt(0);
+  }
+
+  function speakSingleDua(dua) {
+    if (duaSpeech.active && !duaSpeech.isPlayAll && duaSpeech.currentDuaId === dua.id) {
+      stopDuaSpeech();
+      return;
+    }
+    speakDuaList([dua], false);
+  }
+
+  function speakAllFilteredDuas() {
+    if (duaSpeech.active && duaSpeech.isPlayAll) {
+      stopDuaSpeech();
+      return;
+    }
+    const list = getFilteredDuas();
+    speakDuaList(list, true);
+  }
+
+  function renderDuas() {
+    if (!dom.duasList) return;
+    applyDuaA11ySettingsUI();
+    const favSet = new Set(state.duas?.favorites || []);
+    const q = normalizeSearchText(currentDuaSearch.trim());
+    const filtered = getFilteredDuas();
+
+    if (dom.duasCountLabel) {
+      if (currentDuaCategory === 'all' && !q) {
+        dom.duasCountLabel.textContent = `${DUAS_LIBRARY.length} invocations hors ligne`;
+      } else {
+        dom.duasCountLabel.textContent = `${filtered.length} résultat${filtered.length > 1 ? 's' : ''}`;
+      }
+    }
+
+    dom.duasList.innerHTML = '';
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'duas-empty';
+      empty.textContent = currentDuaCategory === 'favorites'
+        ? 'Aucun dua en favori pour l\'instant. Appuyez sur ★ sur un dua pour l\'épingler ici.'
+        : 'Aucune invocation ne correspond à votre recherche.';
+      dom.duasList.appendChild(empty);
+      if (dom.duasPagination) dom.duasPagination.hidden = true;
+      syncDuaSpeechHighlightUI();
+      return;
+    }
+
+    // Affiche seulement les 3 premiers duas par défaut (sauf recherche active) pour éviter un long défilement
+    const visibleDuas = q ? filtered : filtered.slice(0, duasVisibleLimit);
+    const remaining = Math.max(0, filtered.length - visibleDuas.length);
+
+    const fragment = document.createDocumentFragment();
+    for (const dua of visibleDuas) {
+      const isFav = favSet.has(dua.id);
+      const card = document.createElement('article');
+      card.className = 'dua-card';
+      card.id = `dua-card-${dua.id}`;
+      card.dataset.duaId = dua.id;
+      card.setAttribute('role', 'listitem');
+
+      const head = document.createElement('div');
+      head.className = 'dua-card-head';
+
+      const catBadge = document.createElement('span');
+      catBadge.className = 'dua-cat-badge';
+      catBadge.textContent = dua.categoryLabel;
+
+      const headActions = document.createElement('div');
+      headActions.className = 'dua-head-actions';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'dua-icon-btn';
+      copyBtn.setAttribute('aria-label', `Copier « ${dua.title} »`);
+      copyBtn.title = 'Copier ce dua';
+      copyBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+      copyBtn.addEventListener('click', () => copyDuaToClipboard(dua));
+
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = `dua-icon-btn dua-fav-btn${isFav ? ' is-fav' : ''}`;
+      favBtn.setAttribute('aria-label', isFav ? `Retirer « ${dua.title} » des favoris` : `Ajouter « ${dua.title} » aux favoris`);
+      favBtn.setAttribute('aria-pressed', String(isFav));
+      favBtn.textContent = isFav ? '★' : '☆';
+      favBtn.addEventListener('click', () => toggleDuaFavorite(dua.id));
+
+      headActions.append(copyBtn, favBtn);
+      head.append(catBadge, headActions);
+
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'dua-title';
+      titleEl.textContent = dua.title;
+
+      // Gros bouton d'écoute accessible pour personnes malvoyantes & mains libres
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.className = 'btn-dua-listen';
+      listenBtn.dataset.duaTitle = dua.title;
+      listenBtn.setAttribute('aria-label', `Écouter « ${dua.title} » en arabe`);
+      listenBtn.setAttribute('aria-pressed', 'false');
+      listenBtn.addEventListener('click', () => speakSingleDua(dua));
+
+      const arabicEl = document.createElement('p');
+      arabicEl.className = 'dua-arabic';
+      arabicEl.dataset.speechPart = 'arabic';
+      arabicEl.setAttribute('dir', 'rtl');
+      arabicEl.setAttribute('lang', 'ar');
+      arabicEl.textContent = dua.arabic;
+
+      const phoneticEl = document.createElement('p');
+      phoneticEl.className = 'dua-phonetic';
+      phoneticEl.textContent = dua.phonetic;
+
+      const frenchEl = document.createElement('p');
+      frenchEl.className = 'dua-french';
+      frenchEl.dataset.speechPart = 'french';
+      frenchEl.textContent = `« ${dua.french} »`;
+
+      const effectBox = document.createElement('div');
+      effectBox.className = 'dua-effect-box';
+      effectBox.dataset.speechPart = 'effect';
+
+      const effectLabel = document.createElement('span');
+      effectLabel.className = 'dua-effect-label';
+      effectLabel.textContent = 'Effet & bienfait';
+
+      const effectText = document.createElement('p');
+      effectText.className = 'dua-effect-text';
+      effectText.textContent = dua.effect;
+
+      const sourceEl = document.createElement('span');
+      sourceEl.className = 'dua-source';
+      sourceEl.textContent = `Source : ${dua.source}`;
+
+      effectBox.append(effectLabel, effectText, sourceEl);
+      card.append(head, titleEl, listenBtn, arabicEl, phoneticEl, frenchEl, effectBox);
+      fragment.appendChild(card);
+    }
+
+    dom.duasList.appendChild(fragment);
+
+    if (dom.duasPagination) {
+      const canExpand = !q && remaining > 0;
+      const canCollapse = !q && duasVisibleLimit > DUAS_INITIAL_VISIBLE && filtered.length > DUAS_INITIAL_VISIBLE;
+      dom.duasPagination.hidden = !canExpand && !canCollapse;
+      if (dom.btnDuasMore) {
+        dom.btnDuasMore.hidden = !canExpand;
+        if (canExpand) {
+          dom.btnDuasMore.textContent = `Voir plus de duas (${remaining} restant${remaining > 1 ? 's' : ''})`;
+        }
+      }
+      if (dom.btnDuasLess) {
+        dom.btnDuasLess.hidden = !canCollapse;
+      }
+    }
+
+    syncDuaSpeechHighlightUI();
+  }
+
+  /** Ouvre l'espace Prières directement sur un dua précis (ex : Dou'a après l'Adhan). */
+  function openDuaById(duaId) {
+    currentDuaCategory = 'all';
+    currentDuaSearch = '';
+    const idx = DUAS_LIBRARY.findIndex((d) => d.id === duaId);
+    if (idx >= duasVisibleLimit) {
+      duasVisibleLimit = idx + 1;
+    }
+    if (dom.duaSearch) dom.duaSearch.value = '';
+    if (dom.btnClearDuaSearch) dom.btnClearDuaSearch.hidden = true;
+    dom.duaCatButtons.forEach((b) => {
+      const active = b.dataset.duaCat === 'all';
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+
+    if (currentView !== 'spiritual') {
+      switchView('spiritual');
+    }
+    switchSpiritualSubtab('duas');
+    renderDuas();
+
+    setTimeout(() => {
+      const target = document.getElementById(`dua-card-${duaId}`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('is-highlighted');
+        setTimeout(() => target.classList.remove('is-highlighted'), 3500);
+      }
+    }, 120);
+  }
+
+  /* ==========================================================================
+     11C. WIRD CORAN (114 SOURATES), ADHKAR GUIDÉS, BILAN DU SOIR, PIN & iOS
+     ========================================================================== */
+
+  /* ---------- Lecteur de récitation du Coran — 6 Grands Récitateurs (114 sourates) ---------- */
+  const QURAN_USER_CACHE_NAME = 'ma-journee-quran-cache-v1';
+
+  const QURAN_RECITERS = [
+    {
+      id: 'husary',
+      name: 'Cheikh Mahmoud Khalil Al-Husary',
+      shortName: 'Al-Husary',
+      style: 'Lent & Tajwîd',
+      bundled: {
+        1: './quran-audio/001.mp3',
+        108: './quran-audio/108.mp3',
+        109: './quran-audio/109.mp3',
+        110: './quran-audio/110.mp3',
+        111: './quran-audio/111.mp3',
+        112: './quran-audio/112.mp3',
+        113: './quran-audio/113.mp3',
+        114: './quran-audio/114.mp3'
+      },
+      primaryBase: 'https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/',
+      primaryPad: false,
+      fallbackBase: 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/',
+      fallbackPad: true
+    },
+    {
+      id: 'afasy',
+      name: 'Cheikh Mishary Rashid Al-Afasy',
+      shortName: 'Al-Afasy',
+      style: 'Claire & mélodieuse',
+      bundled: { 1: './quran-audio/afasy-001.mp3' },
+      primaryBase: 'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/',
+      primaryPad: false,
+      fallbackBase: 'https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/',
+      fallbackPad: true
+    },
+    {
+      id: 'abdulbasit',
+      name: 'Cheikh Abdul Basit Abdul Samad',
+      shortName: 'Abdul Basit',
+      style: 'Profonde & classique',
+      bundled: { 1: './quran-audio/abdulbasit-001.mp3' },
+      primaryBase: 'https://download.quranicaudio.com/qdc/abdul_baset/murattal/',
+      primaryPad: false,
+      fallbackBase: 'https://download.quranicaudio.com/quran/abdul_basit_murattal/',
+      fallbackPad: true
+    },
+    {
+      id: 'sudais',
+      name: 'Cheikh Abdur-Rahman As-Sudais',
+      shortName: 'As-Sudais',
+      style: 'Imam de La Mecque',
+      bundled: { 1: './quran-audio/sudais-001.mp3' },
+      primaryBase: 'https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/',
+      primaryPad: false,
+      fallbackBase: 'https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/',
+      fallbackPad: true
+    },
+    {
+      id: 'minshawi',
+      name: 'Cheikh M. Siddiq Al-Minshawi',
+      shortName: 'Al-Minshawi',
+      style: 'Douce & émouvante',
+      bundled: { 1: './quran-audio/minshawi-001.mp3' },
+      primaryBase: 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/',
+      primaryPad: false,
+      fallbackBase: 'https://download.quranicaudio.com/quran/muhammad_siddeeq_al-minshaawee/',
+      fallbackPad: true
+    },
+    {
+      id: 'maher',
+      name: 'Cheikh Maher Al-Muaiqly',
+      shortName: 'Al-Muaiqly',
+      style: 'Apaisante & fluide',
+      bundled: { 1: './quran-audio/maher-001.mp3' },
+      primaryBase: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',
+      primaryPad: true,
+      fallbackBase: 'https://download.quranicaudio.com/quran/maher_256/',
+      fallbackPad: true
+    }
+  ];
+
+  const quranReciter = {
+    reciterId: null,
+    surahNum: null,
+    playing: false,
+    paused: false,
+    loading: false,
+    downloadingKey: null,
+    token: 0,
+    audioEl: null,
+    blobUrl: null,
+    isSeeking: false,
+    cachedKeys: new Set(),
+    cacheLoaded: false,
+    statusText: ''
+  };
+
+  function padSurah3(num) {
+    return String(Math.max(1, Math.min(114, Math.floor(Number(num) || 1)))).padStart(3, '0');
+  }
+
+  function getQuranReciterById(id) {
+    return QURAN_RECITERS.find((r) => r.id === id) || QURAN_RECITERS[0];
+  }
+
+  function getActiveQuranReciter() {
+    return getQuranReciterById(state?.settings?.quranReciterId);
+  }
+
+  function getQuranCacheKey(reciterId, surahNum) {
+    return `${reciterId}:${surahNum}`;
+  }
+
+  function getQuranBundledUrl(reciterId, num) {
+    const rec = getQuranReciterById(reciterId);
+    return rec.bundled[num] || null;
+  }
+
+  function getQuranRemoteUrls(reciterId, num) {
+    const rec = getQuranReciterById(reciterId);
+    const clean = Math.max(1, Math.min(114, Math.floor(Number(num) || 1)));
+    const p1 = rec.primaryPad ? padSurah3(clean) : String(clean);
+    const p2 = rec.fallbackPad ? padSurah3(clean) : String(clean);
+    return [`${rec.primaryBase}${p1}.mp3`, `${rec.fallbackBase}${p2}.mp3`];
+  }
+
+  function isSurahBundled(reciterId, num) {
+    return Boolean(getQuranBundledUrl(reciterId, num));
+  }
+
+  function isSurahOfflineReady(reciterId, num) {
+    return isSurahBundled(reciterId, num) || quranReciter.cachedKeys.has(getQuranCacheKey(reciterId, num));
+  }
+
+  function formatAudioTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+    const total = Math.floor(seconds);
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (hrs > 0) {
+      return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function revokeQuranReciterBlob() {
+    if (quranReciter.blobUrl) {
+      try { URL.revokeObjectURL(quranReciter.blobUrl); } catch (_) {}
+      quranReciter.blobUrl = null;
+    }
+  }
+
+  async function hydrateQuranOfflineCacheIndex() {
+    if (quranReciter.cacheLoaded || typeof caches === 'undefined') return;
+    quranReciter.cacheLoaded = true;
+    try {
+      const cache = await caches.open(QURAN_USER_CACHE_NAME);
+      const keys = await cache.keys();
+      keys.forEach((req) => {
+        const matchedRec = QURAN_RECITERS.find(
+          (r) => req.url.startsWith(r.primaryBase) || req.url.startsWith(r.fallbackBase)
+        );
+        if (!matchedRec) return;
+        const m = /\/0*(\d{1,3})\.mp3(?:$|\?)/.exec(req.url);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n >= 1 && n <= 114) {
+            quranReciter.cachedKeys.add(getQuranCacheKey(matchedRec.id, n));
+          }
+        }
+      });
+      syncQuranReciterUI();
+    } catch (_) {}
+  }
+
+  async function findCachedSurahResponse(reciterId, surahNum) {
+    if (typeof caches === 'undefined') return null;
+    try {
+      const cache = await caches.open(QURAN_USER_CACHE_NAME);
+      const urls = getQuranRemoteUrls(reciterId, surahNum);
+      for (const u of urls) {
+        const hit = await cache.match(u);
+        if (hit) return hit;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function updateQuranStatusBanner() {
+    if (!dom.quranGuideStatus) return;
+    const text = quranGuide.active
+      ? quranGuide.statusText
+      : ((quranReciter.playing || quranReciter.paused || quranReciter.loading || quranReciter.downloadingKey !== null)
+          ? quranReciter.statusText
+          : '');
+    dom.quranGuideStatus.hidden = !text;
+    dom.quranGuideStatus.textContent = text;
+  }
+
+  function updateQuranSeekUI() {
+    if (!dom.rangeQuranSeek || !dom.quranRecitCurrent || !dom.quranRecitDuration) return;
+    const curSurah = state.quran?.surah || 1;
+    const rec = getActiveQuranReciter();
+    const audio = quranReciter.audioEl;
+    const isSameTrack = Boolean(
+      audio &&
+      quranReciter.surahNum === curSurah &&
+      quranReciter.reciterId === rec.id &&
+      (quranReciter.playing || quranReciter.paused)
+    );
+
+    if (!isSameTrack) {
+      if (!quranReciter.isSeeking) {
+        dom.rangeQuranSeek.value = '0';
+        dom.rangeQuranSeek.style.setProperty('--seek-pct', '0%');
+        dom.quranRecitCurrent.textContent = '00:00';
+      }
+      dom.quranRecitDuration.textContent = '--:--';
+      return;
+    }
+
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const cur = Number.isFinite(audio.currentTime) && audio.currentTime >= 0 ? audio.currentTime : 0;
+    dom.quranRecitDuration.textContent = dur > 0 ? formatAudioTime(dur) : '--:--';
+    if (!quranReciter.isSeeking) {
+      const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+      dom.quranRecitCurrent.textContent = formatAudioTime(cur);
+      dom.rangeQuranSeek.value = String(Math.round(pct * 10));
+      dom.rangeQuranSeek.style.setProperty('--seek-pct', `${pct.toFixed(2)}%`);
+    }
+    syncFloatingQuranPill();
+  }
+
+  function syncFloatingQuranPill() {
+    const isActive = quranReciter.playing || quranReciter.paused || quranReciter.loading;
+    if (dom.navQuranLiveDot) {
+      dom.navQuranLiveDot.hidden = !quranReciter.playing;
+    }
+    if (!dom.floatingQuranPill) return;
+
+    const showPill = isActive && (currentView !== 'quran' || currentQuranSubtab !== 'recite');
+    dom.floatingQuranPill.hidden = !showPill;
+    dom.floatingQuranPill.classList.toggle('is-paused', quranReciter.paused && !quranReciter.playing);
+    if (!showPill) return;
+
+    const surahNum = quranReciter.surahNum || state.quran?.surah || 1;
+    const [fr] = QURAN_SURAHS[surahNum - 1] || ['Coran'];
+    const rec = getQuranReciterById(quranReciter.reciterId || state?.settings?.quranReciterId);
+    const audio = quranReciter.audioEl;
+    const curSec = audio && Number.isFinite(audio.currentTime) ? formatAudioTime(audio.currentTime) : '00:00';
+    const durSec = audio && Number.isFinite(audio.duration) && audio.duration > 0 ? ` / ${formatAudioTime(audio.duration)}` : '';
+
+    if (dom.floatingQuranTitle) {
+      dom.floatingQuranTitle.textContent = `Sourate ${surahNum} · ${fr}`;
+    }
+    if (dom.floatingQuranSub) {
+      const subState = quranReciter.loading
+        ? 'Chargement...'
+        : (quranReciter.paused ? `En pause · ${curSec}` : `${curSec}${durSec}`);
+      dom.floatingQuranSub.textContent = `${rec.shortName} · ${subState}`;
+    }
+    if (dom.btnFloatingQuranToggle) {
+      dom.btnFloatingQuranToggle.textContent = quranReciter.playing ? '⏸' : '▶';
+      dom.btnFloatingQuranToggle.setAttribute('aria-label', quranReciter.playing ? 'Mettre en pause la récitation' : 'Reprendre la récitation');
+    }
+  }
+
+  function syncQuranReciterUI() {
+    const curSurah = Math.max(1, Math.min(114, state.quran?.surah || 1));
+    const rec = getActiveQuranReciter();
+    const cacheKey = getQuranCacheKey(rec.id, curSurah);
+    const isThisTrack = quranReciter.surahNum === curSurah && quranReciter.reciterId === rec.id;
+    const isThisPlaying = quranReciter.playing && isThisTrack;
+    const isThisPaused = quranReciter.paused && isThisTrack;
+    const isThisLoading = quranReciter.loading && isThisTrack;
+    const isBundled = isSurahBundled(rec.id, curSurah);
+    const isUserCached = quranReciter.cachedKeys.has(cacheKey);
+    const isOffline = isBundled || isUserCached;
+    const isDownloading = quranReciter.downloadingKey === cacheKey;
+
+    if (dom.quranReciterActiveName) {
+      dom.quranReciterActiveName.textContent = rec.name;
+    }
+    if (dom.quranReciterChips && dom.quranReciterChips.length) {
+      dom.quranReciterChips.forEach((chip) => {
+        const isSelected = chip.dataset.reciterId === rec.id;
+        chip.classList.toggle('active', isSelected);
+        chip.setAttribute('aria-checked', String(isSelected));
+      });
+    }
+    if (dom.quranSurahSpotlight) {
+      dom.quranSurahSpotlight.classList.toggle('is-reciting', quranReciter.playing);
+    }
+    if (dom.quranRecitEq) {
+      dom.quranRecitEq.hidden = !quranReciter.playing;
+    }
+    if (dom.btnQuranReciteToggle) {
+      dom.btnQuranReciteToggle.classList.toggle('is-playing', isThisPlaying);
+      dom.btnQuranReciteToggle.classList.toggle('is-loading', isThisLoading);
+      const ariaState = isThisLoading
+        ? 'Chargement de la récitation'
+        : (isThisPlaying ? 'Mettre en pause la récitation' : (isThisPaused ? 'Reprendre la récitation' : 'Écouter la récitation'));
+      dom.btnQuranReciteToggle.setAttribute('aria-label', ariaState);
+    }
+    if (dom.quranReciteIconPlay) dom.quranReciteIconPlay.hidden = isThisPlaying;
+    if (dom.quranReciteIconPause) dom.quranReciteIconPause.hidden = !isThisPlaying;
+    if (dom.btnQuranReciteLabel) {
+      if (isThisLoading) dom.btnQuranReciteLabel.textContent = 'Chargement...';
+      else if (isThisPlaying) dom.btnQuranReciteLabel.textContent = 'Pause';
+      else if (isThisPaused) dom.btnQuranReciteLabel.textContent = 'Reprendre';
+      else dom.btnQuranReciteLabel.textContent = 'Écouter';
+    }
+    if (dom.quranRecitOfflinePill) {
+      dom.quranRecitOfflinePill.classList.toggle('is-offline', isOffline);
+      dom.quranRecitOfflinePill.textContent = isOffline ? '✓ Hors ligne' : '☁ En ligne';
+    }
+    if (dom.btnQuranSaveOffline) {
+      dom.btnQuranSaveOffline.classList.toggle('is-saved', isOffline && !isDownloading);
+      dom.btnQuranSaveOffline.classList.toggle('is-downloading', isDownloading);
+      dom.btnQuranSaveOffline.disabled = isDownloading;
+      if (isDownloading) {
+        dom.btnQuranSaveOffline.textContent = 'Téléchargement...';
+      } else if (isBundled) {
+        dom.btnQuranSaveOffline.textContent = '✓ Intégrée hors ligne';
+      } else if (isUserCached) {
+        dom.btnQuranSaveOffline.textContent = '✓ Hors ligne · Suppr.';
+      } else {
+        dom.btnQuranSaveOffline.textContent = '⬇ Hors ligne';
+      }
+    }
+    if (dom.selectQuranRecitRate) {
+      const rate = [0.85, 1, 1.15].includes(Number(state?.settings?.quranRecitRate))
+        ? Number(state.settings.quranRecitRate)
+        : 1;
+      dom.selectQuranRecitRate.value = String(rate);
+    }
+    if (dom.toggleQuranAutoplayNext) {
+      dom.toggleQuranAutoplayNext.checked = state?.settings?.quranAutoplayNext !== false;
+    }
+
+    updateQuranSeekUI();
+    updateQuranStatusBanner();
+    syncFloatingQuranPill();
+  }
+
+  function updateQuranMediaSession(reciterId, surahNum) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const [fr, , meaning] = QURAN_SURAHS[surahNum - 1] || ['Coran', '', ''];
+    const rec = getQuranReciterById(reciterId);
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `Sourate ${surahNum} · ${fr} (${meaning})`,
+        artist: rec.name,
+        album: 'Le Saint Coran · Mizan',
+        artwork: [
+          { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: './icon-512.png', sizes: '512x512', type: 'image/png' }
+        ]
+      });
+      navigator.mediaSession.setActionHandler('play', () => {
+        playQuranRecitation(state.quran?.surah || surahNum, { resumeIfSame: true });
+      });
+      navigator.mediaSession.setActionHandler('pause', () => pauseQuranRecitation());
+      navigator.mediaSession.setActionHandler('stop', () => stopQuranRecitation());
+      navigator.mediaSession.setActionHandler('previoustrack', () => stepQuranSurah(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => stepQuranSurah(1));
+    } catch (_) {}
+  }
+
+  function getOrCreateQuranReciterAudio() {
+    if (quranReciter.audioEl) return quranReciter.audioEl;
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.addEventListener('timeupdate', updateQuranSeekUI);
+    audio.addEventListener('loadedmetadata', updateQuranSeekUI);
+    audio.addEventListener('durationchange', updateQuranSeekUI);
+    quranReciter.audioEl = audio;
+    return audio;
+  }
+
+  function stopQuranRecitation(silent = false) {
+    const wasActive = quranReciter.playing || quranReciter.paused || quranReciter.loading;
+    quranReciter.token += 1;
+    quranReciter.playing = false;
+    quranReciter.paused = false;
+    quranReciter.loading = false;
+    quranReciter.reciterId = null;
+    quranReciter.surahNum = null;
+    quranReciter.statusText = '';
+    if (quranReciter.audioEl) {
+      try {
+        quranReciter.audioEl.pause();
+        quranReciter.audioEl.onended = null;
+        quranReciter.audioEl.onerror = null;
+        quranReciter.audioEl.removeAttribute('src');
+        quranReciter.audioEl.load();
+      } catch (_) {}
+    }
+    revokeQuranReciterBlob();
+    syncQuranReciterUI();
+    if (wasActive && !silent) triggerVibration(12);
+  }
+
+  function pauseQuranRecitation() {
+    if (!quranReciter.playing || !quranReciter.audioEl) return;
+    try { quranReciter.audioEl.pause(); } catch (_) {}
+    quranReciter.playing = false;
+    quranReciter.paused = true;
+    const cur = quranReciter.surahNum || state.quran?.surah || 1;
+    const rec = getQuranReciterById(quranReciter.reciterId);
+    const [fr] = QURAN_SURAHS[cur - 1] || ['Coran'];
+    quranReciter.statusText = `En pause · Sourate ${cur} (${fr}) — ${rec.shortName}`;
+    syncQuranReciterUI();
+    triggerVibration(10);
+  }
+
+  async function playQuranRecitation(surahNum, { resumeIfSame = false, reciterId = null } = {}) {
+    const cleanNum = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
+    const rec = reciterId ? getQuranReciterById(reciterId) : getActiveQuranReciter();
+    const cacheKey = getQuranCacheKey(rec.id, cleanNum);
+
+    if (adhanPlayer.playing) {
+      showToast('L\'Adhan est en cours de lecture.');
+      return;
+    }
+    if (!state.settings.soundEnabled) {
+      showToast('Activez « Son des rappels » dans Réglages pour écouter la récitation.');
+      return;
+    }
+
+    const [fr] = QURAN_SURAHS[cleanNum - 1];
+    const rate = [0.85, 1, 1.15].includes(Number(state.settings.quranRecitRate))
+      ? Number(state.settings.quranRecitRate)
+      : 1;
+
+    // Reprise directe au même endroit si même sourate & même récitateur en pause
+    if (
+      resumeIfSame &&
+      quranReciter.paused &&
+      quranReciter.surahNum === cleanNum &&
+      quranReciter.reciterId === rec.id &&
+      quranReciter.audioEl
+    ) {
+      stopAmbientSound();
+      stopDuaSpeech(true);
+      stopQuranGuide(true);
+      ensureAudioContext();
+      try {
+        quranReciter.audioEl.volume = 1;
+        quranReciter.audioEl.playbackRate = rate;
+        await quranReciter.audioEl.play();
+        quranReciter.playing = true;
+        quranReciter.paused = false;
+        quranReciter.loading = false;
+        const modeLabel = isSurahOfflineReady(rec.id, cleanNum) ? 'Hors ligne' : 'En ligne';
+        quranReciter.statusText = `Récitation · Sourate ${cleanNum} (${fr}) · ${rec.shortName} (${modeLabel})`;
+        updateQuranMediaSession(rec.id, cleanNum);
+        syncQuranReciterUI();
+        return;
+      } catch (_) {
+        // Si la reprise échoue, on relance proprement
+      }
+    }
+
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranGuide(true);
+    stopQuranRecitation(true);
+    ensureAudioContext();
+
+    const token = quranReciter.token;
+    const audio = getOrCreateQuranReciterAudio();
+    quranReciter.reciterId = rec.id;
+    quranReciter.surahNum = cleanNum;
+    quranReciter.loading = true;
+    quranReciter.playing = false;
+    quranReciter.paused = false;
+    quranReciter.statusText = `Chargement · Sourate ${cleanNum} (${fr}) — ${rec.shortName}...`;
+    syncQuranReciterUI();
+
+    const bundledUrl = getQuranBundledUrl(rec.id, cleanNum);
+    const remoteUrls = getQuranRemoteUrls(rec.id, cleanNum);
+    let sourceLabel = 'Hors ligne';
+    let fallbackUrl = null;
+    let chosenSrc = null;
+
+    if (bundledUrl) {
+      chosenSrc = bundledUrl;
+      sourceLabel = 'Hors ligne (intégré)';
+    } else if (quranReciter.cachedKeys.has(cacheKey)) {
+      const cachedResp = await findCachedSurahResponse(rec.id, cleanNum);
+      if (quranReciter.token !== token || adhanPlayer.playing) return;
+      if (cachedResp) {
+        try {
+          const blob = await cachedResp.blob();
+          if (quranReciter.token !== token || adhanPlayer.playing) return;
+          revokeQuranReciterBlob();
+          quranReciter.blobUrl = URL.createObjectURL(blob);
+          chosenSrc = quranReciter.blobUrl;
+          sourceLabel = 'Hors ligne (sauvegardé)';
+        } catch (_) {
+          quranReciter.cachedKeys.delete(cacheKey);
+        }
+      } else {
+        quranReciter.cachedKeys.delete(cacheKey);
+      }
+    }
+
+    if (!chosenSrc) {
+      if (!navigator.onLine) {
+        stopQuranRecitation(true);
+        showToast(`Sourate ${cleanNum} (${fr}) par ${rec.shortName} non téléchargée hors ligne. Al-Fâtiha est déjà hors ligne pour les 6 récitateurs (et 108–114 pour Al-Husary).`);
+        return;
+      }
+      chosenSrc = remoteUrls[0];
+      fallbackUrl = remoteUrls[1];
+      sourceLabel = 'En ligne · ⬇ pour sauver hors ligne';
+    }
+
+    const startWithUrl = (srcUrl, nextFallback) => {
+      if (quranReciter.token !== token || adhanPlayer.playing) return;
+      audio.onended = () => {
+        if (quranReciter.token !== token) return;
+        if (quranSleep.mode === 'surah') {
+          setQuranSleepTimer('off', true);
+          stopQuranRecitation(true);
+          showToast(`Fin de la sourate ${fr} atteinte · bonne nuit !`);
+          return;
+        }
+        const shouldChain = state.settings.quranAutoplayNext !== false && cleanNum < 114;
+        if (shouldChain) {
+          const nextNum = cleanNum + 1;
+          state.quran.surah = nextNum;
+          state.quran.page = QURAN_SURAHS[nextNum - 1][4];
+          saveState();
+          renderQuranWird();
+          setTimeout(() => {
+            if (quranReciter.token === token && !adhanPlayer.playing) {
+              playQuranRecitation(nextNum, { reciterId: rec.id });
+            }
+          }, 650);
+        } else {
+          stopQuranRecitation(true);
+          showToast(`Récitation de la sourate ${fr} (${rec.shortName}) terminée.`);
+        }
+      };
+
+      audio.onerror = () => {
+        if (quranReciter.token !== token) return;
+        if (nextFallback) {
+          startWithUrl(nextFallback, null);
+          return;
+        }
+        stopQuranRecitation(true);
+        showToast(`Impossible de charger ${fr} (${rec.shortName}). Vérifiez votre connexion ou essayez Al-Fâtiha (hors ligne).`);
+      };
+
+      audio.src = srcUrl;
+      audio.volume = 1;
+      audio.playbackRate = rate;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
+          if (quranReciter.token !== token || adhanPlayer.playing) {
+            try { audio.pause(); } catch (_) {}
+            return;
+          }
+          quranReciter.loading = false;
+          quranReciter.playing = true;
+          quranReciter.paused = false;
+          quranReciter.statusText = `Récitation · Sourate ${cleanNum} (${fr}) · ${rec.shortName} (${sourceLabel})`;
+          updateQuranMediaSession(rec.id, cleanNum);
+          syncQuranReciterUI();
+        }).catch(() => {
+          if (quranReciter.token !== token) return;
+          if (nextFallback) {
+            startWithUrl(nextFallback, null);
+          } else {
+            stopQuranRecitation(true);
+            showToast('Appuyez à nouveau sur « Écouter » pour lancer la récitation.');
+          }
+        });
+      }
+    };
+
+    startWithUrl(chosenSrc, fallbackUrl);
+  }
+
+  function toggleQuranRecitation() {
+    const cur = Math.max(1, Math.min(114, state.quran?.surah || 1));
+    const rec = getActiveQuranReciter();
+    const isSame = quranReciter.surahNum === cur && quranReciter.reciterId === rec.id;
+    if (quranReciter.playing && isSame) {
+      pauseQuranRecitation();
+    } else if (quranReciter.loading && isSame) {
+      stopQuranRecitation();
+    } else if (quranReciter.paused && isSame) {
+      playQuranRecitation(cur, { resumeIfSame: true, reciterId: rec.id });
+    } else {
+      playQuranRecitation(cur, { reciterId: rec.id });
+    }
+  }
+
+  async function toggleSurahOfflineStorage() {
+    const cur = Math.max(1, Math.min(114, state.quran?.surah || 1));
+    const rec = getActiveQuranReciter();
+    const cacheKey = getQuranCacheKey(rec.id, cur);
+    const [fr] = QURAN_SURAHS[cur - 1];
+
+    if (isSurahBundled(rec.id, cur)) {
+      showToast(`${fr} par ${rec.shortName} est déjà intégrée en permanence hors ligne.`);
+      return;
+    }
+    if (quranReciter.downloadingKey !== null) {
+      showToast('Un téléchargement hors ligne est déjà en cours...');
+      return;
+    }
+    if (typeof caches === 'undefined') {
+      showToast('Le stockage hors ligne n\'est pas disponible sur ce navigateur.');
+      return;
+    }
+
+    // Si déjà sauvegardée pour ce récitateur, permettre de libérer l'espace
+    if (quranReciter.cachedKeys.has(cacheKey)) {
+      try {
+        const cache = await caches.open(QURAN_USER_CACHE_NAME);
+        for (const u of getQuranRemoteUrls(rec.id, cur)) {
+          await cache.delete(u);
+        }
+        quranReciter.cachedKeys.delete(cacheKey);
+        syncQuranReciterUI();
+        showToast(`${fr} (${rec.shortName}) retirée du cache hors ligne.`);
+      } catch (_) {
+        showToast('Impossible de supprimer cette sourate du cache.');
+      }
+      return;
+    }
+
+    if (!navigator.onLine) {
+      showToast('Connectez-vous une fois à internet pour sauvegarder cette sourate hors ligne.');
+      return;
+    }
+
+    quranReciter.downloadingKey = cacheKey;
+    if (!quranReciter.playing) {
+      quranReciter.statusText = `Téléchargement hors ligne · Sourate ${cur} (${fr}) — ${rec.shortName}...`;
+    }
+    syncQuranReciterUI();
+
+    try {
+      const urls = getQuranRemoteUrls(rec.id, cur);
+      let fetchedResp = null;
+      let chosenUrl = null;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { mode: 'cors' });
+          if (r && r.ok) {
+            fetchedResp = r;
+            chosenUrl = u;
+            break;
+          }
+        } catch (_) {}
+      }
+
+      if (!fetchedResp || !chosenUrl) {
+        throw new Error('download_failed');
+      }
+
+      const contentLen = Number(fetchedResp.headers.get('content-length') || 0);
+      const cache = await caches.open(QURAN_USER_CACHE_NAME);
+      await cache.put(chosenUrl, fetchedResp);
+      quranReciter.cachedKeys.add(cacheKey);
+
+      const sizeText = contentLen > 0
+        ? (contentLen >= 1024 * 1024
+            ? ` (${(contentLen / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo)`
+            : ` (${Math.round(contentLen / 1024)} Ko)`)
+        : '';
+      showToast(`Sourate ${cur} (${fr}) par ${rec.shortName} sauvegardée hors ligne${sizeText} !`);
+    } catch (_) {
+      showToast(`Échec du téléchargement de ${fr} (${rec.shortName}). Vérifiez votre connexion ou l'espace disponible.`);
+    } finally {
+      quranReciter.downloadingKey = null;
+      if (!quranReciter.playing && !quranReciter.paused && !quranReciter.loading) {
+        quranReciter.statusText = '';
+      }
+      syncQuranReciterUI();
+    }
+  }
+
+  /* ---------- Minuteur de sommeil Coran, Favoris ★, Recherche 114 sourates & Versets Mushaf ---------- */
+  const QURAN_VERSES_CACHE_NAME = 'ma-journee-quran-verses-v1';
+  const QURAN_VERSES_API_BASE = 'https://api.alquran.cloud/v1/surah/';
+  const QURAN_FEATURED_SURAHS = [1, 18, 36, 55, 56, 67];
+
+  const quranSleep = {
+    mode: 'off', // 'off' | '10' | '20' | '30' | '60' | 'surah'
+    endsAt: 0,
+    fading: false
+  };
+
+  const quranVerses = {
+    open: false,
+    loadedSurah: null,
+    arabicOnly: false,
+    fontSizeRem: 1.58,
+    bundledData: null,
+    fetchToken: 0
+  };
+
+  function syncQuranSleepUI() {
+    if (dom.selectQuranSleep) {
+      dom.selectQuranSleep.value = quranSleep.mode;
+    }
+    if (!dom.quranSleepBadge) return;
+    if (quranSleep.mode === 'off') {
+      dom.quranSleepBadge.hidden = true;
+      return;
+    }
+    dom.quranSleepBadge.hidden = false;
+    if (quranSleep.mode === 'surah') {
+      dom.quranSleepBadge.textContent = '🌙 Fin sourate';
+    } else {
+      const remainSec = Math.max(0, Math.ceil((quranSleep.endsAt - Date.now()) / 1000));
+      dom.quranSleepBadge.textContent = `🌙 ${formatAudioTime(remainSec)}`;
+    }
+  }
+
+  function setQuranSleepTimer(mode, silent = false) {
+    const valid = ['off', '10', '20', '30', '60', 'surah'];
+    const clean = valid.includes(String(mode)) ? String(mode) : 'off';
+    quranSleep.mode = clean;
+    quranSleep.fading = false;
+    if (clean === 'off' || clean === 'surah') {
+      quranSleep.endsAt = 0;
+    } else {
+      quranSleep.endsAt = Date.now() + Number(clean) * 60 * 1000;
+    }
+    syncQuranSleepUI();
+    if (!silent) {
+      if (clean === 'off') showToast('Minuteur de sommeil désactivé.');
+      else if (clean === 'surah') showToast('La récitation s\'arrêtera automatiquement à la fin de cette sourate.');
+      else showToast(`Minuteur de sommeil réglé sur ${clean} minutes.`);
+    }
+  }
+
+  function fadeOutAndPauseQuranForSleep() {
+    if (quranSleep.fading) return;
+    quranSleep.fading = true;
+    const audio = quranReciter.audioEl;
+    if (!audio || !quranReciter.playing) {
+      setQuranSleepTimer('off', true);
+      return;
+    }
+    let step = 0;
+    const totalSteps = 10;
+    const startVol = Number.isFinite(audio.volume) ? audio.volume : 1;
+    const fadeId = setInterval(() => {
+      step += 1;
+      try {
+        audio.volume = Math.max(0, startVol * (1 - step / totalSteps));
+      } catch (_) {}
+      if (step >= totalSteps) {
+        clearInterval(fadeId);
+        pauseQuranRecitation();
+        try { audio.volume = 1; } catch (_) {}
+        setQuranSleepTimer('off', true);
+        showToast('Minuteur de sommeil écoulé · bonne nuit !');
+      }
+    }, 200);
+  }
+
+  function tickQuranSleepTimer() {
+    if (quranSleep.mode === 'off') return;
+    if (quranSleep.mode === 'surah') {
+      syncQuranSleepUI();
+      return;
+    }
+    if (quranSleep.endsAt > 0 && Date.now() >= quranSleep.endsAt) {
+      fadeOutAndPauseQuranForSleep();
+    } else {
+      syncQuranSleepUI();
+    }
+  }
+
+  function jumpToQuranSurah(surahNum) {
+    const clean = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
+    const wasReciting = quranReciter.playing || quranReciter.loading;
+    state.quran.surah = clean;
+    state.quran.page = QURAN_SURAHS[clean - 1][4];
+    saveState();
+    renderQuranWird();
+    triggerVibration(12);
+    if (wasReciting) {
+      playQuranRecitation(clean);
+    } else if (quranReciter.paused) {
+      stopQuranRecitation(true);
+    }
+  }
+
+  function toggleQuranSurahFavorite() {
+    const cur = Math.max(1, Math.min(114, state.quran?.surah || 1));
+    if (!Array.isArray(state.quran.favorites)) state.quran.favorites = [];
+    const idx = state.quran.favorites.indexOf(cur);
+    const [fr] = QURAN_SURAHS[cur - 1];
+    if (idx >= 0) {
+      state.quran.favorites.splice(idx, 1);
+      showToast(`Sourate ${fr} retirée des favoris.`);
+    } else {
+      state.quran.favorites.unshift(cur);
+      state.quran.favorites = [...new Set(state.quran.favorites)].slice(0, 20);
+      showToast(`Sourate ${fr} ajoutée aux favoris ★`);
+    }
+    saveState();
+    triggerVibration(12);
+    renderQuranQuickSurahs();
+    syncQuranFavoriteBtn();
+  }
+
+  function syncQuranFavoriteBtn() {
+    if (!dom.btnQuranFavSurah) return;
+    const cur = Math.max(1, Math.min(114, state.quran?.surah || 1));
+    const isFav = Array.isArray(state.quran?.favorites) && state.quran.favorites.includes(cur);
+    dom.btnQuranFavSurah.classList.toggle('is-fav', isFav);
+    dom.btnQuranFavSurah.setAttribute('aria-pressed', String(isFav));
+    dom.btnQuranFavSurah.textContent = isFav ? '★' : '☆';
+    dom.btnQuranFavSurah.setAttribute('aria-label', isFav ? 'Retirer cette sourate des favoris' : 'Ajouter cette sourate aux favoris');
+  }
+
+  function renderQuranQuickSurahs() {
+    if (!dom.quranQuickSurahsStrip || !state.quran) return;
+    const cur = Math.max(1, Math.min(114, state.quran.surah || 1));
+    const favs = Array.isArray(state.quran.favorites) ? state.quran.favorites : [];
+    const isFriday = new Date().getDay() === 5;
+
+    const ordered = [];
+    const seen = new Set();
+    // Si vendredi, mettre Al-Kahf (18) tout devant pour un accès Jumu'ah en 1 tap
+    if (isFriday) {
+      ordered.push({ num: 18, isFav: favs.includes(18), fridayKahf: true });
+      seen.add(18);
+    }
+    for (const f of favs) {
+      if (!seen.has(f)) {
+        ordered.push({ num: f, isFav: true, fridayKahf: false });
+        seen.add(f);
+      }
+    }
+    for (const feat of QURAN_FEATURED_SURAHS) {
+      if (!seen.has(feat)) {
+        ordered.push({ num: feat, isFav: false, fridayKahf: false });
+        seen.add(feat);
+      }
+    }
+
+    dom.quranQuickSurahsStrip.innerHTML = '';
+    for (const item of ordered) {
+      const [fr] = QURAN_SURAHS[item.num - 1];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'quran-quick-chip';
+      if (item.num === cur) chip.classList.add('is-active');
+      else if (item.fridayKahf) chip.classList.add('is-friday-kahf');
+      else if (item.isFav) chip.classList.add('is-fav-chip');
+
+      const prefix = item.fridayKahf ? '☀ Vendredi · ' : (item.isFav ? '★ ' : '');
+      chip.textContent = `${prefix}${fr}`;
+      chip.addEventListener('click', () => jumpToQuranSurah(item.num));
+      dom.quranQuickSurahsStrip.appendChild(chip);
+    }
+  }
+
+  function normalizeQuranSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/['’\-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function renderQuranSearchResults(rawQuery) {
+    if (!dom.quranSearchResults) return;
+    const q = String(rawQuery || '').trim();
+    if (dom.btnClearQuranSearch) dom.btnClearQuranSearch.hidden = !q;
+    if (!q) {
+      dom.quranSearchResults.hidden = true;
+      dom.quranSearchResults.innerHTML = '';
+      return;
+    }
+    const normQ = normalizeQuranSearchText(q);
+    const matches = [];
+    for (let i = 0; i < QURAN_SURAHS.length; i++) {
+      const num = i + 1;
+      const [fr, ar, meaning, verses] = QURAN_SURAHS[i];
+      const haystack = `${num} ${normalizeQuranSearchText(fr)} ${normalizeQuranSearchText(meaning)}`;
+      if (haystack.includes(normQ) || ar.includes(q)) {
+        matches.push({ num, fr, ar, meaning, verses });
+        if (matches.length >= 12) break;
+      }
+    }
+
+    dom.quranSearchResults.innerHTML = '';
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'quran-verses-loading';
+      empty.textContent = 'Aucune sourate trouvée.';
+      dom.quranSearchResults.appendChild(empty);
+      dom.quranSearchResults.hidden = false;
+      return;
+    }
+
+    for (const m of matches) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quran-search-item';
+      const left = document.createElement('span');
+      left.className = 'quran-search-item-main';
+      const title = document.createElement('strong');
+      title.textContent = `${m.num}. ${m.fr}`;
+      const sub = document.createElement('span');
+      sub.textContent = `${m.meaning} · ${m.verses} versets`;
+      left.append(title, sub);
+      const arSpan = document.createElement('span');
+      arSpan.className = 'quran-search-item-ar';
+      arSpan.setAttribute('dir', 'rtl');
+      arSpan.setAttribute('lang', 'ar');
+      arSpan.textContent = m.ar;
+      btn.append(left, arSpan);
+      btn.addEventListener('click', () => {
+        if (dom.inputQuranSearch) dom.inputQuranSearch.value = '';
+        renderQuranSearchResults('');
+        jumpToQuranSurah(m.num);
+      });
+      dom.quranSearchResults.appendChild(btn);
+    }
+    dom.quranSearchResults.hidden = false;
+  }
+
+  async function ensureBundledQuranVerses() {
+    if (quranVerses.bundledData) return quranVerses.bundledData;
+    try {
+      const resp = await fetch('./quran-verses-short.json');
+      if (resp && resp.ok) {
+        quranVerses.bundledData = await resp.json();
+      }
+    } catch (_) {}
+    return quranVerses.bundledData || {};
+  }
+
+  function renderQuranVersesList(surahNum, verses, sourceBadge) {
+    if (!dom.quranVersesList || !dom.quranVersesTitle) return;
+    const [fr, , meaning] = QURAN_SURAHS[surahNum - 1];
+    dom.quranVersesTitle.textContent = `Sourate ${surahNum} · ${fr} (${meaning})`;
+    if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = sourceBadge;
+    dom.quranVersesList.style.setProperty('--verse-ar-size', `${quranVerses.fontSizeRem.toFixed(2)}rem`);
+    dom.quranVersesList.classList.toggle('is-arabic-only', quranVerses.arabicOnly);
+    if (dom.btnQuranVersesLang) {
+      dom.btnQuranVersesLang.textContent = quranVerses.arabicOnly ? 'Arabe seul' : 'Arabe + Français';
+    }
+
+    dom.quranVersesList.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (const v of verses) {
+      const item = document.createElement('article');
+      item.className = 'quran-verse-item';
+      item.setAttribute('role', 'listitem');
+
+      const arP = document.createElement('p');
+      arP.className = 'quran-verse-ar';
+      arP.setAttribute('dir', 'rtl');
+      arP.setAttribute('lang', 'ar');
+      arP.textContent = v.ar + ' ';
+      const numBadge = document.createElement('span');
+      numBadge.className = 'quran-verse-num';
+      numBadge.textContent = String(v.n);
+      arP.appendChild(numBadge);
+
+      const frP = document.createElement('p');
+      frP.className = 'quran-verse-fr';
+      frP.textContent = `${v.n}. ${v.fr}`;
+
+      item.append(arP, frP);
+      frag.appendChild(item);
+    }
+    dom.quranVersesList.appendChild(frag);
+    quranVerses.loadedSurah = surahNum;
+  }
+
+  async function loadAndRenderQuranVerses(surahNum) {
+    if (!dom.quranVersesList || !dom.quranVersesPanel) return;
+    const clean = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
+    const token = ++quranVerses.fetchToken;
+    const [fr] = QURAN_SURAHS[clean - 1];
+    if (dom.quranVersesTitle) dom.quranVersesTitle.textContent = `Sourate ${clean} · ${fr}`;
+
+    // 1. Sourates courtes pré-intégrées hors ligne (1, 108-114)
+    const bundled = await ensureBundledQuranVerses();
+    if (quranVerses.fetchToken !== token) return;
+    if (Array.isArray(bundled[String(clean)]) && bundled[String(clean)].length) {
+      renderQuranVersesList(clean, bundled[String(clean)], '✓ Intégrée hors ligne');
+      return;
+    }
+
+    // 2. Cache hors ligne utilisateur (ma-journee-quran-verses-v1)
+    const apiUrl = `${QURAN_VERSES_API_BASE}${clean}/editions/quran-uthmani,fr.hamidullah`;
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(QURAN_VERSES_CACHE_NAME);
+        const cached = await cache.match(apiUrl);
+        if (quranVerses.fetchToken !== token) return;
+        if (cached) {
+          const parsed = await cached.json();
+          const arAyahs = parsed?.data?.[0]?.ayahs || [];
+          const frAyahs = parsed?.data?.[1]?.ayahs || [];
+          if (arAyahs.length) {
+            const list = arAyahs.map((a, idx) => ({ n: a.numberInSurah, ar: a.text, fr: frAyahs[idx]?.text || '' }));
+            renderQuranVersesList(clean, list, '✓ En cache hors ligne');
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. Chargement en ligne + mise en cache hors ligne automatique
+    if (!navigator.onLine) {
+      dom.quranVersesList.innerHTML = '';
+      const msg = document.createElement('div');
+      msg.className = 'quran-verses-loading';
+      msg.textContent = 'Connectez-vous une fois pour charger les versets de cette sourate hors ligne (Al-Fâtiha et les sourates 108 à 114 sont déjà intégrées).';
+      dom.quranVersesList.appendChild(msg);
+      if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = 'Hors ligne';
+      return;
+    }
+
+    dom.quranVersesList.innerHTML = '';
+    const loadingEl = document.createElement('div');
+    loadingEl.className = 'quran-verses-loading';
+    loadingEl.textContent = `Chargement des versets de ${fr}...`;
+    dom.quranVersesList.appendChild(loadingEl);
+    if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = 'Chargement...';
+
+    try {
+      const resp = await fetch(apiUrl, { mode: 'cors' });
+      if (!resp.ok) throw new Error('verses_http');
+      if (typeof caches !== 'undefined') {
+        try {
+          const cache = await caches.open(QURAN_VERSES_CACHE_NAME);
+          await cache.put(apiUrl, resp.clone());
+        } catch (_) {}
+      }
+      const parsed = await resp.json();
+      if (quranVerses.fetchToken !== token) return;
+      const arAyahs = parsed?.data?.[0]?.ayahs || [];
+      const frAyahs = parsed?.data?.[1]?.ayahs || [];
+      const list = arAyahs.map((a, idx) => ({ n: a.numberInSurah, ar: a.text, fr: frAyahs[idx]?.text || '' }));
+      renderQuranVersesList(clean, list, '✓ Sauvegardée hors ligne');
+    } catch (_) {
+      if (quranVerses.fetchToken !== token) return;
+      dom.quranVersesList.innerHTML = '';
+      const errEl = document.createElement('div');
+      errEl.className = 'quran-verses-loading';
+      errEl.textContent = 'Impossible de charger les versets pour le moment. Vérifiez votre connexion.';
+      dom.quranVersesList.appendChild(errEl);
+      if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = 'Erreur';
+    }
+  }
+
+  function toggleQuranVersesPanel(forceState = null) {
+    if (!dom.quranVersesPanel || !dom.btnQuranToggleVerses) return;
+    quranVerses.open = typeof forceState === 'boolean' ? forceState : !quranVerses.open;
+    dom.quranVersesPanel.hidden = !quranVerses.open;
+    dom.btnQuranToggleVerses.classList.toggle('is-open', quranVerses.open);
+    dom.btnQuranToggleVerses.setAttribute('aria-expanded', String(quranVerses.open));
+    dom.btnQuranToggleVerses.textContent = quranVerses.open ? '📖 Masquer les versets' : '📖 Lire les versets';
+    if (quranVerses.open) {
+      loadAndRenderQuranVerses(state.quran?.surah || 1);
+      setTimeout(() => {
+        if (dom.quranVersesPanel && !dom.quranVersesPanel.hidden) {
+          dom.quranVersesPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 90);
+    }
+  }
+
+  /* ---------- Guide vocal d'annonce sourate par sourate (114 sourates, voix française 100 % hors ligne) ---------- */
+  const quranGuide = {
+    active: false,
+    isTour: false,
+    token: 0,
+    audioEl: null,
+    blobUrl: null,
+    guardTimer: null,
+    statusText: ''
+  };
+
+  function getJuzForPage(page) {
+    if (page <= 21) return 1;
+    if (page >= 582) return 30;
+    return Math.min(30, Math.floor((page - 2) / 20) + 1);
+  }
+
+  function findSurahForPage(page) {
+    let found = 1;
+    for (let i = 0; i < QURAN_SURAHS.length; i++) {
+      if (QURAN_SURAHS[i][4] <= page) found = i + 1;
+      else break;
+    }
+    return found;
+  }
+
+  function syncQuranGuideUI() {
+    if (dom.quranSurahSpotlight) {
+      dom.quranSurahSpotlight.classList.toggle('is-speaking', quranGuide.active);
+    }
+    if (dom.btnQuranSpeakSurah) {
+      dom.btnQuranSpeakSurah.classList.toggle('is-speaking', quranGuide.active && !quranGuide.isTour);
+    }
+    if (dom.btnQuranSpeakLabel) {
+      dom.btnQuranSpeakLabel.textContent = quranGuide.active && !quranGuide.isTour ? 'Arrêter' : 'Annoncer (FR)';
+    }
+    if (dom.btnQuranTour) {
+      dom.btnQuranTour.classList.toggle('is-active', quranGuide.active && quranGuide.isTour);
+      dom.btnQuranTour.textContent = quranGuide.active && quranGuide.isTour ? '⏹ Arrêter' : '▶ Index 1→114';
+    }
+    if (dom.toggleQuranAutoVoice) {
+      dom.toggleQuranAutoVoice.checked = state?.settings?.quranAutoVoice !== false;
+    }
+    updateQuranStatusBanner();
+  }
+
+  function stopQuranGuide(silent = false) {
+    const wasActive = quranGuide.active;
+    quranGuide.token += 1;
+    quranGuide.active = false;
+    quranGuide.isTour = false;
+    quranGuide.statusText = '';
+    if (quranGuide.guardTimer) {
+      clearInterval(quranGuide.guardTimer);
+      quranGuide.guardTimer = null;
+    }
+    if (quranGuide.audioEl) {
+      try { quranGuide.audioEl.pause(); } catch (_) {}
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    syncQuranGuideUI();
+    if (wasActive && !silent) triggerVibration(12);
+  }
+
+  async function ensureQuranGuideAudio() {
+    if (quranGuide.audioEl) return quranGuide.audioEl;
+    let srcUrl = './quran-guide-114.mp3';
+    if (!quranGuide.blobUrl) {
+      try {
+        const resp = await fetch(srcUrl);
+        if (resp.ok) {
+          const blob = await resp.blob();
+          quranGuide.blobUrl = URL.createObjectURL(blob);
+          srcUrl = quranGuide.blobUrl;
+        }
+      } catch (_) {}
+    } else {
+      srcUrl = quranGuide.blobUrl;
+    }
+    const audio = new Audio(srcUrl);
+    audio.preload = 'auto';
+    quranGuide.audioEl = audio;
+    return audio;
+  }
+
+  function speakQuranFallbackTTS(surahNum, token, onDone) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onDone();
+      return;
+    }
+    const [fr, , meaning, verses, page, rev] = QURAN_SURAHS[surahNum - 1];
+    const revLabel = rev === 'D' ? 'Médinoise' : 'Mecquoise';
+    const text = `Sourate ${surahNum}, ${fr}, ${meaning}. ${revLabel}, ${verses} versets, page ${page}.`;
+    const utter = new SpeechSynthesisUtterance(text);
+    const voice = findFrenchSpeechVoice(false);
+    if (voice) utter.voice = voice;
+    utter.lang = voice?.lang || 'fr-FR';
+    utter.rate = 0.88;
+    utter.onend = () => { if (quranGuide.token === token) onDone(); };
+    utter.onerror = () => { if (quranGuide.token === token) onDone(); };
+    try { window.speechSynthesis.speak(utter); } catch (_) { onDone(); }
+  }
+
+  async function speakQuranSurah(surahNum, isTour = false) {
+    const cleanNum = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
+    if (adhanPlayer.playing) {
+      showToast('L\'Adhan est en cours de lecture.');
+      return;
+    }
+    if (!state.settings.soundEnabled) {
+      showToast('Activez « Son des rappels » dans Réglages pour entendre le guide vocal.');
+      return;
+    }
+
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranGuide(true);
+    stopQuranRecitation(true);
+    ensureAudioContext();
+
+    const token = quranGuide.token;
+    const [fr, , meaning, verses, page, rev] = QURAN_SURAHS[cleanNum - 1];
+    const revLabel = rev === 'D' ? 'Médinoise' : 'Mecquoise';
+
+    quranGuide.active = true;
+    quranGuide.isTour = isTour;
+    quranGuide.statusText = `Sourate ${cleanNum}/114 · ${fr} (${meaning}) · ${revLabel}, ${verses} versets, p. ${page}`;
+    syncQuranGuideUI();
+
+    const onSegmentDone = () => {
+      if (quranGuide.token !== token) return;
+      if (isTour && cleanNum < 114) {
+        setTimeout(() => {
+          if (quranGuide.token !== token) return;
+          const nextNum = cleanNum + 1;
+          state.quran.surah = nextNum;
+          state.quran.page = QURAN_SURAHS[nextNum - 1][4];
+          saveState();
+          renderQuranWird();
+          speakQuranSurah(nextNum, true);
+        }, 700);
+      } else {
+        stopQuranGuide(true);
+        if (isTour) showToast('Guidage des 114 sourates terminé.');
+      }
+    };
+
+    const range = QURAN_GUIDE_TIMESTAMPS[cleanNum - 1];
+    if (!Array.isArray(range) || range.length < 2) {
+      speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
+      return;
+    }
+
+    try {
+      const audio = await ensureQuranGuideAudio();
+      if (quranGuide.token !== token || adhanPlayer.playing) return;
+
+      const [startSec, endSec] = range;
+      const seekAndPlay = async () => {
+        if (quranGuide.token !== token) return;
+        try {
+          audio.currentTime = startSec;
+          audio.playbackRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+            ? Number(state.settings.duaSpeechRate)
+            : 1;
+          await audio.play();
+          quranGuide.guardTimer = setInterval(() => {
+            if (quranGuide.token !== token) {
+              clearInterval(quranGuide.guardTimer);
+              quranGuide.guardTimer = null;
+              return;
+            }
+            if (audio.ended || (audio.currentTime >= endSec + 0.14)) {
+              clearInterval(quranGuide.guardTimer);
+              quranGuide.guardTimer = null;
+              try { audio.pause(); } catch (_) {}
+              onSegmentDone();
+            }
+          }, 60);
+        } catch (_) {
+          if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
+        }
+      };
+
+      if (audio.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        audio.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        audio.addEventListener('error', () => {
+          if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
+        }, { once: true });
+        audio.load();
+      }
+    } catch (_) {
+      if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
+    }
+  }
+
+  function stepQuranSurah(delta) {
+    const wasReciting = quranReciter.playing || quranReciter.loading;
+    const cur = state.quran?.surah || 1;
+    const next = cur + delta < 1 ? 114 : (cur + delta > 114 ? 1 : cur + delta);
+    state.quran.surah = next;
+    state.quran.page = QURAN_SURAHS[next - 1][4];
+    saveState();
+    renderQuranWird();
+    triggerVibration(14);
+    if (wasReciting) {
+      playQuranRecitation(next);
+    } else {
+      if (quranReciter.paused) stopQuranRecitation(true);
+      if (state.settings.quranAutoVoice !== false && state.settings.soundEnabled && !adhanPlayer.playing) {
+        speakQuranSurah(next, false);
+      }
+    }
+  }
+
+  function populateQuranSurahSelect() {
+    if (!dom.selectQuranSurah) return;
+    dom.selectQuranSurah.innerHTML = '';
+    QURAN_SURAHS.forEach(([fr, ar, meaning, verses], idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx + 1);
+      opt.textContent = `${idx + 1}. ${fr} (${meaning}) — ${ar} · ${verses} v.`;
+      dom.selectQuranSurah.appendChild(opt);
+    });
+  }
+
+  function computeQuranStreak() {
+    const dates = new Set(state.quran?.readDates || []);
+    const todayKey = formatDateKey();
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+    let cursor = dates.has(todayKey) ? todayKey : (dates.has(yesterdayKey) ? yesterdayKey : null);
+    let streak = 0;
+    while (cursor && dates.has(cursor)) {
+      streak++;
+      cursor = shiftDateKey(cursor, -1);
+    }
+    return streak;
+  }
+
+  function renderQuranWird() {
+    if (!dom.quranDailyPill || !state.quran) return;
+    const q = state.quran;
+    const todayKey = formatDateKey();
+    if (q.lastDate !== todayKey) {
+      q.pagesToday = 0;
+      q.lastDate = todayKey;
+    }
+
+    const surahNum = Math.max(1, Math.min(114, q.surah || 1));
+    const [fr, ar, meaning, verses, startPage, rev] = QURAN_SURAHS[surahNum - 1];
+    const revLabel = rev === 'D' ? 'Médinoise' : 'Mecquoise';
+    const juz = getJuzForPage(q.page || startPage);
+
+    if (dom.quranSurahNumBadge) dom.quranSurahNumBadge.textContent = `Sourate ${surahNum} / 114`;
+    if (dom.quranSurahRevBadge) dom.quranSurahRevBadge.textContent = `${revLabel} · ${verses} versets`;
+    if (dom.quranSurahAr) dom.quranSurahAr.textContent = `سُورَةُ ${ar}`;
+    if (dom.quranSurahFr) dom.quranSurahFr.textContent = `${fr} — ${meaning}`;
+    if (dom.quranSurahMeta) dom.quranSurahMeta.textContent = `Début page ${startPage} · Juz ${juz}`;
+
+    const pct = Math.min(100, Math.round((q.page / 604) * 100));
+    const streak = computeQuranStreak();
+
+    dom.quranDailyPill.textContent = `${q.pagesToday} / ${q.dailyGoal} pages`;
+    dom.quranKhatmaLabel.textContent = `Page ${q.page} / 604 · ${pct} % de la Khatma`;
+    dom.quranStreakLabel.textContent = `Série : ${streak} j`;
+    dom.quranKhatmaFill.style.width = `${pct}%`;
+
+    if (dom.selectQuranSurah) dom.selectQuranSurah.value = String(surahNum);
+    if (dom.inputQuranPage) dom.inputQuranPage.value = String(q.page);
+    if (dom.selectQuranGoal) dom.selectQuranGoal.value = String(q.dailyGoal);
+    if (dom.quranWirdSurahSummary) {
+      dom.quranWirdSurahSummary.textContent = `Sourate ${surahNum} · ${fr} (Page ${q.page} · Juz ${juz})`;
+    }
+    hydrateQuranOfflineCacheIndex();
+    syncQuranReciterUI();
+    syncQuranGuideUI();
+    syncQuranFavoriteBtn();
+    syncQuranSleepUI();
+    renderQuranQuickSurahs();
+    if (quranVerses.open && quranVerses.loadedSurah !== surahNum) {
+      loadAndRenderQuranVerses(surahNum);
+    }
+  }
+
+  function advanceQuranPages(delta, fxOrigin = null) {
+    const q = state.quran;
+    const todayKey = formatDateKey();
+    if (q.lastDate !== todayKey) {
+      q.pagesToday = 0;
+      q.lastDate = todayKey;
+    }
+
+    const prevToday = q.pagesToday;
+    const rawNextPage = q.page + delta;
+    let completedKhatma = false;
+    if (rawNextPage > 604) {
+      q.page = ((rawNextPage - 1) % 604) + 1;
+      completedKhatma = true;
+    } else {
+      q.page = rawNextPage;
+    }
+    q.surah = findSurahForPage(q.page);
+
+    q.pagesToday = Math.min(604, q.pagesToday + delta);
+    if (!q.readDates.includes(todayKey)) {
+      q.readDates.push(todayKey);
+      q.readDates = [...new Set(q.readDates)].sort().slice(-400);
+    }
+
+    saveState();
+    renderQuranWird();
+
+    if (completedKhatma) {
+      playCompletionSparkle();
+      triggerVibration([25, 50, 35]);
+      if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, true);
+      showToast('Ma sha Allah ! Khatma complète (604 pages) — qu\'Allah accepte votre lecture !');
+    } else if (prevToday < q.dailyGoal && q.pagesToday >= q.dailyGoal) {
+      playCompletionSparkle();
+      triggerVibration([22, 40, 28]);
+      if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, true);
+      showToast(`Bravo ! Objectif Coran du jour atteint (${q.pagesToday} pages).`);
+    } else {
+      playTasbihBeadClick();
+      triggerVibration(14);
+      showToast(`+${delta} page${delta > 1 ? 's' : ''} enregistrée${delta > 1 ? 's' : ''} (Page ${q.page}).`);
+    }
+  }
+
+  function renderAdhkar() {
+    if (!dom.adhkarList || !state.adhkar) return;
+    const todayKey = formatDateKey();
+    if (state.adhkar.lastDate !== todayKey) {
+      state.adhkar = createDefaultAdhkarState();
+    }
+
+    const periodMap = state.adhkar[currentAdhkarPeriod] || {};
+    dom.adhkarPeriodBtns.forEach((btn) => {
+      const active = btn.dataset.adhkarPeriod === currentAdhkarPeriod;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    let doneCount = 0;
+    dom.adhkarList.innerHTML = '';
+    const fragment = document.createDocumentFragment();
+
+    for (const item of ADHKAR_ITEMS) {
+      const cur = Math.min(item.target, periodMap[item.id] || 0);
+      const isDone = cur >= item.target;
+      if (isDone) doneCount++;
+
+      const row = document.createElement('article');
+      row.className = `adhkar-item${isDone ? ' is-done' : ''}`;
+      row.setAttribute('role', 'listitem');
+
+      const arEl = document.createElement('p');
+      arEl.className = 'adhkar-ar';
+      arEl.setAttribute('dir', 'rtl');
+      arEl.setAttribute('lang', 'ar');
+      arEl.textContent = item.ar;
+
+      const frEl = document.createElement('p');
+      frEl.className = 'adhkar-fr';
+      frEl.textContent = item.fr;
+
+      const bottom = document.createElement('div');
+      bottom.className = 'adhkar-row-bottom';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'adhkar-title';
+      titleEl.textContent = item.title;
+
+      const tapBtn = document.createElement('button');
+      tapBtn.type = 'button';
+      tapBtn.className = 'adhkar-tap-btn';
+      tapBtn.textContent = isDone ? `✓ ${item.target}/${item.target}` : `${cur} / ${item.target}`;
+      tapBtn.setAttribute('aria-label', `${item.title} : ${cur} sur ${item.target}`);
+      tapBtn.addEventListener('click', () => {
+        const rect = tapBtn.getBoundingClientRect();
+        tapAdhkarItem(item, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      });
+
+      bottom.append(titleEl, tapBtn);
+      row.append(arEl, frEl, bottom);
+      fragment.appendChild(row);
+    }
+
+    dom.adhkarList.appendChild(fragment);
+    if (dom.adhkarProgressPill) {
+      dom.adhkarProgressPill.textContent = `${doneCount} / ${ADHKAR_ITEMS.length}`;
+    }
+  }
+
+  function tapAdhkarItem(item, fxOrigin = null) {
+    ensureAudioContext();
+    const todayKey = formatDateKey();
+    if (state.adhkar.lastDate !== todayKey) {
+      state.adhkar = createDefaultAdhkarState();
+    }
+    const map = state.adhkar[currentAdhkarPeriod];
+    const cur = map[item.id] || 0;
+    if (cur >= item.target) {
+      map[item.id] = 0;
+      saveState();
+      renderAdhkar();
+      triggerVibration(10);
+      return;
+    }
+
+    map[item.id] = cur + 1;
+    saveState();
+    renderAdhkar();
+
+    const allDone = ADHKAR_ITEMS.every((it) => (map[it.id] || 0) >= it.target);
+    if (allDone && map[item.id] === item.target) {
+      playCompletionSparkle();
+      triggerVibration([24, 45, 34]);
+      if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, true);
+      showToast(`Ma sha Allah ! Adhkar du ${currentAdhkarPeriod === 'morning' ? 'matin' : 'soir'} terminés.`);
+    } else if (map[item.id] === item.target) {
+      playCompletionSparkle();
+      triggerVibration(20);
+      if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, false);
+    } else {
+      playTasbihBeadClick();
+      triggerVibration(12);
+    }
+  }
+
+  function resetAdhkarPeriod() {
+    state.adhkar[currentAdhkarPeriod] = {};
+    saveState();
+    renderAdhkar();
+    triggerVibration(12);
+    showToast(`Adhkar du ${currentAdhkarPeriod === 'morning' ? 'matin' : 'soir'} réinitialisés.`);
+  }
+
+  /* ---------- Bilan du soir & Gratitude privée (100 % hors ligne) ---------- */
+  function openEveningReviewModal() {
+    if (!dom.eveningReviewModal) return;
+    const todayKey = formatDateKey();
+    const todayTasks = state.tasks.filter((t) => (t.scheduledFor || 'today') === 'today');
+    const doneTasks = todayTasks.filter((t) => t.completed).length;
+    const remainingOnce = todayTasks.filter((t) => !t.completed && t.recurrence === 'once').length;
+    const donePrayers = getTodayCompletedPrayers().length;
+    const focusMin = getFocusMinutesToday();
+
+    dom.eveningTasksStat.textContent = `${doneTasks} / ${todayTasks.length}`;
+    dom.eveningPrayersStat.textContent = `${donePrayers} / 5`;
+    dom.eveningFocusStat.textContent = formatShortDuration(focusMin);
+
+    if (dom.btnCarryoverTomorrow) {
+      dom.btnCarryoverTomorrow.hidden = remainingOnce === 0;
+      dom.btnCarryoverTomorrow.textContent = `→ Reporter les ${remainingOnce} tâche${remainingOnce > 1 ? 's' : ''} restante${remainingOnce > 1 ? 's' : ''} à demain`;
+    }
+
+    if (dom.eveningGratitudeInput) {
+      dom.eveningGratitudeInput.value = state.gratitudes?.[todayKey] || '';
+    }
+
+    // Affiche les 5 dernières notes de gratitude privées
+    const entries = Object.entries(state.gratitudes || {})
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .slice(0, 5);
+    if (dom.gratitudeHistoryWrap && dom.gratitudeHistoryList) {
+      dom.gratitudeHistoryWrap.hidden = entries.length === 0;
+      dom.gratitudeHistoryList.innerHTML = '';
+      for (const [dateKey, text] of entries) {
+        const card = document.createElement('div');
+        card.className = 'gratitude-entry';
+        const dEl = document.createElement('span');
+        dEl.className = 'gratitude-entry-date';
+        const [y, m, d] = dateKey.split('-').map(Number);
+        dEl.textContent = formatFrenchLongDate(new Date(y, m - 1, d));
+        const pEl = document.createElement('p');
+        pEl.textContent = text;
+        card.append(dEl, pEl);
+        dom.gratitudeHistoryList.appendChild(card);
+      }
+    }
+
+    dom.eveningReviewModal.hidden = false;
+  }
+
+  function closeEveningReviewModal() {
+    if (dom.eveningReviewModal) dom.eveningReviewModal.hidden = true;
+  }
+
+  function saveEveningReview() {
+    const todayKey = formatDateKey();
+    const txt = (dom.eveningGratitudeInput?.value || '').trim().slice(0, 320);
+    if (!state.gratitudes) state.gratitudes = {};
+    if (txt) {
+      state.gratitudes[todayKey] = txt;
+      showToast('Bilan et gratitude du jour enregistrés.');
+    } else {
+      delete state.gratitudes[todayKey];
+      showToast('Note du jour effacée.');
+    }
+    saveState();
+    renderHeaderAndProgress();
+    closeEveningReviewModal();
+    triggerVibration(16);
+  }
+
+  /* ---------- Sécurité, Code PIN utilisateur & Espace Admin caché (PBKDF2-SHA256 + anti-force brute) ---------- */
+  const PIN_GUARD_KEY = 'ma_journee_pin_guard_v1';
+  const ADMIN_HASH_KEY = 'ma_journee_admin_hash_v1';
+  const PIN_PBKDF2_ITERATIONS = 100000;
+  let lastHiddenAt = 0;
+  let adminSessionUnlocked = false;
+  let adminTapCount = 0;
+  let adminTapResetTimer = null;
+
+  const pinState = {
+    mode: 'unlock', // 'unlock' | 'verify-change' | 'setup' | 'confirm' | 'disable' | 'admin-setup' | 'admin-confirm' | 'admin-unlock' | 'admin-verify-change'
+    buffer: '',
+    firstEntry: '',
+    busy: false,
+    lockTimer: null
+  };
+
+  function getStoredAdminHash() {
+    try {
+      const h = localStorage.getItem(ADMIN_HASH_KEY);
+      return typeof h === 'string' && h.length >= 8 ? h : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setStoredAdminHash(hash) {
+    try {
+      if (hash) localStorage.setItem(ADMIN_HASH_KEY, hash);
+      else localStorage.removeItem(ADMIN_HASH_KEY);
+    } catch (_) {}
+  }
+
+  function closeAdminSession(silent = false) {
+    adminSessionUnlocked = false;
+    if (dom.adminPanelCard) dom.adminPanelCard.hidden = true;
+    if (!silent) showToast('Mode Admin fermé.');
+  }
+
+  async function refreshAdminDiagnostics() {
+    if (!dom.adminPanelCard) return;
+    dom.adminPanelCard.hidden = !adminSessionUnlocked;
+    if (!adminSessionUnlocked) return;
+
+    updateConnectivityUI();
+
+    // Taille localStorage + nombre de tâches
+    let storageKb = 0;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || '';
+      storageKb = (new Blob([raw]).size / 1024).toFixed(1);
+    } catch (_) {}
+    if (dom.storageTasksCount) {
+      dom.storageTasksCount.textContent = `${state.tasks.length} tâches · ${storageKb} Ko`;
+    }
+
+    // Diagnostic Prières (coordonnées GPS & UTC)
+    if (dom.adminPrayerDiagText && state.prayers) {
+      const p = state.prayers;
+      const tz = prayerCache.today ? prayerCache.today.tzHours : (-new Date().getTimezoneOffset() / 60);
+      const tzSign = tz >= 0 ? '+' : '';
+      const cityLabel = p.label || 'Position actuelle';
+      dom.adminPrayerDiagText.textContent = `${cityLabel} (${Number(p.lat).toFixed(2)}°, ${Number(p.lng).toFixed(2)}° · UTC${tzSign}${tz} · ${p.method})`;
+    }
+
+    // Diagnostic Sécurité & Crypto
+    if (dom.adminSecurityDiagText) {
+      const guard = loadPinGuard();
+      const pinStatus = state.settings.pinHash ? 'PIN actif' : 'PIN inactif';
+      dom.adminSecurityDiagText.textContent = `${hasWebCrypto() ? 'PBKDF2/AES OK' : 'Repli local'} · ${pinStatus} · ${guard.fails} échec(s)`;
+    }
+
+    // Diagnostic Cache Coran utilisateur
+    if (dom.adminQuranCacheText) {
+      if (typeof caches === 'undefined') {
+        dom.adminQuranCacheText.textContent = 'Indisponible';
+      } else {
+        dom.adminQuranCacheText.textContent = 'Calcul...';
+        try {
+          const cache = await caches.open(QURAN_USER_CACHE_NAME);
+          const keys = await cache.keys();
+          let totalBytes = 0;
+          for (const req of keys) {
+            const resp = await cache.match(req);
+            if (!resp) continue;
+            const cl = Number(resp.headers.get('content-length') || 0);
+            if (cl > 0) totalBytes += cl;
+            else {
+              try { totalBytes += (await resp.clone().arrayBuffer()).byteLength; } catch (_) {}
+            }
+          }
+          const sizeLabel = totalBytes >= 1024 * 1024
+            ? `${(totalBytes / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`
+            : `${Math.round(totalBytes / 1024)} Ko`;
+          dom.adminQuranCacheText.textContent = `${keys.length} sourate${keys.length > 1 ? 's' : ''} (${sizeLabel})`;
+        } catch (_) {
+          dom.adminQuranCacheText.textContent = 'Erreur lecture';
+        }
+      }
+    }
+  }
+
+  function handleVersionFooterTap() {
+    clearTimeout(adminTapResetTimer);
+    adminTapCount += 1;
+    if (adminTapCount >= 3 && adminTapCount < 5) {
+      triggerVibration(8);
+    }
+    if (adminTapCount >= 5) {
+      adminTapCount = 0;
+      triggerVibration(20);
+      if (adminSessionUnlocked) {
+        refreshAdminDiagnostics();
+        if (dom.adminPanelCard) {
+          dom.adminPanelCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        openPinOverlay(getStoredAdminHash() ? 'admin-unlock' : 'admin-setup');
+      }
+      return;
+    }
+    adminTapResetTimer = setTimeout(() => {
+      adminTapCount = 0;
+    }, 1800);
+  }
+
+  function hasWebCrypto() {
+    return Boolean(typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.getRandomValues === 'function');
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function constantTimeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) {
+      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
+  }
+
+  /** Repli synchrone uniquement si Web Crypto est absent (ex: contexte HTTP non sécurisé). */
+  function hashPinLocal(pinStr) {
+    const salted = `MaJournee_PIN_v1::${pinStr}::offline_salt_913`;
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < salted.length; i++) {
+      const ch = salted.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  /** Hachage cryptographique PBKDF2-SHA256 (100 000 itérations + sel aléatoire unique). */
+  async function hashPinCrypto(pinStr, saltBytes = null, iterations = PIN_PBKDF2_ITERATIONS) {
+    if (!hasWebCrypto()) {
+      return hashPinLocal(pinStr);
+    }
+    const salt = saltBytes || crypto.getRandomValues(new Uint8Array(16));
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(pinStr),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const derivedBits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+      keyMaterial,
+      256
+    );
+    return `pbkdf2$${iterations}$${bytesToBase64(salt)}$${bytesToBase64(new Uint8Array(derivedBits))}`;
+  }
+
+  /** Vérifie un code PIN (PBKDF2 ou migration transparente depuis ancien hash). */
+  async function verifyPinCode(pinStr, storedHash) {
+    if (!storedHash || typeof storedHash !== 'string') return false;
+    if (storedHash.startsWith('pbkdf2$')) {
+      const parts = storedHash.split('$');
+      if (parts.length !== 4 || !hasWebCrypto()) return false;
+      const iters = Math.max(10000, Math.min(500000, parseInt(parts[1], 10) || PIN_PBKDF2_ITERATIONS));
+      try {
+        const salt = base64ToBytes(parts[2]);
+        const computed = await hashPinCrypto(pinStr, salt, iters);
+        return constantTimeEqual(computed, storedHash);
+      } catch (_) {
+        return false;
+      }
+    }
+    // Ancien format v1 : vérification puis migration automatique vers PBKDF2
+    const legacyOk = constantTimeEqual(hashPinLocal(pinStr), storedHash);
+    if (legacyOk && hasWebCrypto()) {
+      try {
+        state.settings.pinHash = await hashPinCrypto(pinStr);
+        saveState();
+      } catch (_) {}
+    }
+    return legacyOk;
+  }
+
+  function loadPinGuard() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PIN_GUARD_KEY) || '{}');
+      return {
+        fails: Math.max(0, Number(raw.fails) || 0),
+        lockUntil: Math.max(0, Number(raw.lockUntil) || 0)
+      };
+    } catch (_) {
+      return { fails: 0, lockUntil: 0 };
+    }
+  }
+
+  function savePinGuard(guard) {
+    try {
+      localStorage.setItem(PIN_GUARD_KEY, JSON.stringify({
+        fails: Math.max(0, Number(guard.fails) || 0),
+        lockUntil: Math.max(0, Number(guard.lockUntil) || 0)
+      }));
+    } catch (_) {}
+  }
+
+  function resetPinGuard() {
+    savePinGuard({ fails: 0, lockUntil: 0 });
+  }
+
+  function registerPinFailure() {
+    const g = loadPinGuard();
+    g.fails += 1;
+    let penaltySec = 0;
+    if (g.fails >= 10) penaltySec = 300;
+    else if (g.fails >= 8) penaltySec = 120;
+    else if (g.fails >= 5) penaltySec = 30;
+    if (penaltySec > 0) {
+      g.lockUntil = Date.now() + penaltySec * 1000;
+    }
+    savePinGuard(g);
+    return { fails: g.fails, penaltySec };
+  }
+
+  function refreshPinLockoutUI() {
+    if (pinState.lockTimer) {
+      clearInterval(pinState.lockTimer);
+      pinState.lockTimer = null;
+    }
+    const update = () => {
+      const g = loadPinGuard();
+      const remainMs = g.lockUntil - Date.now();
+      const locked = remainMs > 0 && !['setup', 'confirm', 'admin-setup', 'admin-confirm'].includes(pinState.mode);
+      if (dom.pinKeypad) dom.pinKeypad.classList.toggle('is-locked', locked);
+      if (dom.pinLockoutBanner) {
+        dom.pinLockoutBanner.hidden = !locked;
+        if (locked) {
+          const secs = Math.ceil(remainMs / 1000);
+          dom.pinLockoutBanner.textContent = `Protection anti-force brute : patientez ${secs} s.`;
+        }
+      }
+      if (!locked && pinState.lockTimer) {
+        clearInterval(pinState.lockTimer);
+        pinState.lockTimer = null;
+      }
+      return locked;
+    };
+    if (update()) {
+      pinState.lockTimer = setInterval(update, 500);
+    }
+  }
+
+  function renderPinSettingsUI() {
+    const hasPin = Boolean(state?.settings?.pinHash);
+    if (dom.togglePinLock) dom.togglePinLock.checked = hasPin;
+    if (dom.pinActionsRow) dom.pinActionsRow.hidden = !hasPin;
+    if (dom.pinAutolockRow) dom.pinAutolockRow.hidden = !hasPin;
+    if (dom.selectPinAutolock) {
+      dom.selectPinAutolock.value = ['immediate', '120', 'startup'].includes(state?.settings?.pinAutoLock)
+        ? state.settings.pinAutoLock
+        : '120';
+    }
+  }
+
+  function renderPinDots() {
+    if (!dom.pinDots) return;
+    const spans = dom.pinDots.querySelectorAll('span');
+    spans.forEach((sp, i) => sp.classList.toggle('filled', i < pinState.buffer.length));
+  }
+
+  function openPinOverlay(mode = 'unlock') {
+    if (!dom.pinLockOverlay) return;
+    pinState.mode = mode;
+    pinState.buffer = '';
+    pinState.firstEntry = '';
+    pinState.busy = false;
+    dom.pinErrorText.hidden = true;
+    if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+
+    const canCancel = mode !== 'unlock';
+    if (dom.btnPinCancel) dom.btnPinCancel.hidden = !canCancel;
+    if (dom.pinKeySpacer) dom.pinKeySpacer.hidden = canCancel;
+    if (dom.btnPinForgot) dom.btnPinForgot.hidden = mode !== 'unlock';
+
+    if (mode === 'unlock') {
+      dom.pinLockTitle.textContent = 'Mizan verrouillé';
+      dom.pinLockSubtitle.textContent = 'Entrez votre code PIN à 4 chiffres';
+    } else if (mode === 'verify-change') {
+      dom.pinLockTitle.textContent = 'Modifier le code PIN';
+      dom.pinLockSubtitle.textContent = 'Entrez d\'abord votre code PIN actuel';
+    } else if (mode === 'setup') {
+      dom.pinLockTitle.textContent = 'Créer un code PIN';
+      dom.pinLockSubtitle.textContent = 'Choisissez 4 chiffres pour protéger vos données';
+    } else if (mode === 'disable') {
+      dom.pinLockTitle.textContent = 'Désactiver le code PIN';
+      dom.pinLockSubtitle.textContent = 'Entrez votre code PIN actuel pour confirmer';
+    } else if (mode === 'admin-unlock') {
+      dom.pinLockTitle.textContent = 'Accès Administrateur';
+      dom.pinLockSubtitle.textContent = 'Entrez votre code Admin à 4 chiffres';
+    } else if (mode === 'admin-setup') {
+      dom.pinLockTitle.textContent = 'Créer un code Admin';
+      dom.pinLockSubtitle.textContent = 'Choisissez un code secret Admin (4 chiffres)';
+    } else if (mode === 'admin-verify-change') {
+      dom.pinLockTitle.textContent = 'Modifier le code Admin';
+      dom.pinLockSubtitle.textContent = 'Entrez votre code Admin actuel';
+    }
+
+    renderPinDots();
+    refreshPinLockoutUI();
+    dom.pinLockOverlay.hidden = false;
+  }
+
+  function closePinOverlay() {
+    if (!dom.pinLockOverlay) return;
+    if (pinState.lockTimer) {
+      clearInterval(pinState.lockTimer);
+      pinState.lockTimer = null;
+    }
+    dom.pinLockOverlay.hidden = true;
+    pinState.buffer = '';
+    pinState.firstEntry = '';
+    pinState.busy = false;
+    renderPinSettingsUI();
+  }
+
+  function showPinError(msg) {
+    dom.pinErrorText.textContent = msg;
+    dom.pinErrorText.hidden = false;
+    dom.pinDots.classList.remove('is-shake');
+    void dom.pinDots.offsetWidth;
+    dom.pinDots.classList.add('is-shake');
+    triggerVibration([60, 40, 60]);
+    pinState.buffer = '';
+    renderPinDots();
+  }
+
+  function handlePinKey(key) {
+    if (!dom.pinLockOverlay || dom.pinLockOverlay.hidden || pinState.busy) return;
+    const guard = loadPinGuard();
+    if (guard.lockUntil > Date.now() && !['setup', 'confirm', 'admin-setup', 'admin-confirm'].includes(pinState.mode)) {
+      refreshPinLockoutUI();
+      return;
+    }
+    dom.pinErrorText.hidden = true;
+
+    if (key === 'del') {
+      pinState.buffer = pinState.buffer.slice(0, -1);
+      renderPinDots();
+      return;
+    }
+
+    if (!/^\d$/.test(key) || pinState.buffer.length >= 4) return;
+    pinState.buffer += key;
+    renderPinDots();
+    triggerVibration(10);
+
+    if (pinState.buffer.length < 4) return;
+
+    const code = pinState.buffer;
+    pinState.busy = true;
+    setTimeout(async () => {
+      try {
+        if (pinState.mode === 'unlock') {
+          const ok = await verifyPinCode(code, state.settings.pinHash);
+          if (ok) {
+            resetPinGuard();
+            closePinOverlay();
+            triggerVibration(18);
+          } else {
+            const { fails, penaltySec } = registerPinFailure();
+            const remainTries = Math.max(0, 5 - fails);
+            showPinError(
+              penaltySec > 0
+                ? `Trop de tentatives. Clavier bloqué ${penaltySec} s.`
+                : `Code PIN incorrect${remainTries > 0 && fails >= 3 ? ` (${remainTries} essai${remainTries > 1 ? 's' : ''} restant${remainTries > 1 ? 's' : ''})` : ''}.`
+            );
+            refreshPinLockoutUI();
+          }
+        } else if (pinState.mode === 'verify-change') {
+          const ok = await verifyPinCode(code, state.settings.pinHash);
+          if (ok) {
+            resetPinGuard();
+            pinState.mode = 'setup';
+            pinState.buffer = '';
+            pinState.firstEntry = '';
+            dom.pinLockTitle.textContent = 'Nouveau code PIN';
+            dom.pinLockSubtitle.textContent = 'Choisissez 4 nouveaux chiffres';
+            renderPinDots();
+          } else {
+            registerPinFailure();
+            showPinError('Code PIN actuel incorrect.');
+            refreshPinLockoutUI();
+          }
+        } else if (pinState.mode === 'setup') {
+          pinState.firstEntry = code;
+          pinState.mode = 'confirm';
+          pinState.buffer = '';
+          dom.pinLockTitle.textContent = 'Confirmer le code PIN';
+          dom.pinLockSubtitle.textContent = 'Saisissez une seconde fois vos 4 chiffres';
+          renderPinDots();
+        } else if (pinState.mode === 'confirm') {
+          if (code === pinState.firstEntry) {
+            state.settings.pinHash = await hashPinCrypto(code);
+            resetPinGuard();
+            saveState();
+            closePinOverlay();
+            showToast('Code PIN activé ! Vos données sont protégées.');
+            triggerVibration(22);
+          } else {
+            pinState.mode = 'setup';
+            pinState.firstEntry = '';
+            dom.pinLockTitle.textContent = 'Créer un code PIN';
+            dom.pinLockSubtitle.textContent = 'Choisissez 4 chiffres pour protéger vos données';
+            showPinError('Les deux codes ne correspondent pas.');
+          }
+        } else if (pinState.mode === 'disable') {
+          const ok = await verifyPinCode(code, state.settings.pinHash);
+          if (ok) {
+            resetPinGuard();
+            state.settings.pinHash = null;
+            saveState();
+            closePinOverlay();
+            showToast('Code PIN désactivé.');
+          } else {
+            registerPinFailure();
+            showPinError('Code PIN incorrect.');
+            refreshPinLockoutUI();
+          }
+        } else if (pinState.mode === 'admin-setup') {
+          pinState.firstEntry = code;
+          pinState.mode = 'admin-confirm';
+          pinState.buffer = '';
+          dom.pinLockTitle.textContent = 'Confirmer le code Admin';
+          dom.pinLockSubtitle.textContent = 'Saisissez une seconde fois votre code Admin';
+          renderPinDots();
+        } else if (pinState.mode === 'admin-confirm') {
+          if (code === pinState.firstEntry) {
+            setStoredAdminHash(await hashPinCrypto(code));
+            resetPinGuard();
+            adminSessionUnlocked = true;
+            closePinOverlay();
+            refreshAdminDiagnostics();
+            if (dom.adminPanelCard) dom.adminPanelCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast('Code Admin enregistré · Mode Admin activé.');
+            triggerVibration(22);
+          } else {
+            pinState.mode = 'admin-setup';
+            pinState.firstEntry = '';
+            dom.pinLockTitle.textContent = 'Créer un code Admin';
+            dom.pinLockSubtitle.textContent = 'Choisissez un code secret Admin (4 chiffres)';
+            showPinError('Les deux codes ne correspondent pas.');
+          }
+        } else if (pinState.mode === 'admin-unlock') {
+          const ok = await verifyPinCode(code, getStoredAdminHash());
+          if (ok) {
+            resetPinGuard();
+            adminSessionUnlocked = true;
+            closePinOverlay();
+            refreshAdminDiagnostics();
+            if (dom.adminPanelCard) dom.adminPanelCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast('Mode Admin activé.');
+            triggerVibration(18);
+          } else {
+            registerPinFailure();
+            showPinError('Code Admin incorrect.');
+            refreshPinLockoutUI();
+          }
+        } else if (pinState.mode === 'admin-verify-change') {
+          const ok = await verifyPinCode(code, getStoredAdminHash());
+          if (ok) {
+            resetPinGuard();
+            pinState.mode = 'admin-setup';
+            pinState.buffer = '';
+            pinState.firstEntry = '';
+            dom.pinLockTitle.textContent = 'Nouveau code Admin';
+            dom.pinLockSubtitle.textContent = 'Choisissez 4 nouveaux chiffres Admin';
+            renderPinDots();
+          } else {
+            registerPinFailure();
+            showPinError('Code Admin actuel incorrect.');
+            refreshPinLockoutUI();
+          }
+        }
+      } finally {
+        pinState.busy = false;
+      }
+    }, 90);
+  }
+
+  function promptForgotPinReset() {
+    openConfirmDialog({
+      title: 'Code PIN oublié ?',
+      message: 'Par sécurité, un code PIN chiffré ne peut pas être récupéré. Vous pouvez réinitialiser l\'application pour supprimer le PIN et repartir à zéro (vos tâches et notes locales actuelles seront effacées).',
+      buttons: [
+        { label: 'Annuler', className: 'btn-secondary' },
+        {
+          label: 'Tout réinitialiser',
+          className: 'btn-danger',
+          onClick: () => wipeAllLocalData()
+        }
+      ]
+    });
+  }
+
+  /* ---------- Aide d'installation iPhone / iPad (Safari iOS) ---------- */
+  function checkIosInstallHint() {
+    if (!dom.iosInstallBanner) return;
+    const ua = navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = Boolean(window.navigator.standalone)
+      || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    dom.iosInstallBanner.hidden = !(isIos && !isStandalone && !state.settings.iosInstallDismissed);
+  }
+
+  function switchDayScope(scope) {
+    currentDayScope = scope === 'tomorrow' ? 'tomorrow' : 'today';
+    dom.dayScopeBtns.forEach((btn) => {
+      const active = btn.dataset.dayScope === currentDayScope;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    renderHeaderAndProgress();
+    renderTaskList(true);
+  }
+
+  function renderAll() {
+    renderHeaderAndProgress();
+    renderActiveTimer();
+    renderTaskList();
+    renderPrayerSummaryAndView();
+    renderTasbih();
+    renderDuas();
+    renderQuranWird();
+    renderAdhkar();
+    renderSettingsAndStats();
+  }
+
+  /* ==========================================================================
+     12. NAVIGATION & MODALES
+     ========================================================================== */
+
+  function updateSearchToggleIndicator() {
+    if (!dom.btnToggleSearch) return;
+    const hasFilter = Boolean(currentSearchQuery.trim() || currentCategoryFilter !== 'all');
+    const isOpen = !dom.taskTools.hidden;
+    dom.btnToggleSearch.classList.toggle('has-filter', hasFilter);
+    dom.btnToggleSearch.classList.toggle('is-open', isOpen);
+    dom.btnToggleSearch.setAttribute('aria-expanded', String(isOpen));
+    if (dom.searchActiveDot) dom.searchActiveDot.hidden = !hasFilter;
+  }
+
+  function switchPrayerSubtab(tabName) {
+    currentPrayerSubtab = tabName === 'qibla' ? 'qibla' : 'schedule';
+    const isQibla = currentPrayerSubtab === 'qibla';
+    if (dom.prayerSubviewSchedule) dom.prayerSubviewSchedule.hidden = isQibla;
+    if (dom.prayerSubviewQibla) dom.prayerSubviewQibla.hidden = !isQibla;
+    dom.prayerSubtabBtns.forEach((btn) => {
+      const active = btn.dataset.prayerSubtab === currentPrayerSubtab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (!isQibla && qiblaCompassState.active) {
+      stopLiveQiblaCompass();
+    }
+    if (isQibla) renderQiblaCard();
+  }
+
+  function switchQuranSubtab(tabName) {
+    currentQuranSubtab = tabName === 'wird' ? 'wird' : 'recite';
+    const isWird = currentQuranSubtab === 'wird';
+    if (dom.quranSubviewRecite) dom.quranSubviewRecite.hidden = isWird;
+    if (dom.quranSubviewWird) dom.quranSubviewWird.hidden = !isWird;
+    dom.quranSubtabBtns.forEach((btn) => {
+      const active = btn.dataset.quranSubtab === currentQuranSubtab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    renderQuranWird();
+    syncFloatingQuranPill();
+  }
+
+  function switchSpiritualSubtab(tabName) {
+    currentSpiritualSubtab = ['duas', 'tasbih', 'adhkar'].includes(tabName) ? tabName : 'duas';
+    const isDuas = currentSpiritualSubtab === 'duas';
+    const isTasbih = currentSpiritualSubtab === 'tasbih';
+    const isAdhkar = currentSpiritualSubtab === 'adhkar';
+    if (dom.spiritualSubviewDuas) dom.spiritualSubviewDuas.hidden = !isDuas;
+    if (dom.spiritualSubviewTasbih) dom.spiritualSubviewTasbih.hidden = !isTasbih;
+    if (dom.spiritualSubviewAdhkar) dom.spiritualSubviewAdhkar.hidden = !isAdhkar;
+    dom.spiritualSubtabBtns.forEach((btn) => {
+      const active = btn.dataset.spiritualSubtab === currentSpiritualSubtab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (isTasbih) renderTasbih();
+    else if (isAdhkar) renderAdhkar();
+    else renderDuas();
+  }
+
+  function switchSettingsSubtab(tabName) {
+    currentSettingsSubtab = tabName === 'prefs' ? 'prefs' : 'stats';
+    const isPrefs = currentSettingsSubtab === 'prefs';
+    if (dom.settingsSubviewStats) dom.settingsSubviewStats.hidden = isPrefs;
+    if (dom.settingsSubviewPrefs) dom.settingsSubviewPrefs.hidden = !isPrefs;
+    dom.settingsSubtabBtns.forEach((btn) => {
+      const active = btn.dataset.settingsSubtab === currentSettingsSubtab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  function openPrayerSettingsModal() {
+    if (!dom.prayerSettingsModal) return;
+    renderPrayerSummaryAndView();
+    dom.prayerSettingsModal.hidden = false;
+  }
+
+  function closePrayerSettingsModal() {
+    if (!dom.prayerSettingsModal) return;
+    dom.prayerSettingsModal.hidden = true;
+  }
+
+  function switchView(viewName) {
+    const validViews = ['today', 'prayers', 'quran', 'spiritual', 'settings'];
+    currentView = validViews.includes(viewName) ? viewName : 'today';
+    const isToday = currentView === 'today';
+    const isPrayers = currentView === 'prayers';
+    const isQuran = currentView === 'quran';
+    const isSpiritual = currentView === 'spiritual';
+    const isSettings = currentView === 'settings';
+
+    dom.viewToday.hidden = !isToday;
+    dom.viewPrayers.hidden = !isPrayers;
+    if (dom.viewQuran) dom.viewQuran.hidden = !isQuran;
+    if (dom.viewSpiritual) dom.viewSpiritual.hidden = !isSpiritual;
+    dom.viewSettings.hidden = !isSettings;
+    dom.fabAdd.hidden = !isToday;
+
+    if (isToday) dom.headerTitle.textContent = 'Mizan';
+    else if (isPrayers) dom.headerTitle.textContent = 'Heures de prière';
+    else if (isQuran) dom.headerTitle.textContent = 'Le Saint Coran';
+    else if (isSpiritual) dom.headerTitle.textContent = 'Dhikr & Invocations';
+    else dom.headerTitle.textContent = 'Bilan & Réglages';
+
+    dom.navItems.forEach((btn) => {
+      const active = btn.dataset.view === currentView;
+      btn.classList.toggle('active', active);
+      if (active) {
+        btn.setAttribute('aria-current', 'page');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+
+    if (!isPrayers && qiblaCompassState.active) {
+      stopLiveQiblaCompass();
+    }
+    if (isPrayers) {
+      renderPrayerSummaryAndView();
+    } else if (isQuran) {
+      renderQuranWird();
+    } else if (isSpiritual) {
+      renderTasbih();
+      renderDuas();
+      renderAdhkar();
+    } else if (isSettings) {
+      renderSettingsAndStats();
+    }
+    renderActiveTimer();
+    syncFloatingQuranPill();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setModalDuration(totalMinutes) {
+    const mins = Math.max(0, Math.min(720, Math.round(Number(totalMinutes) || 0)));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    dom.taskDurationHours.value = String(h);
+    dom.taskDurationMins.value = String(m);
+    dom.timerVoiceGroup.hidden = mins <= 0;
+
+    dom.durationChips.forEach((chip) => {
+      const active = Number(chip.dataset.duration) === mins;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function getModalDurationMinutes() {
+    const h = Math.max(0, Math.min(12, parseInt(dom.taskDurationHours.value, 10) || 0));
+    const m = Math.max(0, Math.min(59, parseInt(dom.taskDurationMins.value, 10) || 0));
+    return Math.min(720, h * 60 + m);
+  }
+
+  function setChoiceGroup(field, value) {
+    formSelection[field] = value;
+    dom.choiceButtons.forEach((btn) => {
+      if (btn.dataset.field !== field) return;
+      const isSelected = btn.dataset.value === value;
+      btn.classList.toggle('active', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+  }
+
+  function renderModalSubtasks() {
+    if (!dom.modalSubtaskList) return;
+    dom.modalSubtaskList.innerHTML = '';
+    modalSubtasks.forEach((sub, idx) => {
+      const li = document.createElement('li');
+      li.className = 'modal-subtask-item';
+      const txt = document.createElement('span');
+      txt.textContent = sub.text;
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'modal-subtask-remove';
+      rm.setAttribute('aria-label', `Retirer « ${sub.text} »`);
+      rm.textContent = '✕';
+      rm.addEventListener('click', () => {
+        modalSubtasks.splice(idx, 1);
+        renderModalSubtasks();
+      });
+      li.append(txt, rm);
+      dom.modalSubtaskList.appendChild(li);
+    });
+  }
+
+  function addModalSubtaskFromInput() {
+    const val = (dom.subtaskNewInput?.value || '').trim().slice(0, 100);
+    if (!val) return;
+    if (modalSubtasks.length >= 15) {
+      showToast('Maximum 15 étapes par tâche.');
+      return;
+    }
+    modalSubtasks.push({ id: generateId(), text: val, done: false });
+    dom.subtaskNewInput.value = '';
+    renderModalSubtasks();
+    dom.subtaskNewInput.focus();
+  }
+
+  function updatePrayerAnchorPreview() {
+    if (!dom.taskPrayerPreview) return;
+    const anchor = {
+      prayerKey: dom.taskAnchorPrayer.value || 'fajr',
+      relation: dom.taskAnchorRelation.value === 'before' ? 'before' : 'after',
+      offsetMinutes: Number(dom.taskAnchorOffset.value) || 0
+    };
+    const calculated = computePrayerAnchorTime(anchor);
+    const desc = formatPrayerAnchorLabel(anchor, false);
+    dom.taskPrayerPreview.textContent = calculated
+      ? `Aujourd'hui : ${calculated} (${desc} · s'ajuste auto toute l'année)`
+      : 'Calcul en cours...';
+  }
+
+  function setModalReminderMode(mode) {
+    modalReminderMode = mode === 'prayer' ? 'prayer' : 'fixed';
+    const isPrayer = modalReminderMode === 'prayer';
+    if (dom.btnReminderFixed) {
+      dom.btnReminderFixed.classList.toggle('active', !isPrayer);
+      dom.btnReminderFixed.setAttribute('aria-pressed', String(!isPrayer));
+    }
+    if (dom.btnReminderPrayer) {
+      dom.btnReminderPrayer.classList.toggle('active', isPrayer);
+      dom.btnReminderPrayer.setAttribute('aria-pressed', String(isPrayer));
+    }
+    if (dom.taskFixedTimeBox) dom.taskFixedTimeBox.hidden = isPrayer;
+    if (dom.taskPrayerAnchorBox) dom.taskPrayerAnchorBox.hidden = !isPrayer;
+    if (isPrayer) {
+      // Actualise les noms locaux dans le sélecteur de prière si activés
+      if (dom.taskAnchorPrayer) {
+        for (const opt of dom.taskAnchorPrayer.options) {
+          opt.textContent = getPrayerDisplayName(opt.value) || opt.value;
+        }
+      }
+      updatePrayerAnchorPreview();
+    }
+  }
+
+  function openTaskModal(task = null) {
+    dom.taskTitleError.hidden = true;
+
+    if (task) {
+      dom.taskModalTitle.textContent = 'Modifier la tâche';
+      dom.btnSaveTask.textContent = 'Enregistrer';
+      dom.taskIdInput.value = task.id;
+      dom.taskTitleInput.value = task.title;
+      dom.taskTimeInput.value = task.time || '';
+      if (task.prayerAnchor) {
+        dom.taskAnchorOffset.value = String(task.prayerAnchor.offsetMinutes ?? 15);
+        dom.taskAnchorRelation.value = task.prayerAnchor.relation === 'before' ? 'before' : 'after';
+        dom.taskAnchorPrayer.value = task.prayerAnchor.prayerKey || 'fajr';
+        setModalReminderMode('prayer');
+      } else {
+        dom.taskAnchorOffset.value = '15';
+        dom.taskAnchorRelation.value = 'after';
+        dom.taskAnchorPrayer.value = 'fajr';
+        setModalReminderMode('fixed');
+      }
+      setChoiceGroup('scheduledFor', task.scheduledFor === 'tomorrow' ? 'tomorrow' : 'today');
+      setChoiceGroup('recurrence', task.recurrence);
+      setChoiceGroup('priority', task.priority);
+      setChoiceGroup('category', task.category);
+      setModalDuration(task.durationMinutes || 0);
+      dom.taskVoiceInterval.value = String([0, 10, 30, 60].includes(task.voiceInterval) ? task.voiceInterval : 30);
+      if (dom.taskPomodoroMode) {
+        dom.taskPomodoroMode.value = ['off', '25-5', '50-10'].includes(task.pomodoroMode) ? task.pomodoroMode : 'off';
+      }
+      dom.taskNoteInput.value = task.note || '';
+      modalSubtasks = (task.subtasks || []).map((s) => ({ ...s }));
+    } else {
+      dom.taskModalTitle.textContent = currentDayScope === 'tomorrow' ? 'Nouvelle tâche (Demain)' : 'Nouvelle tâche';
+      dom.btnSaveTask.textContent = 'Ajouter la tâche';
+      dom.taskIdInput.value = '';
+      dom.taskTitleInput.value = '';
+      dom.taskTimeInput.value = '';
+      dom.taskAnchorOffset.value = '15';
+      dom.taskAnchorRelation.value = 'after';
+      dom.taskAnchorPrayer.value = 'fajr';
+      setModalReminderMode('fixed');
+      setChoiceGroup('scheduledFor', currentDayScope);
+      setChoiceGroup('recurrence', 'once');
+      setChoiceGroup('priority', 'medium');
+      setChoiceGroup('category', currentCategoryFilter !== 'all' ? currentCategoryFilter : 'perso');
+      setModalDuration(0);
+      dom.taskVoiceInterval.value = '30';
+      if (dom.taskPomodoroMode) dom.taskPomodoroMode.value = 'off';
+      dom.taskNoteInput.value = '';
+      modalSubtasks = [];
+    }
+
+    dom.subtaskNewInput.value = '';
+    renderModalSubtasks();
+    dom.btnClearTime.hidden = !dom.taskTimeInput.value;
+    dom.taskModal.hidden = false;
+    setTimeout(() => dom.taskTitleInput.focus(), 60);
+  }
+
+  function closeTaskModal() {
+    dom.taskModal.hidden = true;
+  }
+
+  function openConfirmDialog({ title, message, buttons }) {
+    dom.confirmTitle.textContent = title;
+    dom.confirmMessage.textContent = message;
+    dom.confirmActions.innerHTML = '';
+
+    buttons.forEach((btnConfig) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = btnConfig.className || 'btn-secondary';
+      btn.textContent = btnConfig.label;
+      btn.addEventListener('click', () => {
+        dom.confirmModal.hidden = true;
+        if (typeof btnConfig.onClick === 'function') {
+          btnConfig.onClick();
+        }
+      });
+      dom.confirmActions.appendChild(btn);
+    });
+
+    dom.confirmModal.hidden = false;
+  }
+
+  function showToast(message, actionLabel = '', actionHandler = null) {
+    clearTimeout(toastTimer);
+    dom.toastMessage.textContent = message;
+
+    if (actionLabel && typeof actionHandler === 'function') {
+      dom.toastAction.textContent = actionLabel;
+      dom.toastAction.hidden = false;
+      dom.toastAction.onclick = () => {
+        clearTimeout(toastTimer);
+        dom.toast.hidden = true;
+        actionHandler();
+      };
+    } else {
+      dom.toastAction.hidden = true;
+      dom.toastAction.onclick = null;
+    }
+
+    dom.toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      dom.toast.hidden = true;
+      undoPayload = null;
+    }, actionLabel ? 5000 : 3200);
+  }
+
+  /* ==========================================================================
+     13. SERVICE WORKER & ÉTAT HORS LIGNE
+     ========================================================================== */
+
+  function updateConnectivityUI() {
+    const isOnline = navigator.onLine;
+    const swReady = Boolean(swRegistration && (swRegistration.active || navigator.serviceWorker?.controller));
+
+    if (dom.networkStatusText) {
+      dom.networkStatusText.textContent = isOnline ? 'En ligne' : 'Hors ligne (autonome)';
+    }
+
+    // Pour l'utilisateur final : la pilule "Hors ligne" ne s'affiche QUE sans connexion internet
+    if (dom.offlinePill) {
+      dom.offlinePill.hidden = isOnline;
+      dom.offlinePill.classList.toggle('is-offline', !isOnline);
+    }
+    if (dom.offlinePillText) {
+      dom.offlinePillText.textContent = 'Hors ligne';
+    }
+
+    if (dom.swStatusText) {
+      if (swReady) {
+        dom.swStatusText.textContent = 'Actif (45 fichiers · v32)';
+      } else if ('serviceWorker' in navigator && window.isSecureContext) {
+        dom.swStatusText.textContent = 'Mise en cache...';
+      } else {
+        dom.swStatusText.textContent = 'Requiert HTTPS';
+      }
+    }
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+      updateConnectivityUI();
+      return;
+    }
+
+    window.addEventListener('load', async () => {
+      try {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+
+        // Détecte une nouvelle version du Service Worker pour proposer un rechargement en 1 clic
+        swRegistration.addEventListener('updatefound', () => {
+          const installing = swRegistration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && hadController && dom.updateBanner) {
+              dom.updateBanner.hidden = false;
+            }
+          });
+        });
+
+        await navigator.serviceWorker.ready;
+        updateConnectivityUI();
+      } catch (error) {
+        console.warn('Service Worker non enregistré (normal hors HTTPS/localhost) :', error);
+        updateConnectivityUI();
+      }
+    });
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (dom.updateBanner && swRegistration?.active) {
+        dom.updateBanner.hidden = false;
+      }
+    });
+
+    // Écoute les actions envoyées par le Service Worker (ex : bouton "Terminer" ou clic notification prière)
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'COMPLETE_TASK' && event.data.taskId) {
+        toggleTaskCompletion(event.data.taskId, true);
+      } else if (event.data && event.data.type === 'OPEN_VIEW' && event.data.view) {
+        switchView(event.data.view);
+      }
+    });
+  }
+
+  /** Gère l'action éventuelle transmise via ?complete=<taskId> ou ?view=prayers depuis une notification. */
+  function handleLaunchUrlAction() {
+    const params = new URLSearchParams(window.location.search);
+    const completeId = params.get('complete');
+    const viewParam = params.get('view');
+    const actionParam = params.get('action');
+    let mutated = false;
+
+    if (completeId) {
+      toggleTaskCompletion(completeId, true);
+      params.delete('complete');
+      mutated = true;
+    }
+    if (['today', 'prayers', 'quran', 'spiritual', 'settings'].includes(viewParam)) {
+      switchView(viewParam);
+      params.delete('view');
+      mutated = true;
+    }
+    if (actionParam === 'new-task') {
+      switchView('today');
+      setTimeout(() => {
+        if (!state.settings.pinHash || dom.pinLockOverlay?.hidden) openTaskModal();
+      }, 150);
+      params.delete('action');
+      mutated = true;
+    }
+    if (mutated) {
+      const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  }
+
+  /* ==========================================================================
+     14. ÉCOUTEURS D'ÉVÉNEMENTS & INITIALISATION
+     ========================================================================== */
+
+  function bindEvents() {
+    // Navigation inférieure & accès rapide Prières depuis Aujourd'hui
+    dom.navItems.forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    dom.todayNextPrayer.addEventListener('click', () => switchView('prayers'));
+
+    // Sélecteur Aujourd'hui | Demain & Bilan du soir
+    dom.dayScopeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchDayScope(btn.dataset.dayScope));
+    });
+    if (dom.btnOpenEveningReview) {
+      dom.btnOpenEveningReview.addEventListener('click', openEveningReviewModal);
+    }
+    if (dom.btnCloseEveningReview) {
+      dom.btnCloseEveningReview.addEventListener('click', closeEveningReviewModal);
+    }
+    if (dom.eveningReviewModal) {
+      dom.eveningReviewModal.addEventListener('click', (e) => {
+        if (e.target === dom.eveningReviewModal) closeEveningReviewModal();
+      });
+    }
+    if (dom.btnCarryoverTomorrow) {
+      dom.btnCarryoverTomorrow.addEventListener('click', carryOverTodayRemainingToTomorrow);
+    }
+    if (dom.btnSaveEveningReview) {
+      dom.btnSaveEveningReview.addEventListener('click', saveEveningReview);
+    }
+
+    // Mode réorganisation manuelle (flèches ↑/↓)
+    if (dom.btnToggleReorder) {
+      dom.btnToggleReorder.addEventListener('click', () => {
+        reorderMode = !reorderMode;
+        dom.btnToggleReorder.classList.toggle('active', reorderMode);
+        dom.btnToggleReorder.setAttribute('aria-pressed', String(reorderMode));
+        renderTaskList(false);
+        showToast(reorderMode ? 'Mode réorganisation actif : utilisez ↑ et ↓ sur les tâches sans heure.' : 'Mode réorganisation fermé.');
+      });
+    }
+
+    // Marque-page Coran (Wird), Récitation 6 Grands Récitateurs & Guide vocal sourate par sourate
+    if (dom.quranReciterChips && dom.quranReciterChips.length) {
+      dom.quranReciterChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const rec = getQuranReciterById(chip.dataset.reciterId);
+          const wasReciting = quranReciter.playing || quranReciter.loading;
+          state.settings.quranReciterId = rec.id;
+          saveState();
+          triggerVibration(12);
+          try { chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+          if (wasReciting) {
+            playQuranRecitation(state.quran?.surah || 1, { reciterId: rec.id });
+          } else {
+            if (quranReciter.paused) stopQuranRecitation(true);
+            syncQuranReciterUI();
+            showToast(`Voix sélectionnée : ${rec.name}.`);
+          }
+        });
+      });
+    }
+    if (dom.btnQuranPrevSurah) {
+      dom.btnQuranPrevSurah.addEventListener('click', () => stepQuranSurah(-1));
+    }
+    if (dom.btnQuranNextSurah) {
+      dom.btnQuranNextSurah.addEventListener('click', () => stepQuranSurah(1));
+    }
+    if (dom.btnQuranReciteToggle) {
+      dom.btnQuranReciteToggle.addEventListener('click', () => toggleQuranRecitation());
+    }
+    if (dom.rangeQuranSeek) {
+      dom.rangeQuranSeek.addEventListener('input', () => {
+        const audio = quranReciter.audioEl;
+        const curSurah = state.quran?.surah || 1;
+        const curRecId = getActiveQuranReciter().id;
+        if (!audio || quranReciter.surahNum !== curSurah || quranReciter.reciterId !== curRecId || !Number.isFinite(audio.duration) || audio.duration <= 0) {
+          dom.rangeQuranSeek.value = '0';
+          dom.rangeQuranSeek.style.setProperty('--seek-pct', '0%');
+          return;
+        }
+        quranReciter.isSeeking = true;
+        const val = Number(dom.rangeQuranSeek.value);
+        dom.rangeQuranSeek.style.setProperty('--seek-pct', `${(val / 10).toFixed(2)}%`);
+        const previewSec = (val / 1000) * audio.duration;
+        if (dom.quranRecitCurrent) dom.quranRecitCurrent.textContent = formatAudioTime(previewSec);
+      });
+      const commitQuranSeek = () => {
+        if (!quranReciter.isSeeking) return;
+        quranReciter.isSeeking = false;
+        const audio = quranReciter.audioEl;
+        const curSurah = state.quran?.surah || 1;
+        const curRecId = getActiveQuranReciter().id;
+        if (audio && quranReciter.surahNum === curSurah && quranReciter.reciterId === curRecId && Number.isFinite(audio.duration) && audio.duration > 0) {
+          try {
+            audio.currentTime = Math.max(0, Math.min(audio.duration - 0.1, (Number(dom.rangeQuranSeek.value) / 1000) * audio.duration));
+          } catch (_) {}
+        }
+        updateQuranSeekUI();
+      };
+      dom.rangeQuranSeek.addEventListener('change', commitQuranSeek);
+      dom.rangeQuranSeek.addEventListener('pointerup', commitQuranSeek);
+      dom.rangeQuranSeek.addEventListener('touchend', commitQuranSeek);
+    }
+    if (dom.btnQuranSaveOffline) {
+      dom.btnQuranSaveOffline.addEventListener('click', () => toggleSurahOfflineStorage());
+    }
+    if (dom.selectQuranRecitRate) {
+      dom.selectQuranRecitRate.addEventListener('change', () => {
+        const val = Number(dom.selectQuranRecitRate.value);
+        if ([0.85, 1, 1.15].includes(val)) {
+          state.settings.quranRecitRate = val;
+          saveState();
+          if (quranReciter.audioEl) {
+            try { quranReciter.audioEl.playbackRate = val; } catch (_) {}
+          }
+          showToast(`Vitesse de récitation réglée sur ${val}×.`);
+        }
+      });
+    }
+    if (dom.toggleQuranAutoplayNext) {
+      dom.toggleQuranAutoplayNext.addEventListener('change', () => {
+        state.settings.quranAutoplayNext = dom.toggleQuranAutoplayNext.checked;
+        saveState();
+      });
+    }
+    if (dom.btnQuranFavSurah) {
+      dom.btnQuranFavSurah.addEventListener('click', toggleQuranSurahFavorite);
+    }
+    if (dom.selectQuranSleep) {
+      dom.selectQuranSleep.addEventListener('change', () => {
+        setQuranSleepTimer(dom.selectQuranSleep.value);
+      });
+    }
+    if (dom.btnQuranToggleVerses) {
+      dom.btnQuranToggleVerses.addEventListener('click', () => toggleQuranVersesPanel());
+    }
+    if (dom.btnQuranVersesClose) {
+      dom.btnQuranVersesClose.addEventListener('click', () => toggleQuranVersesPanel(false));
+    }
+    if (dom.btnQuranVersesLang) {
+      dom.btnQuranVersesLang.addEventListener('click', () => {
+        quranVerses.arabicOnly = !quranVerses.arabicOnly;
+        if (dom.quranVersesList) dom.quranVersesList.classList.toggle('is-arabic-only', quranVerses.arabicOnly);
+        dom.btnQuranVersesLang.textContent = quranVerses.arabicOnly ? 'Arabe seul' : 'Arabe + Français';
+      });
+    }
+    if (dom.btnQuranFontMinus) {
+      dom.btnQuranFontMinus.addEventListener('click', () => {
+        quranVerses.fontSizeRem = Math.max(1.25, Number((quranVerses.fontSizeRem - 0.14).toFixed(2)));
+        if (dom.quranVersesList) dom.quranVersesList.style.setProperty('--verse-ar-size', `${quranVerses.fontSizeRem}rem`);
+      });
+    }
+    if (dom.btnQuranFontPlus) {
+      dom.btnQuranFontPlus.addEventListener('click', () => {
+        quranVerses.fontSizeRem = Math.min(2.35, Number((quranVerses.fontSizeRem + 0.14).toFixed(2)));
+        if (dom.quranVersesList) dom.quranVersesList.style.setProperty('--verse-ar-size', `${quranVerses.fontSizeRem}rem`);
+      });
+    }
+    if (dom.inputQuranSearch) {
+      dom.inputQuranSearch.addEventListener('input', () => {
+        renderQuranSearchResults(dom.inputQuranSearch.value);
+      });
+    }
+    if (dom.btnClearQuranSearch) {
+      dom.btnClearQuranSearch.addEventListener('click', () => {
+        if (dom.inputQuranSearch) {
+          dom.inputQuranSearch.value = '';
+          dom.inputQuranSearch.focus();
+        }
+        renderQuranSearchResults('');
+      });
+    }
+    if (dom.btnQuranSpeakSurah) {
+      dom.btnQuranSpeakSurah.addEventListener('click', () => {
+        if (quranGuide.active && !quranGuide.isTour) {
+          stopQuranGuide();
+        } else {
+          speakQuranSurah(state.quran.surah || 1, false);
+        }
+      });
+    }
+    if (dom.btnQuranTour) {
+      dom.btnQuranTour.addEventListener('click', () => {
+        if (quranGuide.active && quranGuide.isTour) {
+          stopQuranGuide();
+          showToast('Index vocal arrêté.');
+        } else {
+          speakQuranSurah(state.quran.surah || 1, true);
+        }
+      });
+    }
+    if (dom.toggleQuranAutoVoice) {
+      dom.toggleQuranAutoVoice.addEventListener('change', () => {
+        state.settings.quranAutoVoice = dom.toggleQuranAutoVoice.checked;
+        saveState();
+      });
+    }
+    if (dom.btnQuranPlus1) {
+      dom.btnQuranPlus1.addEventListener('click', () => {
+        const r = dom.btnQuranPlus1.getBoundingClientRect();
+        advanceQuranPages(1, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      });
+    }
+    if (dom.btnQuranPlus2) {
+      dom.btnQuranPlus2.addEventListener('click', () => {
+        const r = dom.btnQuranPlus2.getBoundingClientRect();
+        advanceQuranPages(2, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      });
+    }
+    if (dom.btnQuranPlus10) {
+      dom.btnQuranPlus10.addEventListener('click', () => {
+        const r = dom.btnQuranPlus10.getBoundingClientRect();
+        advanceQuranPages(10, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      });
+    }
+    if (dom.selectQuranSurah) {
+      dom.selectQuranSurah.addEventListener('change', () => {
+        const wasReciting = quranReciter.playing || quranReciter.loading;
+        const nextNum = Math.max(1, Math.min(114, Number(dom.selectQuranSurah.value) || 1));
+        state.quran.surah = nextNum;
+        state.quran.page = QURAN_SURAHS[nextNum - 1][4];
+        saveState();
+        renderQuranWird();
+        if (wasReciting) {
+          playQuranRecitation(nextNum);
+        } else {
+          if (quranReciter.paused) stopQuranRecitation(true);
+          if (state.settings.quranAutoVoice !== false && state.settings.soundEnabled && !adhanPlayer.playing) {
+            speakQuranSurah(nextNum, false);
+          } else {
+            showToast(`Sourate ${nextNum} · ${QURAN_SURAHS[nextNum - 1][0]} (page ${state.quran.page}).`);
+          }
+        }
+      });
+    }
+    if (dom.inputQuranPage) {
+      dom.inputQuranPage.addEventListener('change', () => {
+        const p = Math.max(1, Math.min(604, Math.floor(Number(dom.inputQuranPage.value) || 1)));
+        state.quran.page = p;
+        state.quran.surah = findSurahForPage(p);
+        saveState();
+        renderQuranWird();
+      });
+    }
+    if (dom.selectQuranGoal) {
+      dom.selectQuranGoal.addEventListener('change', () => {
+        const g = Number(dom.selectQuranGoal.value);
+        if ([2, 4, 10, 20].includes(g)) {
+          state.quran.dailyGoal = g;
+          saveState();
+          renderQuranWird();
+          showToast(`Objectif quotidien : ${g} pages / jour.`);
+        }
+      });
+    }
+    dom.adhkarPeriodBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentAdhkarPeriod = btn.dataset.adhkarPeriod === 'evening' ? 'evening' : 'morning';
+        renderAdhkar();
+      });
+    });
+    if (dom.btnAdhkarReset) {
+      dom.btnAdhkarReset.addEventListener('click', resetAdhkarPeriod);
+    }
+
+    // Code PIN de confidentialité & Aide iOS
+    if (dom.togglePinLock) {
+      dom.togglePinLock.addEventListener('change', () => {
+        if (dom.togglePinLock.checked) {
+          dom.togglePinLock.checked = false;
+          openPinOverlay('setup');
+        } else {
+          dom.togglePinLock.checked = true;
+          openPinOverlay('disable');
+        }
+      });
+    }
+    if (dom.btnChangePin) {
+      dom.btnChangePin.addEventListener('click', () => {
+        if (state.settings.pinHash) openPinOverlay('verify-change');
+        else openPinOverlay('setup');
+      });
+    }
+    if (dom.btnLockNow) {
+      dom.btnLockNow.addEventListener('click', () => {
+        if (state.settings.pinHash) openPinOverlay('unlock');
+      });
+    }
+    if (dom.selectPinAutolock) {
+      dom.selectPinAutolock.addEventListener('change', () => {
+        const val = dom.selectPinAutolock.value;
+        if (['immediate', '120', 'startup'].includes(val)) {
+          state.settings.pinAutoLock = val;
+          saveState();
+          showToast('Délai de reverrouillage enregistré.');
+        }
+      });
+    }
+    if (dom.togglePrivateNotifs) {
+      dom.togglePrivateNotifs.addEventListener('change', () => {
+        state.settings.privateNotifications = dom.togglePrivateNotifs.checked;
+        saveState();
+        showToast(
+          state.settings.privateNotifications
+            ? 'Notifications discrètes activées : vos tâches restent masquées sur l\'écran verrouillé.'
+            : 'Notifications détaillées rétablies.'
+        );
+      });
+    }
+    dom.pinKeys.forEach((btn) => {
+      btn.addEventListener('click', () => handlePinKey(btn.dataset.pinKey));
+    });
+    if (dom.btnPinCancel) {
+      dom.btnPinCancel.addEventListener('click', closePinOverlay);
+    }
+    if (dom.btnPinForgot) {
+      dom.btnPinForgot.addEventListener('click', promptForgotPinReset);
+    }
+    if (dom.cryptoForm) {
+      dom.cryptoForm.addEventListener('submit', handleCryptoFormSubmit);
+    }
+    if (dom.btnCancelCrypto) {
+      dom.btnCancelCrypto.addEventListener('click', closeCryptoModal);
+    }
+    if (dom.cryptoModal) {
+      dom.cryptoModal.addEventListener('click', (e) => {
+        if (e.target === dom.cryptoModal) closeCryptoModal();
+      });
+    }
+    if (dom.btnToggleCryptoEye) {
+      dom.btnToggleCryptoEye.addEventListener('click', () => {
+        const show = dom.cryptoPasswordInput && dom.cryptoPasswordInput.type === 'password';
+        if (dom.cryptoPasswordInput) dom.cryptoPasswordInput.type = show ? 'text' : 'password';
+        if (dom.cryptoConfirmInput) dom.cryptoConfirmInput.type = show ? 'text' : 'password';
+      });
+    }
+    if (dom.btnDismissIosInstall) {
+      dom.btnDismissIosInstall.addEventListener('click', () => {
+        state.settings.iosInstallDismissed = true;
+        saveState();
+        if (dom.iosInstallBanner) dom.iosInstallBanner.hidden = true;
+      });
+    }
+
+    // Sous-onglets Prières (Horaires | Qibla), Coran (Récitation | Wird), Dhikr (Duas | Tasbih | Adhkar), Réglages (Stats | Paramètres)
+    dom.prayerSubtabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchPrayerSubtab(btn.dataset.prayerSubtab));
+    });
+    dom.quranSubtabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchQuranSubtab(btn.dataset.quranSubtab));
+    });
+    dom.spiritualSubtabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchSpiritualSubtab(btn.dataset.spiritualSubtab));
+    });
+    dom.settingsSubtabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchSettingsSubtab(btn.dataset.settingsSubtab));
+    });
+
+    // Pont rapide Wird -> Récitation + Mini-lecteur Coran flottant
+    if (dom.btnQuranJumpRecite) {
+      dom.btnQuranJumpRecite.addEventListener('click', () => {
+        switchQuranSubtab('recite');
+        playQuranRecitation(state.quran?.surah || 1);
+      });
+    }
+    if (dom.btnFloatingQuranOpen) {
+      dom.btnFloatingQuranOpen.addEventListener('click', () => {
+        switchView('quran');
+        switchQuranSubtab('recite');
+      });
+    }
+    if (dom.btnFloatingQuranToggle) {
+      dom.btnFloatingQuranToggle.addEventListener('click', () => {
+        if (quranReciter.playing) {
+          pauseQuranRecitation();
+        } else {
+          const targetSurah = quranReciter.surahNum || state.quran?.surah || 1;
+          const targetRec = quranReciter.reciterId || getActiveQuranReciter().id;
+          playQuranRecitation(targetSurah, { resumeIfSame: true, reciterId: targetRec });
+        }
+      });
+    }
+    if (dom.btnFloatingQuranNext) {
+      dom.btnFloatingQuranNext.addEventListener('click', () => {
+        const cur = quranReciter.surahNum || state.quran?.surah || 1;
+        const next = cur >= 114 ? 1 : cur + 1;
+        const targetRec = quranReciter.reciterId || getActiveQuranReciter().id;
+        state.quran.surah = next;
+        state.quran.page = QURAN_SURAHS[next - 1][4];
+        saveState();
+        renderQuranWird();
+        playQuranRecitation(next, { reciterId: targetRec });
+      });
+    }
+    if (dom.btnFloatingQuranClose) {
+      dom.btnFloatingQuranClose.addEventListener('click', () => stopQuranRecitation());
+    }
+
+    // Tiroir Réglages Prières & Adhan
+    if (dom.btnOpenPrayerSettings) {
+      dom.btnOpenPrayerSettings.addEventListener('click', openPrayerSettingsModal);
+    }
+    if (dom.btnOpenPrayerSettingsFooter) {
+      dom.btnOpenPrayerSettingsFooter.addEventListener('click', openPrayerSettingsModal);
+    }
+    if (dom.btnClosePrayerSettings) {
+      dom.btnClosePrayerSettings.addEventListener('click', closePrayerSettingsModal);
+    }
+    if (dom.btnDonePrayerSettings) {
+      dom.btnDonePrayerSettings.addEventListener('click', closePrayerSettingsModal);
+    }
+    if (dom.prayerSettingsModal) {
+      dom.prayerSettingsModal.addEventListener('click', (e) => {
+        if (e.target === dom.prayerSettingsModal) closePrayerSettingsModal();
+      });
+    }
+
+    // Contrôles de l'espace Prières (recalcul automatique immédiat)
+    dom.togglePrayerReminders.addEventListener('change', () => {
+      state.prayers.remindersEnabled = dom.togglePrayerReminders.checked;
+      saveState();
+      renderPrayerSummaryAndView();
+      updateNotificationUI();
+      showToast(
+        state.prayers.remindersEnabled
+          ? 'Rappels automatiques de prière activés.'
+          : 'Rappels de prière mis en pause.'
+      );
+    });
+
+    dom.selectPrayerLead.addEventListener('change', () => {
+      state.prayers.leadMinutes = Number(dom.selectPrayerLead.value) || 0;
+      state.prayers.remindedKeys = {};
+      saveState();
+      renderPrayerSummaryAndView();
+      showToast(
+        state.prayers.leadMinutes > 0
+          ? `Rappel programmé ${state.prayers.leadMinutes} min avant chaque prière.`
+          : 'Rappel programmé à l\'heure exacte de chaque prière.'
+      );
+    });
+
+    dom.btnTestPrayerReminder.addEventListener('click', testPrayerReminder);
+    dom.btnStopAdhan.addEventListener('click', () => {
+      stopAdhan();
+      showToast('Adhan arrêté.');
+    });
+
+    dom.rangeAdhanVolume.addEventListener('input', () => {
+      const pct = Number(dom.rangeAdhanVolume.value) || 85;
+      state.prayers.adhanVolume = Math.max(0.1, Math.min(1, pct / 100));
+      dom.adhanVolumeLabel.textContent = `${pct} % · Adhan intégré hors ligne`;
+      if (adhanPlayer.audioEl) {
+        adhanPlayer.audioEl.volume = state.prayers.adhanVolume;
+      }
+    });
+    dom.rangeAdhanVolume.addEventListener('change', () => saveState());
+
+    dom.btnPrayerGps.addEventListener('click', () => requestPrayerGpsLocation(false));
+    if (dom.btnQiblaCompass) {
+      dom.btnQiblaCompass.addEventListener('click', toggleLiveQiblaCompass);
+    }
+    if (dom.toggleLocalPrayerNames) {
+      dom.toggleLocalPrayerNames.addEventListener('change', () => {
+        state.prayers.useLocalNames = dom.toggleLocalPrayerNames.checked;
+        saveState();
+        renderPrayerSummaryAndView();
+        renderTaskList(false);
+        showToast(
+          state.prayers.useLocalNames
+            ? 'Noms locaux activés (Sobh, Tisbar, Takusaan, Timis, Guéwé).'
+            : 'Noms standards affichés.'
+        );
+      });
+    }
+
+    dom.selectPrayerCity.addEventListener('change', () => {
+      const city = PRAYER_CITIES.find((c) => c.id === dom.selectPrayerCity.value);
+      if (!city) return;
+      state.prayers.mode = 'city';
+      state.prayers.cityId = city.id;
+      state.prayers.lat = city.lat;
+      state.prayers.lng = city.lng;
+      state.prayers.label = city.name;
+      state.prayers.timeZone = city.tz;
+      state.prayers.method = city.method;
+      state.prayers.remindedKeys = {};
+      prayerCache.signature = '';
+      saveState();
+      renderPrayerSummaryAndView();
+      renderTaskList(false);
+      showToast(`Horaires actualisés pour ${city.name}.`);
+    });
+
+    dom.togglePrayerAutogps.addEventListener('change', () => {
+      state.prayers.autoGps = dom.togglePrayerAutogps.checked;
+      saveState();
+      if (state.prayers.autoGps) {
+        requestPrayerGpsLocation(false);
+      } else {
+        showToast('Mise à jour GPS en voyage désactivée.');
+      }
+    });
+
+    dom.selectPrayerMethod.addEventListener('change', () => {
+      const val = dom.selectPrayerMethod.value;
+      if (!PRAYER_METHODS[val]) return;
+      state.prayers.method = val;
+      state.prayers.remindedKeys = {};
+      prayerCache.signature = '';
+      saveState();
+      renderPrayerSummaryAndView();
+      renderTaskList(false);
+      showToast(`Méthode : ${PRAYER_METHODS[val].label}.`);
+    });
+
+    dom.selectPrayerAsr.addEventListener('change', () => {
+      state.prayers.asrFactor = Number(dom.selectPrayerAsr.value) === 2 ? 2 : 1;
+      state.prayers.remindedKeys = {};
+      prayerCache.signature = '';
+      saveState();
+      renderPrayerSummaryAndView();
+      renderTaskList(false);
+      showToast('Calcul d\'Asr mis à jour.');
+    });
+
+    const adjustPrayerOffset = (delta) => {
+      const next = Math.max(-10, Math.min(10, (state.prayers.offsetMinutes || 0) + delta));
+      if (next === state.prayers.offsetMinutes) return;
+      state.prayers.offsetMinutes = next;
+      state.prayers.remindedKeys = {};
+      prayerCache.signature = '';
+      saveState();
+      renderPrayerSummaryAndView();
+      renderTaskList(false);
+      triggerVibration(12);
+    };
+    dom.btnOffsetMinus.addEventListener('click', () => adjustPrayerOffset(-1));
+    dom.btnOffsetPlus.addEventListener('click', () => adjustPrayerOffset(1));
+
+    // Compteur Tasbih / Dhikr tactile 3D
+    if (dom.btnTasbihTap) {
+      dom.btnTasbihTap.addEventListener('click', () => {
+        const rect = dom.btnTasbihTap.getBoundingClientRect();
+        tapTasbih({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      });
+    }
+    dom.tasbihTargetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.tasbihTarget);
+        if (![0, 33, 99, 100].includes(target)) return;
+        state.tasbih.target = target;
+        saveState();
+        renderTasbih();
+        triggerVibration(12);
+      });
+    });
+    if (dom.btnTasbihReset) {
+      dom.btnTasbihReset.addEventListener('click', resetTasbih);
+    }
+
+    // Bibliothèque complète de Duas (lecture vocale malvoyants + recherche + filtres)
+    if (dom.btnDuaPlayAll) {
+      dom.btnDuaPlayAll.addEventListener('click', speakAllFilteredDuas);
+    }
+    if (dom.btnDuaStop) {
+      dom.btnDuaStop.addEventListener('click', () => {
+        stopDuaSpeech();
+        showToast('Lecture vocale arrêtée.');
+      });
+    }
+    if (dom.btnDuaLargeText) {
+      dom.btnDuaLargeText.addEventListener('click', () => {
+        state.settings.duaLargeText = !state.settings.duaLargeText;
+        saveState();
+        applyDuaA11ySettingsUI();
+        triggerVibration(14);
+        showToast(state.settings.duaLargeText ? 'Mode grand texte activé.' : 'Taille de texte standard rétablie.');
+      });
+    }
+    if (dom.selectDuaSpeechRate) {
+      dom.selectDuaSpeechRate.addEventListener('change', () => {
+        const val = Number(dom.selectDuaSpeechRate.value);
+        if (![0.85, 1, 1.15].includes(val)) return;
+        state.settings.duaSpeechRate = val;
+        saveState();
+        if (duaSpeech.active && duaSpeech.audioEl) {
+          duaSpeech.audioEl.playbackRate = val;
+        }
+      });
+    }
+    if (dom.duaSearch) {
+      dom.duaSearch.addEventListener('input', () => {
+        currentDuaSearch = dom.duaSearch.value;
+        if (dom.btnClearDuaSearch) dom.btnClearDuaSearch.hidden = !currentDuaSearch;
+        renderDuas();
+      });
+    }
+    if (dom.btnClearDuaSearch) {
+      dom.btnClearDuaSearch.addEventListener('click', () => {
+        currentDuaSearch = '';
+        dom.duaSearch.value = '';
+        dom.btnClearDuaSearch.hidden = true;
+        renderDuas();
+        dom.duaSearch.focus();
+      });
+    }
+    dom.duaCatButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentDuaCategory = btn.dataset.duaCat || 'all';
+        duasVisibleLimit = DUAS_INITIAL_VISIBLE;
+        dom.duaCatButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        renderDuas();
+      });
+    });
+    if (dom.btnDuasMore) {
+      dom.btnDuasMore.addEventListener('click', () => {
+        duasVisibleLimit += DUAS_PAGE_STEP;
+        renderDuas();
+        triggerVibration(12);
+      });
+    }
+    if (dom.btnDuasLess) {
+      dom.btnDuasLess.addEventListener('click', () => {
+        duasVisibleLimit = DUAS_INITIAL_VISIBLE;
+        renderDuas();
+        if (dom.duasSection) dom.duasSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        triggerVibration(12);
+      });
+    }
+
+    // Filtres rapides (Toutes / À faire / Terminées)
+    dom.filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        dom.filterButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        renderTaskList(true);
+      });
+    });
+
+    // Bouton loupe repliable + recherche rapide & filtres par catégorie
+    if (dom.btnToggleSearch) {
+      dom.btnToggleSearch.addEventListener('click', () => {
+        const willOpen = dom.taskTools.hidden;
+        dom.taskTools.hidden = !willOpen;
+        updateSearchToggleIndicator();
+        if (willOpen) {
+          setTimeout(() => dom.taskSearch.focus(), 40);
+        }
+      });
+    }
+
+    dom.taskSearch.addEventListener('input', () => {
+      currentSearchQuery = dom.taskSearch.value;
+      dom.btnClearSearch.hidden = !currentSearchQuery;
+      updateSearchToggleIndicator();
+      renderTaskList(false);
+    });
+
+    dom.btnClearSearch.addEventListener('click', () => {
+      currentSearchQuery = '';
+      dom.taskSearch.value = '';
+      dom.btnClearSearch.hidden = true;
+      updateSearchToggleIndicator();
+      renderTaskList(false);
+      dom.taskSearch.focus();
+    });
+
+    dom.catFilterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentCategoryFilter = btn.dataset.catFilter || 'all';
+        dom.catFilterButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        updateSearchToggleIndicator();
+        renderTaskList(true);
+      });
+    });
+
+    // Sous-tâches dans la modale
+    dom.btnAddSubtask.addEventListener('click', addModalSubtaskFromInput);
+    dom.subtaskNewInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addModalSubtaskFromInput();
+      }
+    });
+
+    // Contrôles du chronomètre de tâche & sons d'ambiance hors ligne
+    dom.floatingTimerPill.addEventListener('click', () => switchView('today'));
+    dom.btnTimerClose.addEventListener('click', closeActiveTimer);
+    dom.btnTimerToggle.addEventListener('click', toggleActiveTimer);
+    dom.btnTimerSpeak.addEventListener('click', announceRemainingNow);
+    dom.btnTimerPlus5.addEventListener('click', () => extendActiveTimer(5));
+    dom.btnTimerReset.addEventListener('click', () => resetActiveTimer(false));
+    dom.btnTimerFinish.addEventListener('click', finishActiveTimerTask);
+
+    dom.ambientChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        ensureAudioContext();
+        const mode = chip.dataset.ambient || 'off';
+        if (!['off', 'rain', 'brown', 'wind'].includes(mode)) return;
+        state.settings.ambientSound = mode;
+        saveState();
+        renderAmbientSoundUI();
+        syncAmbientSoundWithTimer();
+        triggerVibration(12);
+        if (mode !== 'off' && !state.settings.soundEnabled) {
+          showToast('Activez « Son des rappels » dans Réglages pour entendre l\'ambiance.');
+        }
+      });
+    });
+
+    if (dom.rangeAmbientVolume) {
+      dom.rangeAmbientVolume.addEventListener('input', () => {
+        const pct = Number(dom.rangeAmbientVolume.value) || 45;
+        state.settings.ambientVolume = Math.max(0.05, Math.min(1, pct / 100));
+        setAmbientVolume(state.settings.ambientVolume);
+      });
+      dom.rangeAmbientVolume.addEventListener('change', () => saveState());
+    }
+
+    // Sélecteur de durée rapide & personnalisée dans la modale tâche
+    dom.durationChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        setModalDuration(Number(chip.dataset.duration) || 0);
+      });
+    });
+
+    const syncCustomDurationInputs = () => {
+      const mins = getModalDurationMinutes();
+      dom.timerVoiceGroup.hidden = mins <= 0;
+      dom.durationChips.forEach((chip) => {
+        const active = Number(chip.dataset.duration) === mins;
+        chip.classList.toggle('active', active);
+        chip.setAttribute('aria-pressed', String(active));
+      });
+    };
+    dom.taskDurationHours.addEventListener('input', syncCustomDurationInputs);
+    dom.taskDurationMins.addEventListener('input', syncCustomDurationInputs);
+
+    // Bouton flottant (+) & bouton état vide
+    dom.fabAdd.addEventListener('click', () => openTaskModal(null));
+    dom.btnEmptyAdd.addEventListener('click', () => openTaskModal(null));
+
+    // Modale de tâche
+    dom.btnCloseTaskModal.addEventListener('click', closeTaskModal);
+    dom.btnCancelTask.addEventListener('click', closeTaskModal);
+    dom.taskModal.addEventListener('click', (e) => {
+      if (e.target === dom.taskModal) closeTaskModal();
+    });
+
+    dom.confirmModal.addEventListener('click', (e) => {
+      if (e.target === dom.confirmModal) dom.confirmModal.hidden = true;
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (dom.pinLockOverlay && !dom.pinLockOverlay.hidden) {
+        if (/^\d$/.test(e.key)) {
+          e.preventDefault();
+          handlePinKey(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handlePinKey('del');
+        } else if (e.key === 'Escape' && pinState.mode !== 'unlock') {
+          closePinOverlay();
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (!dom.confirmModal.hidden) dom.confirmModal.hidden = true;
+        else if (dom.cryptoModal && !dom.cryptoModal.hidden) closeCryptoModal();
+        else if (dom.eveningReviewModal && !dom.eveningReviewModal.hidden) closeEveningReviewModal();
+        else if (dom.prayerSettingsModal && !dom.prayerSettingsModal.hidden) closePrayerSettingsModal();
+        else if (!dom.taskModal.hidden) closeTaskModal();
+        else if (duaSpeech.active) stopDuaSpeech();
+        else if (quranGuide.active) stopQuranGuide();
+        else if (quranReciter.playing || quranReciter.loading) stopQuranRecitation();
+      }
+    });
+
+    // Sélecteurs récurrence / priorité / catégorie
+    dom.choiceButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setChoiceGroup(btn.dataset.field, btn.dataset.value);
+      });
+    });
+
+    // Mode de rappel : Heure fixe OU Lié à une prière
+    if (dom.btnReminderFixed) {
+      dom.btnReminderFixed.addEventListener('click', () => setModalReminderMode('fixed'));
+    }
+    if (dom.btnReminderPrayer) {
+      dom.btnReminderPrayer.addEventListener('click', () => setModalReminderMode('prayer'));
+    }
+    if (dom.taskAnchorOffset) dom.taskAnchorOffset.addEventListener('change', updatePrayerAnchorPreview);
+    if (dom.taskAnchorRelation) dom.taskAnchorRelation.addEventListener('change', updatePrayerAnchorPreview);
+    if (dom.taskAnchorPrayer) dom.taskAnchorPrayer.addEventListener('change', updatePrayerAnchorPreview);
+
+    // Champ heure + bouton effacer
+    dom.taskTimeInput.addEventListener('input', () => {
+      dom.btnClearTime.hidden = !dom.taskTimeInput.value;
+    });
+    dom.btnClearTime.addEventListener('click', () => {
+      dom.taskTimeInput.value = '';
+      dom.btnClearTime.hidden = true;
+    });
+
+    dom.taskTitleInput.addEventListener('input', () => {
+      if (dom.taskTitleInput.value.trim()) {
+        dom.taskTitleError.hidden = true;
+      }
+    });
+
+    // Soumission du formulaire tâche
+    dom.taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = dom.taskTitleInput.value.trim();
+      if (!title) {
+        dom.taskTitleError.hidden = false;
+        dom.taskTitleInput.focus();
+        return;
+      }
+
+      // Ajoute automatiquement une sous-tâche encore dans le champ si l'utilisateur a oublié de cliquer "+"
+      if (dom.subtaskNewInput.value.trim()) {
+        addModalSubtaskFromInput();
+      }
+
+      const prayerAnchor = modalReminderMode === 'prayer'
+        ? {
+            prayerKey: dom.taskAnchorPrayer.value || 'fajr',
+            relation: dom.taskAnchorRelation.value === 'before' ? 'before' : 'after',
+            offsetMinutes: Number(dom.taskAnchorOffset.value) || 0
+          }
+        : null;
+
+      const ok = upsertTask({
+        id: dom.taskIdInput.value || null,
+        title,
+        time: modalReminderMode === 'fixed' ? (dom.taskTimeInput.value || '') : '',
+        prayerAnchor,
+        scheduledFor: formSelection.scheduledFor,
+        recurrence: formSelection.recurrence,
+        priority: formSelection.priority,
+        category: formSelection.category,
+        durationMinutes: getModalDurationMinutes(),
+        voiceInterval: Number(dom.taskVoiceInterval.value),
+        pomodoroMode: dom.taskPomodoroMode ? dom.taskPomodoroMode.value : 'off',
+        note: dom.taskNoteInput.value,
+        subtasks: modalSubtasks
+      });
+
+      if (ok) closeTaskModal();
+    });
+
+    // Thème Clair / Sombre (en-tête + interrupteur réglages)
+    dom.btnHeaderTheme.addEventListener('click', () => {
+      const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+    });
+
+    dom.toggleDarkMode.addEventListener('change', () => {
+      setTheme(dom.toggleDarkMode.checked ? 'dark' : 'light');
+    });
+
+    // Taille d'écriture globale (Normal / Confort / Grand)
+    if (dom.fontScaleBtns) {
+      dom.fontScaleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scale = btn.dataset.fontScale;
+          if (!['normal', 'comfortable', 'large'].includes(scale)) return;
+          state.settings.fontScale = scale;
+          saveState();
+          applyFontScale();
+          triggerVibration(12);
+        });
+      });
+    }
+
+    // Suivi du thème système tant que l'utilisateur n'a pas choisi manuellement
+    if (window.matchMedia) {
+      const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSystemThemeChange = () => {
+        if (state.settings.theme === null) applyTheme();
+      };
+      if (typeof darkMedia.addEventListener === 'function') {
+        darkMedia.addEventListener('change', onSystemThemeChange);
+      }
+    }
+
+    // Son, félicitations vocales & vibration
+    dom.toggleSound.addEventListener('change', () => {
+      state.settings.soundEnabled = dom.toggleSound.checked;
+      saveState();
+      if (state.settings.soundEnabled) {
+        playGentleChime();
+        syncAmbientSoundWithTimer();
+      } else {
+        stopAdhan();
+        stopAmbientSound();
+        stopDuaSpeech(true);
+        stopQuranGuide(true);
+        stopQuranRecitation(true);
+      }
+    });
+
+    dom.toggleVoiceCheers.addEventListener('change', () => {
+      state.settings.voiceCheersEnabled = dom.toggleVoiceCheers.checked;
+      saveState();
+      if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
+        speakFrenchTimer('Félicitations vocales activées ! Bon courage pour vos tâches !', false, true);
+      }
+    });
+
+    dom.selectCoachVoice.addEventListener('change', () => {
+      state.settings.coachVoiceURI = dom.selectCoachVoice.value || 'auto';
+      saveState();
+      populateCoachVoiceSelect();
+      if (state.settings.soundEnabled) {
+        speakFrenchTimer('Bonjour ! Voici votre nouvelle voix de coach. Continuez sur cette belle lancée !', false, true);
+      }
+    });
+
+    dom.btnTestCoachVoice.addEventListener('click', () => {
+      ensureAudioContext();
+      if (!state.settings.soundEnabled) {
+        showToast('Activez d\'abord « Son des rappels » ci-dessus.');
+        return;
+      }
+      speakFrenchTimer('Bravo ! Excellent travail aujourd\'hui, continuez comme ça !', false, true);
+    });
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', populateCoachVoiceSelect);
+    }
+
+    dom.toggleVibration.addEventListener('change', () => {
+      state.settings.vibrationEnabled = dom.toggleVibration.checked;
+      saveState();
+      if (state.settings.vibrationEnabled) triggerVibration(20);
+    });
+
+    dom.toggleWakelock.addEventListener('change', () => {
+      state.settings.wakeLockEnabled = dom.toggleWakelock.checked;
+      saveState();
+      syncWakeLock();
+      showToast(
+        state.settings.wakeLockEnabled
+          ? 'L\'écran restera allumé pendant le chronomètre.'
+          : 'Mise en veille standard rétablie.'
+      );
+    });
+
+    if (dom.btnReloadUpdate) {
+      dom.btnReloadUpdate.addEventListener('click', () => window.location.reload());
+    }
+
+    // Notifications locales
+    dom.btnHeaderNotif.addEventListener('click', () => {
+      if (getNotificationPermission() === 'granted') {
+        showToast('Les notifications locales sont actives.');
+      } else {
+        requestNotificationPermission();
+      }
+    });
+    dom.btnEnableNotif.addEventListener('click', requestNotificationPermission);
+    dom.btnCalloutEnable.addEventListener('click', requestNotificationPermission);
+    dom.btnCalloutClose.addEventListener('click', () => {
+      state.settings.notifPromptDismissed = true;
+      saveState();
+      updateNotificationUI();
+    });
+    dom.btnTestReminder.addEventListener('click', testLocalReminder);
+
+    // Nettoyage, Sauvegarde & Outils Admin
+    dom.btnCleanCompleted.addEventListener('click', promptCleanCompleted);
+    if (dom.btnExportEncrypted) {
+      dom.btnExportEncrypted.addEventListener('click', () => openCryptoModal('encrypt'));
+    }
+    dom.btnExportJson.addEventListener('click', exportDataAsJson);
+    dom.btnImportJson.addEventListener('click', () => dom.inputImportFile.click());
+    dom.inputImportFile.addEventListener('change', handleImportFileSelected);
+    if (dom.btnWipeAllData) {
+      dom.btnWipeAllData.addEventListener('click', promptWipeAllLocalData);
+    }
+    if (dom.btnAppVersionFooter) {
+      dom.btnAppVersionFooter.addEventListener('click', handleVersionFooterTap);
+    }
+    if (dom.btnAdminLogout) {
+      dom.btnAdminLogout.addEventListener('click', () => closeAdminSession(false));
+    }
+    if (dom.btnAdminClearQuranCache) {
+      dom.btnAdminClearQuranCache.addEventListener('click', async () => {
+        if (typeof caches !== 'undefined') {
+          try { await caches.delete(QURAN_USER_CACHE_NAME); } catch (_) {}
+        }
+        quranReciter.cachedKeys.clear();
+        quranReciter.cacheLoaded = false;
+        syncQuranReciterUI();
+        refreshAdminDiagnostics();
+        showToast('Cache audio Coran vidé (les 6 Al-Fâtiha intégrées restent disponibles).');
+      });
+    }
+    if (dom.btnAdminUnlockUserPin) {
+      dom.btnAdminUnlockUserPin.addEventListener('click', () => {
+        if (!state.settings.pinHash) {
+          showToast('Aucun code PIN utilisateur n\'est actif.');
+          return;
+        }
+        openConfirmDialog({
+          title: 'Retirer le PIN utilisateur ?',
+          message: 'Le code PIN de l\'utilisateur sera désactivé sans effacer ses tâches ni ses notes.',
+          buttons: [
+            { label: 'Annuler', className: 'btn-secondary' },
+            {
+              label: 'Retirer le PIN',
+              className: 'btn-danger',
+              onClick: () => {
+                state.settings.pinHash = null;
+                resetPinGuard();
+                saveState();
+                renderPinSettingsUI();
+                refreshAdminDiagnostics();
+                showToast('Code PIN utilisateur retiré.');
+              }
+            }
+          ]
+        });
+      });
+    }
+    if (dom.btnAdminChangeCode) {
+      dom.btnAdminChangeCode.addEventListener('click', () => openPinOverlay('admin-verify-change'));
+    }
+
+    // Installation PWA (Android / Chrome)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      dom.installBanner.hidden = false;
+    });
+
+    dom.btnInstallPwa.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      dom.installBanner.hidden = true;
+      if (outcome === 'accepted') {
+        showToast('Mizan est installé sur votre écran d\'accueil !');
+      }
+    });
+
+    dom.btnDismissInstall.addEventListener('click', () => {
+      dom.installBanner.hidden = true;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      dom.installBanner.hidden = true;
+      deferredInstallPrompt = null;
+    });
+
+    // État en ligne / hors ligne, rideau de confidentialité & reverrouillage automatique
+    window.addEventListener('online', updateConnectivityUI);
+    window.addEventListener('offline', updateConnectivityUI);
+    window.addEventListener('blur', () => {
+      if (state.settings.pinHash && dom.privacyCurtain && dom.pinLockOverlay?.hidden) {
+        dom.privacyCurtain.hidden = false;
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      syncWakeLock();
+      if (document.hidden) {
+        lastHiddenAt = Date.now();
+        if (adminSessionUnlocked) closeAdminSession(true);
+        if (state.settings.pinHash && dom.privacyCurtain && dom.pinLockOverlay?.hidden) {
+          dom.privacyCurtain.hidden = false;
+        }
+      } else {
+        if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+        if (state.settings.pinHash && dom.pinLockOverlay?.hidden && lastHiddenAt > 0) {
+          const awayMs = Date.now() - lastHiddenAt;
+          const policy = state.settings.pinAutoLock || '120';
+          if (policy === 'immediate' || (policy === '120' && awayMs >= 120000)) {
+            openPinOverlay('unlock');
+          }
+        }
+        checkDueReminders();
+        tickActiveTimer();
+        renderHeaderAndProgress();
+        renderPrayerSummaryAndView();
+        if (state.prayers.autoGps) requestPrayerGpsLocation(true);
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+      checkDueReminders();
+      tickActiveTimer();
+      renderHeaderAndProgress();
+      updatePrayerCountdownTick();
+    });
+  }
+
+  function init() {
+    state = loadState();
+    applyTheme();
+    generateLocalAppleTouchIcon();
+    populatePrayerCitySelect();
+    populateQuranSurahSelect();
+    populateCoachVoiceSelect();
+    setupAudioUnlock();
+    setupPressRipples();
+    handleDateRollover(false);
+    bindEvents();
+    handleLaunchUrlAction();
+    renderAll();
+    checkIosInstallHint();
+    if (state.settings.pinHash) {
+      openPinOverlay('unlock');
+    }
+    registerServiceWorker();
+
+    if (state.prayers.autoGps) {
+      requestPrayerGpsLocation(true);
+    }
+
+    // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (prière + chronomètre)
+    checkDueReminders();
+    tickActiveTimer();
+    setInterval(checkDueReminders, REMINDER_CHECK_INTERVAL_MS);
+    setInterval(() => {
+      updatePrayerCountdownTick();
+      tickActiveTimer();
+      tickQuranSleepTimer();
+    }, 1000);
+  }
+
+  init();
+})();

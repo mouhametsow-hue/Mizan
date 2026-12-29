@@ -1,0 +1,58 @@
+{
+  "name": "Mizan — Équilibre & Sérénité",
+  "short_name": "Mizan",
+  "description": "Mizan : tâches quotidiennes, chronomètre vocal, horaires de prière automatiques, Adhan, boussole Qibla, Coran et Dhikr, 100 % hors ligne.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F5F2EB",
+  "theme_color": "#0D7362",
+  "categories": ["productivity", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouvelle tâche",
+      "short_name": "Tâche",
+      "description": "Ajouter rapidement une tâche aujourd'hui",
+      "url": "./index.html?view=today&action=new-task",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Heures de prière",
+      "short_name": "Prières",
+      "description": "Consulter la prochaine prière et la Qibla",
+      "url": "./index.html?view=prayers",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Écouter le Coran",
+      "short_name": "Coran",
+      "description": "Ouvrir le lecteur des 6 grands récitateurs",
+      "url": "./index.html?view=quran",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
