@@ -789,7 +789,7 @@
     statFocusWeek: document.getElementById('stat-focus-week'),
     weekStrip: document.getElementById('week-strip'),
 
-    cloudSignedOut: document.getElementById('cloud-signed-out'),
+    cloudAccountCard: document.getElementById('cloud-account-card'),
     cloudSignedIn: document.getElementById('cloud-signed-in'),
     btnHeaderAccount: document.getElementById('btn-header-account'),
     headerAccountSvg: document.getElementById('header-account-svg'),
@@ -799,7 +799,6 @@
     cloudUserName: document.getElementById('cloud-user-name'),
     cloudUserEmail: document.getElementById('cloud-user-email'),
     cloudSyncPill: document.getElementById('cloud-sync-pill'),
-    btnOpenCloudAuth: document.getElementById('btn-open-cloud-auth'),
     btnCloudSyncNow: document.getElementById('btn-cloud-sync-now'),
     btnCloudLogout: document.getElementById('btn-cloud-logout'),
     cloudAuthModal: document.getElementById('cloud-auth-modal'),
@@ -5791,9 +5790,7 @@
       dom.headerAccountDot.classList.toggle('is-pending', !navigator.onLine || cloudMeta.dirty);
     }
 
-    if (!dom.cloudSignedOut || !dom.cloudSignedIn) return;
-    dom.cloudSignedOut.hidden = signedIn;
-    dom.cloudSignedIn.hidden = !signedIn;
+    if (dom.cloudAccountCard) dom.cloudAccountCard.hidden = !signedIn;
     if (!signedIn) return;
 
     if (dom.cloudAvatarInitial) dom.cloudAvatarInitial.textContent = initial;
@@ -9898,7 +9895,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v36)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v37)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11080,9 +11077,6 @@
           openCloudAuthModal('signup');
         }
       });
-    }
-    if (dom.btnOpenCloudAuth) {
-      dom.btnOpenCloudAuth.addEventListener('click', () => openCloudAuthModal('signin'));
     }
     if (dom.btnCloudSyncNow) {
       dom.btnCloudSyncNow.addEventListener('click', () => syncCloudState({ mode: 'manual' }));

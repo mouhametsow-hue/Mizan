@@ -1018,31 +1018,12 @@
 
         <!-- Sous-vue Réglages 2 : Compte, Paramètres, Notifications & Sauvegarde -->
         <div class="subview-stack" id="settings-subview-prefs" hidden>
-        <!-- Compte Mizan & Sauvegarde automatique dans le cloud -->
-        <section class="settings-card cloud-account-card" id="cloud-account-card" aria-label="Compte Mizan et sauvegarde automatique">
+        <!-- Compte Mizan & Sauvegarde automatique (visible uniquement une fois connecté ; création via l'icône en haut) -->
+        <section class="settings-card cloud-account-card" id="cloud-account-card" aria-label="Compte Mizan et sauvegarde automatique" hidden>
           <h2 class="section-heading">Mon compte &amp; sauvegarde auto</h2>
 
-          <!-- État non connecté -->
-          <div class="cloud-signed-out" id="cloud-signed-out">
-            <p class="cloud-desc">
-              Connectez-vous une seule fois : votre progression (tâches, prières, Coran, séries et réglages) est <strong>sauvegardée automatiquement</strong> en arrière-plan et retrouvée dès que vous changez de téléphone.
-            </p>
-            <div class="cloud-btn-row">
-              <button type="button" class="btn-primary btn-full" id="btn-open-cloud-auth">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-                <span>Se connecter ou créer un compte</span>
-              </button>
-            </div>
-            <p class="backup-note" style="margin-top: 8px;">
-              Facultatif : sans compte, Mizan continue de fonctionner 100 % hors ligne sur cet appareil.
-            </p>
-          </div>
-
           <!-- État connecté -->
-          <div class="cloud-signed-in" id="cloud-signed-in" hidden>
+          <div class="cloud-signed-in" id="cloud-signed-in">
             <div class="cloud-signed-in-row">
               <div class="cloud-avatar" id="cloud-avatar-initial" aria-hidden="true">M</div>
               <div class="cloud-user-meta">

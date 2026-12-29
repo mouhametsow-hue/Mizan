@@ -7,7 +7,7 @@
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v36';
+const CACHE_NAME = 'mizan-core-v37';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v1';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v1';
