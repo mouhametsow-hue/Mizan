@@ -802,9 +802,15 @@
     cloudUserName: document.getElementById('cloud-user-name'),
     cloudUserEmail: document.getElementById('cloud-user-email'),
     cloudSyncPill: document.getElementById('cloud-sync-pill'),
+    btnCloudEditName: document.getElementById('btn-cloud-edit-name'),
+    cloudEditNameForm: document.getElementById('cloud-edit-name-form'),
+    cloudEditNameInput: document.getElementById('cloud-edit-name-input'),
+    btnCloudSaveName: document.getElementById('btn-cloud-save-name'),
+    btnCloudCancelName: document.getElementById('btn-cloud-cancel-name'),
     btnCloudSyncNow: document.getElementById('btn-cloud-sync-now'),
     btnCloudLogout: document.getElementById('btn-cloud-logout'),
     cloudAuthModal: document.getElementById('cloud-auth-modal'),
+    cloudAuthBrand: document.getElementById('cloud-auth-brand'),
     cloudAuthTitle: document.getElementById('cloud-auth-title'),
     cloudAuthDesc: document.getElementById('cloud-auth-desc'),
     cloudAuthTabs: document.querySelectorAll('.cloud-auth-tab'),
@@ -2536,6 +2542,10 @@
       capApp.addListener('backButton', () => {
         const openModal = document.querySelector('.modal-backdrop:not([hidden])');
         if (openModal) {
+          if (openModal === dom.cloudAuthModal && cloudAuthMandatory) {
+            capApp.exitApp();
+            return;
+          }
           openModal.hidden = true;
           return;
         }
@@ -5569,7 +5579,8 @@
   let cloudSyncStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'pending' | 'error'
   let cloudAutoSyncTimer = null;
   let cloudSyncInFlight = false;
-  let cloudAuthMode = 'signin'; // 'signin' | 'signup'
+  let cloudAuthMode = 'signup'; // 'signup' | 'signin'
+  let cloudAuthMandatory = false;
 
   function loadCloudStorage() {
     try {
@@ -5962,7 +5973,7 @@
   }
 
   function setCloudAuthMode(mode) {
-    cloudAuthMode = mode === 'signup' ? 'signup' : 'signin';
+    cloudAuthMode = mode === 'signin' ? 'signin' : 'signup';
     const isSignup = cloudAuthMode === 'signup';
     if (dom.cloudAuthTabs) {
       dom.cloudAuthTabs.forEach((tab) => {
@@ -5977,14 +5988,27 @@
       dom.cloudPasswordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
     }
     if (dom.btnSubmitCloudAuth) {
-      dom.btnSubmitCloudAuth.textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
+      dom.btnSubmitCloudAuth.textContent = isSignup ? 'Créer mon compte' : 'Accéder à mon compte';
     }
     if (dom.cloudAuthError) dom.cloudAuthError.hidden = true;
     if (dom.cloudAuthInfo) dom.cloudAuthInfo.hidden = true;
   }
 
-  function openCloudAuthModal(defaultMode = 'signin') {
+  function openCloudAuthModal(defaultMode = 'signup', opts = {}) {
     if (!dom.cloudAuthModal) return;
+    cloudAuthMandatory = Boolean(opts.mandatory);
+    dom.cloudAuthModal.classList.toggle('is-onboarding', cloudAuthMandatory);
+    if (dom.cloudAuthBrand) dom.cloudAuthBrand.hidden = !cloudAuthMandatory;
+    if (dom.btnCancelCloudAuth) dom.btnCancelCloudAuth.hidden = cloudAuthMandatory;
+    if (dom.cloudAuthTitle) {
+      dom.cloudAuthTitle.textContent = cloudAuthMandatory ? 'Bienvenue sur Mizan' : 'Mon compte Mizan';
+    }
+    if (dom.cloudAuthDesc) {
+      dom.cloudAuthDesc.textContent = cloudAuthMandatory
+        ? 'Créez votre compte pour démarrer avec la sauvegarde automatique, ou connectez-vous si vous en avez déjà un.'
+        : 'Connectez-vous ou créez votre compte Mizan.';
+    }
+
     setCloudAuthMode(defaultMode);
     if (dom.cloudPasswordInput) {
       dom.cloudPasswordInput.value = '';
@@ -5992,13 +6016,82 @@
     }
     if (dom.btnSubmitCloudAuth) dom.btnSubmitCloudAuth.disabled = false;
     dom.cloudAuthModal.hidden = false;
-    setTimeout(() => dom.cloudEmailInput?.focus(), 60);
+    setTimeout(() => {
+      if (cloudAuthMode === 'signup' && dom.cloudNameInput) {
+        dom.cloudNameInput.focus();
+      } else {
+        dom.cloudEmailInput?.focus();
+      }
+    }, 60);
   }
 
-  function closeCloudAuthModal() {
+  function closeCloudAuthModal(force = false) {
     if (!dom.cloudAuthModal) return;
+    if (cloudAuthMandatory && !force) return;
+    cloudAuthMandatory = false;
+    dom.cloudAuthModal.classList.remove('is-onboarding');
     dom.cloudAuthModal.hidden = true;
     if (dom.cloudPasswordInput) dom.cloudPasswordInput.value = '';
+  }
+
+  function openCloudEditNameForm() {
+    if (!dom.cloudEditNameForm || !cloudSession?.user?.id) return;
+    const current = cloudSession.user.name || (cloudSession.user.email || '').split('@')[0];
+    if (dom.cloudEditNameInput) {
+      dom.cloudEditNameInput.value = current;
+    }
+    dom.cloudEditNameForm.hidden = false;
+    if (dom.btnCloudEditName) dom.btnCloudEditName.hidden = true;
+    setTimeout(() => {
+      dom.cloudEditNameInput?.focus();
+      dom.cloudEditNameInput?.select();
+    }, 40);
+  }
+
+  function closeCloudEditNameForm() {
+    if (dom.cloudEditNameForm) dom.cloudEditNameForm.hidden = true;
+    if (dom.btnCloudEditName) dom.btnCloudEditName.hidden = false;
+  }
+
+  async function handleCloudSaveNameSubmit(e) {
+    e.preventDefault();
+    if (!cloudSession?.user?.id) return;
+    const newName = (dom.cloudEditNameInput?.value || '').trim().slice(0, 40);
+    if (newName.length < 2) {
+      showToast('Veuillez saisir au moins 2 caractères pour votre nom.');
+      return;
+    }
+    if (!navigator.onLine) {
+      showToast('Connexion internet requise pour enregistrer le nouveau nom.');
+      return;
+    }
+    if (dom.btnCloudSaveName) {
+      dom.btnCloudSaveName.disabled = true;
+      dom.btnCloudSaveName.textContent = '...';
+    }
+    try {
+      const session = await getValidCloudSession();
+      if (!session) throw new Error('Session expirée. Reconnectez-vous.');
+      await supabaseAuthFetch('/auth/v1/user', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: { data: { full_name: newName } }
+      });
+      cloudSession.user.name = newName;
+      persistCloudSession();
+      closeCloudEditNameForm();
+      renderCloudAccountUI();
+      renderHeaderAndProgress();
+      showToast(`Nom du compte mis à jour : ${newName}`);
+      triggerVibration(18);
+    } catch (err) {
+      showToast(translateSupabaseError(err?.message));
+    } finally {
+      if (dom.btnCloudSaveName) {
+        dom.btnCloudSaveName.disabled = false;
+        dom.btnCloudSaveName.textContent = 'OK';
+      }
+    }
   }
 
   function showCloudAuthError(msg) {
@@ -6026,6 +6119,10 @@
     const password = dom.cloudPasswordInput?.value || '';
     const fullName = (dom.cloudNameInput?.value || '').trim().slice(0, 40);
 
+    if (cloudAuthMode === 'signup' && fullName.length < 2) {
+      showCloudAuthError('Veuillez saisir votre nom ou prénom (2 caractères minimum).');
+      return;
+    }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showCloudAuthError('Veuillez saisir une adresse email valide.');
       return;
@@ -6057,13 +6154,13 @@
         if (session) {
           cloudSession = session;
           persistCloudSession();
-          closeCloudAuthModal();
+          closeCloudAuthModal(true);
           renderCloudAccountUI();
           renderHeaderAndProgress();
           await syncCloudState({ mode: 'login' });
         } else {
-          showCloudAuthInfo('Compte créé ! Ouvrez l\'email de confirmation reçu (vérifiez aussi vos spams), cliquez sur le lien, puis connectez-vous.');
           setCloudAuthMode('signin');
+          showCloudAuthInfo('Compte créé ! Ouvrez l\'email de confirmation reçu (vérifiez aussi vos spams), cliquez sur le lien, puis connectez-vous ci-dessous.');
         }
       } else {
         const res = await supabaseAuthFetch('/auth/v1/token?grant_type=password', {
@@ -6073,7 +6170,7 @@
         if (!session) throw new Error('Session invalide reçue.');
         cloudSession = session;
         persistCloudSession();
-        closeCloudAuthModal();
+        closeCloudAuthModal(true);
         renderCloudAccountUI();
         renderHeaderAndProgress();
         await syncCloudState({ mode: 'login' });
@@ -6084,7 +6181,7 @@
     } finally {
       if (dom.btnSubmitCloudAuth) {
         dom.btnSubmitCloudAuth.disabled = false;
-        dom.btnSubmitCloudAuth.textContent = cloudAuthMode === 'signup' ? 'Créer mon compte' : 'Se connecter';
+        dom.btnSubmitCloudAuth.textContent = cloudAuthMode === 'signup' ? 'Créer mon compte' : 'Accéder à mon compte';
       }
     }
   }
@@ -6125,9 +6222,11 @@
     cloudSession = null;
     cloudSyncStatus = 'idle';
     persistCloudSession();
+    closeCloudEditNameForm();
     renderCloudAccountUI();
     renderHeaderAndProgress();
-    showToast('Déconnecté. Vos données restent conservées sur cet appareil.');
+    showToast('Déconnecté. Connectez-vous pour retrouver ou créer un compte.');
+    openCloudAuthModal('signin', { mandatory: true });
   }
 
   /**
@@ -6135,7 +6234,7 @@
    * (#access_token=...&refresh_token=...&type=signup) et nettoie l'URL immédiatement.
    */
   async function handleCloudAuthHashCallback() {
-    if (!window.location.hash || !window.location.hash.includes('access_token=')) return;
+    if (!window.location.hash || !window.location.hash.includes('access_token=')) return false;
     const rawHash = window.location.hash.replace(/^#/, '');
     const params = new URLSearchParams(rawHash);
     const accessToken = params.get('access_token');
@@ -6148,14 +6247,14 @@
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     } catch (_) {}
 
-    if (!accessToken) return;
+    if (!accessToken) return false;
 
     try {
       const user = await supabaseAuthFetch('/auth/v1/user', {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` }
       });
-      if (!user || !user.id) return;
+      if (!user || !user.id) return false;
       cloudSession = normalizeSupabaseSession({
         access_token: accessToken,
         refresh_token: refreshToken,
@@ -6163,6 +6262,7 @@
         user
       });
       persistCloudSession();
+      closeCloudAuthModal(true);
       renderCloudAccountUI();
       renderHeaderAndProgress();
       await syncCloudState({ mode: 'login' });
@@ -6171,8 +6271,10 @@
       } else {
         showToast('Email confirmé ! Sauvegarde automatique activée.');
       }
+      return true;
     } catch (err) {
       console.warn('Erreur retour lien email Supabase :', err);
+      return false;
     }
   }
 
@@ -9899,7 +10001,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v38)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v39)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -9908,7 +10010,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 38;
+  const APP_BUILD_VERSION = 39;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
@@ -11152,6 +11254,15 @@
         }
       });
     }
+    if (dom.btnCloudEditName) {
+      dom.btnCloudEditName.addEventListener('click', openCloudEditNameForm);
+    }
+    if (dom.btnCloudCancelName) {
+      dom.btnCloudCancelName.addEventListener('click', closeCloudEditNameForm);
+    }
+    if (dom.cloudEditNameForm) {
+      dom.cloudEditNameForm.addEventListener('submit', handleCloudSaveNameSubmit);
+    }
     if (dom.btnCloudSyncNow) {
       dom.btnCloudSyncNow.addEventListener('click', () => syncCloudState({ mode: 'manual' }));
     }
@@ -11181,11 +11292,11 @@
       dom.btnCloudForgot.addEventListener('click', handleCloudForgotPassword);
     }
     if (dom.btnCancelCloudAuth) {
-      dom.btnCancelCloudAuth.addEventListener('click', closeCloudAuthModal);
+      dom.btnCancelCloudAuth.addEventListener('click', () => closeCloudAuthModal(false));
     }
     if (dom.cloudAuthModal) {
       dom.cloudAuthModal.addEventListener('click', (e) => {
-        if (e.target === dom.cloudAuthModal) closeCloudAuthModal();
+        if (e.target === dom.cloudAuthModal && !cloudAuthMandatory) closeCloudAuthModal(false);
       });
     }
     if (dom.cloudAuthForm) {
@@ -11263,8 +11374,16 @@
     }
     registerServiceWorker();
     initNativeCapacitorBridge();
-    handleCloudAuthHashCallback();
-    if (cloudSession?.user?.id && navigator.onLine) {
+    const hasAuthHash = Boolean(window.location.hash && window.location.hash.includes('access_token='));
+    if (hasAuthHash) {
+      handleCloudAuthHashCallback().then((ok) => {
+        if (!ok && !cloudSession?.user?.id) {
+          openCloudAuthModal('signin', { mandatory: true });
+        }
+      });
+    } else if (!cloudSession?.user?.id) {
+      openCloudAuthModal('signup', { mandatory: true });
+    } else if (navigator.onLine) {
       setTimeout(() => syncCloudState({ mode: 'auto' }), 1200);
     }
 

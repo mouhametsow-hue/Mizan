@@ -1028,11 +1028,29 @@
             <div class="cloud-signed-in-row">
               <div class="cloud-avatar" id="cloud-avatar-initial" aria-hidden="true">M</div>
               <div class="cloud-user-meta">
-                <strong id="cloud-user-name">Mon compte Mizan</strong>
+                <div class="cloud-name-row">
+                  <strong id="cloud-user-name">Mon compte Mizan</strong>
+                  <button type="button" class="cloud-edit-name-btn" id="btn-cloud-edit-name" aria-label="Modifier le nom du compte" title="Modifier le nom">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Modifier</span>
+                  </button>
+                </div>
                 <span id="cloud-user-email">email@exemple.com</span>
                 <span class="cloud-sync-pill is-synced" id="cloud-sync-pill">✓ Sauvegarde auto active</span>
               </div>
             </div>
+
+            <form class="cloud-edit-name-form" id="cloud-edit-name-form" hidden novalidate>
+              <label for="cloud-edit-name-input" class="sr-only">Nouveau nom du compte</label>
+              <div class="time-input-row">
+                <input type="text" id="cloud-edit-name-input" maxlength="40" autocomplete="name" placeholder="Votre nom ou prénom" required>
+                <button type="submit" class="btn-small btn-primary" id="btn-cloud-save-name">OK</button>
+                <button type="button" class="btn-small btn-ghost" id="btn-cloud-cancel-name" aria-label="Annuler">✕</button>
+              </div>
+            </form>
             <div class="cloud-actions-row">
               <button type="button" class="btn-small btn-secondary" id="btn-cloud-sync-now">↻ Synchroniser</button>
               <button type="button" class="btn-small btn-ghost" id="btn-cloud-logout">Déconnexion</button>
@@ -1733,21 +1751,25 @@
     </div>
   </div>
 
-  <!-- ==================== MODALE COMPTE MIZAN (CONNEXION / INSCRIPTION CLOUD) ==================== -->
+  <!-- ==================== ÉCRAN D'ACCUEIL & MODALE COMPTE MIZAN ==================== -->
   <div class="modal-backdrop modal-center" id="cloud-auth-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-auth-title" hidden>
-    <div class="confirm-dialog crypto-dialog">
-      <h3 id="cloud-auth-title">Mon compte Mizan</h3>
-      <p id="cloud-auth-desc">Sauvegardez automatiquement votre progression et retrouvez-la sur tous vos téléphones.</p>
+    <div class="confirm-dialog crypto-dialog cloud-auth-card">
+      <div class="cloud-auth-brand" id="cloud-auth-brand" hidden>
+        <img src="./icon-192.png" alt="Logo Mizan" width="56" height="56" class="cloud-auth-logo">
+        <span class="cloud-auth-tagline">Équilibre &amp; Sérénité</span>
+      </div>
+      <h3 id="cloud-auth-title">Bienvenue sur Mizan</h3>
+      <p id="cloud-auth-desc">Créez votre compte pour sauvegarder automatiquement votre progression, ou connectez-vous si vous en avez déjà un.</p>
 
       <div class="cloud-auth-tabs" role="tablist" aria-label="Mode de compte">
-        <button type="button" class="cloud-auth-tab active" id="tab-cloud-signin" role="tab" aria-selected="true" data-cloud-mode="signin">Connexion</button>
-        <button type="button" class="cloud-auth-tab" id="tab-cloud-signup" role="tab" aria-selected="false" data-cloud-mode="signup">Créer un compte</button>
+        <button type="button" class="cloud-auth-tab active" id="tab-cloud-signup" role="tab" aria-selected="true" data-cloud-mode="signup">Nouveau compte</button>
+        <button type="button" class="cloud-auth-tab" id="tab-cloud-signin" role="tab" aria-selected="false" data-cloud-mode="signin">J'ai déjà un compte</button>
       </div>
 
       <form id="cloud-auth-form" novalidate>
-        <div class="form-group" id="cloud-name-group" hidden>
-          <label for="cloud-name-input">Prénom <span class="label-optional">(optionnel)</span></label>
-          <input type="text" id="cloud-name-input" autocomplete="given-name" maxlength="40" placeholder="Ex. Mouhamet">
+        <div class="form-group" id="cloud-name-group">
+          <label for="cloud-name-input">Votre nom ou prénom</label>
+          <input type="text" id="cloud-name-input" autocomplete="name" maxlength="40" placeholder="Ex. Mouhamet">
         </div>
 
         <div class="form-group">
@@ -1758,19 +1780,19 @@
         <div class="form-group">
           <label for="cloud-password-input">Mot de passe</label>
           <div class="time-input-row">
-            <input type="password" id="cloud-password-input" autocomplete="current-password" minlength="6" maxlength="128" placeholder="6 caractères minimum" required>
+            <input type="password" id="cloud-password-input" autocomplete="new-password" minlength="6" maxlength="128" placeholder="6 caractères minimum" required>
             <button type="button" class="btn-small btn-secondary" id="btn-toggle-cloud-eye" aria-label="Afficher ou masquer le mot de passe">👁</button>
           </div>
         </div>
 
-        <button type="button" class="cloud-forgot-btn" id="btn-cloud-forgot">Mot de passe oublié ?</button>
+        <button type="button" class="cloud-forgot-btn" id="btn-cloud-forgot" hidden>Mot de passe oublié ?</button>
 
         <p class="field-error" id="cloud-auth-error" role="alert" hidden></p>
         <p class="cloud-auth-info" id="cloud-auth-info" role="status" aria-live="polite" hidden></p>
 
         <div class="confirm-actions">
           <button type="button" class="btn-secondary" id="btn-cancel-cloud-auth">Annuler</button>
-          <button type="submit" class="btn-primary" id="btn-submit-cloud-auth">Se connecter</button>
+          <button type="submit" class="btn-primary" id="btn-submit-cloud-auth">Créer mon compte</button>
         </div>
       </form>
     </div>
