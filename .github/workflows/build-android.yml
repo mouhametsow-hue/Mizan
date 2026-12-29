@@ -10,6 +10,8 @@ on:
       - 'style.css'
       - 'app.js'
       - 'manifest.json'
+      - 'version.json'
+      - 'privacy.html'
       - 'icon-192.png'
       - 'icon-512.png'
       - 'Adhan_Net.mp3'
@@ -17,7 +19,6 @@ on:
       - 'quran-audio/**'
       - 'duas-audio/**'
       - 'quran-verses-short.json'
-      - 'quran-guide-114.mp3'
       - 'mobile/**'
       - '.github/workflows/build-android.yml'
 
@@ -55,16 +56,30 @@ jobs:
           npm ci
           npm run sync
 
-      - name: Compiler l'application Android (Mizan.apk)
-        working-directory: mobile/android
+      - name: Compiler l'application Android (Release signée permanente ou repli Debug)
+        env:
+          MIZAN_KEYSTORE_B64: ${{ secrets.MIZAN_KEYSTORE_B64 }}
+          MIZAN_KEYSTORE_PASSWORD: ${{ secrets.MIZAN_KEYSTORE_PASSWORD }}
+          MIZAN_KEY_ALIAS: ${{ secrets.MIZAN_KEY_ALIAS }}
+          MIZAN_KEY_PASSWORD: ${{ secrets.MIZAN_KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Préparer Mizan.apk
-        run: |
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Mizan.apk
+          chmod +x mobile/android/gradlew
+          if [ -n "$MIZAN_KEYSTORE_B64" ] && [ -n "$MIZAN_KEYSTORE_PASSWORD" ] && [ -n "$MIZAN_KEY_ALIAS" ] && [ -n "$MIZAN_KEY_PASSWORD" ]; then
+            echo "✓ Signature Release permanente détectée (mises à jour Android sans désinstallation)"
+            echo "$MIZAN_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
+            export MIZAN_KEYSTORE_PATH="$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
+            (cd mobile/android && ./gradlew assembleRelease --no-daemon)
+            cp mobile/android/app/build/outputs/apk/release/app-release.apk Mizan.apk
+          else
+            echo "::warning::Secrets de signature non encore configurés (MIZAN_KEYSTORE_B64, MIZAN_KEYSTORE_PASSWORD, MIZAN_KEY_ALIAS, MIZAN_KEY_PASSWORD). Compilation Debug de repli."
+            (cd mobile/android && ./gradlew assembleDebug --no-daemon)
+            cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Mizan.apk
+          fi
           ls -lh Mizan.apk
+
+      - name: Nettoyer la clé temporaire de compilation
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
 
       - name: Publier Mizan.apk en téléchargement direct public (GitHub Release)
         env:
@@ -72,7 +87,7 @@ jobs:
         run: |
           TAG="android-latest"
           TITLE="Mizan — Application Android (APK)"
-          NOTES="Version Android native 100 % hors ligne de **Mizan — Équilibre & Sérénité** avec Adhan exact même écran verrouillé (7 jours programmés), horaires de prière automatiques, boussole Qibla, 6 récitateurs du Coran, 16 Duas audio, Tasbih, Adhkar et tâches quotidiennes."
+          NOTES="Version Android native 100 % hors ligne de **Mizan — Équilibre & Sérénité** avec Adhan exact même écran verrouillé (7 jours programmés), horaires de prière automatiques, boussole Qibla, 6 récitateurs du Coran, 16 Duas audio, Tasbih, Adhkar, tâches quotidiennes et sauvegarde cloud automatique."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Mizan.apk --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest

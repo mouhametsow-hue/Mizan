@@ -19,7 +19,6 @@ const ROOT_FILES = [
   'icon-192.png',
   'icon-512.png',
   'Adhan_Net.mp3',
-  'quran-guide-114.mp3',
   'quran-verses-short.json',
   'privacy.html'
 ];

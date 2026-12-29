@@ -94,11 +94,11 @@
       </div>
     </div>
 
-    <p><strong>Mizan</strong> est une application conçue selon le principe <em>Offline-First</em> (100 % locale) et respectueuse de votre vie privée. Aucun compte n'est requis et aucune donnée personnelle n'est collectée ni revendue.</p>
+    <p><strong>Mizan</strong> est une application conçue selon le principe <em>Offline-First</em> (fonctionnelle hors ligne) et respectueuse de votre vie privée. Vous pouvez utiliser Mizan avec un compte cloud gratuit (pour retrouver votre progression en changeant d'appareil) ou en mode 100 % local sans compte. Aucune donnée personnelle n'est revendue ni partagée à des tiers.</p>
 
     <h2>1. Données stockées localement &amp; compte cloud optionnel</h2>
     <p>Sans compte, toutes vos données (tâches, rappels, statistiques, préférences d'horaires de prière, favoris, notes de gratitude, code PIN et sourates téléchargées) restent exclusivement stockées sur votre appareil (<code>localStorage</code> et <code>Cache Storage</code>).</p>
-    <p>Si vous choisissez de créer un <strong>compte Mizan</strong> (optionnel, par email et mot de passe), votre progression est sauvegardée automatiquement et de manière chiffrée en transit (HTTPS) sur <strong>Supabase (région Union Européenne — Paris)</strong> afin que vous puissiez la retrouver en changeant de téléphone. Des règles strictes de sécurité par ligne (<em>Row Level Security</em>) garantissent que seul votre compte peut lire ou modifier vos données. Votre code PIN local n'est jamais envoyé sur internet.</p>
+    <p>Si vous créez un <strong>compte Mizan</strong> (nom, adresse email et mot de passe), votre progression est sauvegardée automatiquement et chiffrée en transit (HTTPS) sur <strong>Supabase (région Union Européenne — Paris)</strong> afin que vous puissiez la retrouver en changeant de téléphone. Des règles strictes d'isolation par ligne (<em>Row Level Security</em>) garantissent que seul votre compte peut lire ou modifier vos données. Votre code PIN local n'est jamais envoyé sur internet.</p>
 
     <h2>2. Géolocalisation &amp; boussole Qibla</h2>
     <p>Si vous choisissez d'activer la détection GPS ou la boussole Qibla, vos coordonnées sont utilisées <strong>uniquement localement</strong> sur votre appareil pour calculer vos horaires de prière et l'angle vers La Mecque. Elles ne sont transmises à aucun serveur.</p>
@@ -106,10 +106,13 @@
     <h2>3. Contenus audio et texte optionnels en ligne</h2>
     <p>Les sourates pré-intégrées, l'Adhan, les Duas audio et les horaires de prière fonctionnent sans internet. Si vous lancez l'écoute ou le téléchargement d'une sourate supplémentaire ou l'affichage de ses versets, l'application effectue une requête directe vers les bibliothèques publiques de récitation (<code>download.quranicaudio.com</code>, <code>cdn.mp3quran.net</code>, <code>api.alquran.cloud</code>) sans transmettre d'identifiant personnel.</p>
 
-    <h2>4. Sécurité &amp; sauvegardes</h2>
-    <p>Le code PIN optionnel est protégé localement par dérivation cryptographique (PBKDF2-SHA256) et les sauvegardes exportées peuvent être chiffrées par mot de passe (AES-256-GCM). Vous pouvez effacer l'intégralité de vos données locales à tout moment.</p>
+    <h2>4. Sécurité locale</h2>
+    <p>Le code PIN optionnel est protégé localement par dérivation cryptographique (PBKDF2-SHA256) et n'est jamais transmis en ligne. Lors d'une déconnexion, les données locales de l'appareil sont nettoyées afin d'éviter tout mélange entre deux utilisateurs sur un même téléphone.</p>
 
-    <h2>5. Zéro publicité, zéro traceur</h2>
+    <h2>5. Suppression de votre compte et de vos données</h2>
+    <p>Vous pouvez à tout moment supprimer définitivement votre compte Mizan ainsi que l'intégralité de vos données cloud et locales directement depuis l'application : ouvrez <strong>Réglages → Mon compte → Supprimer mon compte</strong>. La suppression est immédiate et irréversible.</p>
+
+    <h2>6. Zéro publicité, zéro traceur</h2>
     <p>Mizan ne contient aucune publicité, aucun outil de suivi analytique et aucun cookie tiers.</p>
 
     <a class="back" href="./index.html">← Retour à Mizan</a>

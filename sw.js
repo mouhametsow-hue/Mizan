@@ -1,13 +1,13 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v33) : 15 fichiers essentiels (~1,6 Mo) pré-cachés instantanément.
- *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 30 fichiers audio locaux (~9,7 Mo)
+ *   1. CORE_CACHE (mizan-core-v47) : 15 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v1) : 30 fichiers audio locaux (~7,2 Mo)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v46';
+const CACHE_NAME = 'mizan-core-v47';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v1';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v1';
@@ -69,8 +69,7 @@ const AUDIO_BUNDLE_ASSETS = [
   './duas-audio/bien-ici-au-dela.mp3',
   './duas-audio/sortie-maison.mp3',
   './duas-audio/avant-dormir.mp3',
-  './duas-audio/pour-parents.mp3',
-  './quran-guide-114.mp3'
+  './duas-audio/pour-parents.mp3'
 ];
 
 let audioWarmupRunning = false;
@@ -106,11 +105,14 @@ async function warmAudioBundleInBackground() {
 function isAudioAssetPath(pathname) {
   return pathname.endsWith('/Adhan_Net.mp3')
     || pathname.includes('/quran-audio/')
-    || pathname.includes('/duas-audio/')
-    || pathname.endsWith('/quran-guide-114.mp3');
+    || pathname.includes('/duas-audio/');
 }
 
-// 1. INSTALLATION RAPIDE : uniquement les 15 fichiers cœur (~1,6 Mo)
+function isStandaloneHtmlPage(pathname) {
+  return pathname.endsWith('/download.html') || pathname.endsWith('/privacy.html');
+}
+
+// 1. INSTALLATION RAPIDE : uniquement les 15 fichiers cœur (~1,2 Mo)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -119,18 +121,21 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. ACTIVATION : purge les anciens caches cœur tout en gardant les audios et sourates déjà en cache
+// 2. ACTIVATION : purge les anciens caches cœur & retire l'ancien fichier audio obsolète (2,9 Mo libérés)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((cacheNames) =>
+    Promise.all([
+      caches.keys().then((cacheNames) =>
         Promise.all(
           cacheNames
             .filter((name) => !PRESERVED_CACHES.has(name))
             .map((name) => caches.delete(name))
         )
-      )
-      .then(() => self.clients.claim())
+      ),
+      caches.open(AUDIO_BUNDLE_CACHE)
+        .then((cache) => cache.delete('./quran-guide-114.mp3', { ignoreSearch: true }))
+        .catch(() => {})
+    ]).then(() => self.clients.claim())
   );
 });
 
@@ -182,7 +187,7 @@ async function buildRangeResponse(request, cachedResponse) {
   });
 }
 
-// 3. INTERCEPTION RÉSEAU (FETCH) : Cache-First ultra-rapide + mise en cache audio à la demande
+// 3. INTERCEPTION RÉSEAU (FETCH) : Cache-First pour l'app, Network-Only pour version.json, Network-First pour pages annexes
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
@@ -190,8 +195,29 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  // Navigation : index.html immédiat depuis le cache cœur
+  // version.json : toujours frais depuis le réseau (jamais figé en cache)
+  if (requestUrl.pathname.endsWith('/version.json')) {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Navigation : préserve download.html et privacy.html en Network-First, sert index.html immédiatement pour l'app
   if (request.mode === 'navigate') {
+    if (isStandaloneHtmlPage(requestUrl.pathname)) {
+      event.respondWith(
+        fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+              const clone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => caches.match(request, { ignoreSearch: true }).then((c) => c || caches.match('./index.html')))
+      );
+      return;
+    }
+
     event.respondWith(
       caches.match('./index.html', { ignoreSearch: true })
         .then((cachedPage) => cachedPage || fetch(request))
@@ -207,7 +233,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request.url, { ignoreSearch: true }).then((cached) => {
         if (cached) return buildRangeResponse(request, cached);
-        // Si pas encore pré-caché : on sert le réseau immédiatement et on sauvegarde en parallèle
         if (isAudioAssetPath(requestUrl.pathname)) {
           fetch(requestUrl.href)
             .then((fullResp) => {
@@ -270,7 +295,7 @@ self.addEventListener('notificationclick', (event) => {
         if (action === 'complete' && data.taskId) {
           targetUrl = `./index.html?complete=${encodeURIComponent(data.taskId)}`;
         } else if (data.view === 'prayers') {
-          targetUrl = './index.html?view=prayers';
+          targetUrl = `./index.html?view=prayers`;
         }
         return self.clients.openWindow(targetUrl);
       }

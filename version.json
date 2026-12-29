@@ -1,7 +1,7 @@
 {
-  "versionCode": 46,
-  "versionName": "1.0.46",
+  "versionCode": 47,
+  "versionName": "1.0.47",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Grande carte céleste agrandie avec demi-cercle solaire plus spacieux."
+  "notes": "Sécurité renforcée (isolation comptes, mot de passe oublié, suppression de compte), mode hors ligne fluide et application allégée de 3 Mo."
 }

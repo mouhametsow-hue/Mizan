@@ -122,9 +122,6 @@
     ['Al-Falaq', 'الفلق', 'L\'Aube naissante', 5, 604, 'M'], ['An-Nâs', 'الناس', 'Les Hommes', 6, 604, 'M']
   ];
 
-  // Repères exacts [debut, fin] en secondes dans quran-guide-114.mp3 (100 % hors ligne)
-  const QURAN_GUIDE_TIMESTAMPS = [[0,6.65],[7.1,14.97],[15.42,23.24],[23.69,31.86],[32.31,40.08],[40.53,48.36],[48.81,56.79],[57.24,65.34],[65.79,74.03],[74.48,81.91],[82.36,88.68],[89.13,96.89],[97.34,105.83],[106.28,114.55],[115,122.17],[122.62,130.37],[130.82,139.25],[139.7,147.96],[148.41,156.36],[156.81,163.96],[164.41,172.31],[172.76,181.18],[181.63,189.68],[190.13,198.5],[198.95,207.98],[208.43,217.27],[217.72,226.4],[226.85,235.18],[235.63,244.25],[244.7,252.28],[252.73,260.55],[261,269.23],[269.68,278.45],[278.9,286.23],[286.68,295.45],[295.9,304.42],[304.87,313.52],[313.97,321.84],[322.29,331.05],[331.5,340.26],[340.71,350],[350.45,359.18],[359.63,368.64],[369.09,377.86],[378.31,387.32],[387.77,395.62],[396.07,403.14],[403.59,412.1],[412.55,420.65],[421.1,428.71],[429.16,437.46],[437.91,445.66],[446.11,454.37],[454.82,463.15],[463.6,472.81],[473.26,481.87],[482.32,490.48],[490.93,499.32],[499.77,508.17],[508.62,517.03],[517.48,525.47],[525.92,533.97],[534.42,543.12],[543.57,552.55],[553,561.25],[561.7,569.95],[570.4,578.51],[578.96,587.22],[587.67,596.9],[597.35,606.3],[606.75,614.44],[614.89,623.12],[623.57,632.17],[632.62,642.17],[642.62,651.5],[651.95,660.58],[661.03,669.4],[669.85,677.94],[678.39,687.61],[688.06,696.67],[697.12,706.11],[706.56,715.25],[715.7,724.7],[725.15,733.86],[734.31,743.06],[743.51,752.28],[752.73,760.84],[761.29,770.08],[770.53,778.71],[779.16,787.4],[787.85,796.12],[796.57,804.76],[805.21,813.65],[814.1,823.31],[823.76,832],[832.45,841.44],[841.89,850.49],[850.94,859.52],[859.97,869.2],[869.65,877.49],[877.94,885.2],[885.65,893.89],[894.34,901.73],[902.18,909.95],[910.4,917.64],[918.09,925.34],[925.79,933.08],[933.53,941.31],[941.76,949.48],[949.93,957.67],[958.12,965.5],[965.95,974.37],[974.82,982.79],[983.24,990.67]];
-
   // Checklist Adhkar authentiques Matin & Soir avec compteurs intégrés (100 % hors ligne)
   const ADHKAR_ITEMS = [
     {
@@ -556,7 +553,6 @@
     prayerSubviewSchedule: document.getElementById('prayer-subview-schedule'),
     prayerSubviewQibla: document.getElementById('prayer-subview-qibla'),
     btnOpenPrayerSettings: document.getElementById('btn-open-prayer-settings'),
-    btnOpenPrayerSettingsFooter: document.getElementById('btn-open-prayer-settings-footer'),
     prayerSettingsModal: document.getElementById('prayer-settings-modal'),
     btnClosePrayerSettings: document.getElementById('btn-close-prayer-settings'),
     btnDonePrayerSettings: document.getElementById('btn-done-prayer-settings'),
@@ -611,10 +607,6 @@
     btnQuranFontMinus: document.getElementById('btn-quran-font-minus'),
     btnQuranFontPlus: document.getElementById('btn-quran-font-plus'),
     quranVersesList: document.getElementById('quran-verses-list'),
-    btnQuranSpeakSurah: document.getElementById('btn-quran-speak-surah'),
-    btnQuranSpeakLabel: document.getElementById('btn-quran-speak-label'),
-    btnQuranTour: document.getElementById('btn-quran-tour'),
-    toggleQuranAutoVoice: document.getElementById('toggle-quran-auto-voice'),
     quranGuideStatus: document.getElementById('quran-guide-status'),
     quranDailyPill: document.getElementById('quran-daily-pill'),
     quranKhatmaLabel: document.getElementById('quran-khatma-label'),
@@ -703,14 +695,12 @@
     solarMidLabel: document.getElementById('solar-mid-label'),
     solarEndLabel: document.getElementById('solar-end-label'),
     prayerLocationLabel: document.getElementById('prayer-location-label'),
-    prayerAutoStatus: document.getElementById('prayer-auto-status'),
     prayerNextName: document.getElementById('prayer-next-name'),
     prayerHijriDate: document.getElementById('prayer-hijri-date'),
     prayerNextTime: document.getElementById('prayer-next-time'),
     prayerCountdown: document.getElementById('prayer-countdown'),
     prayerProgressPill: document.getElementById('prayer-progress-pill'),
     prayerList: document.getElementById('prayer-list'),
-    prayerTomorrowDiff: document.getElementById('prayer-tomorrow-diff'),
     qiblaAngleBadge: document.getElementById('qibla-angle-badge'),
     qiblaCompassWrap: document.getElementById('qibla-compass-wrap'),
     qiblaDialGroup: document.getElementById('qibla-dial-group'),
@@ -732,7 +722,6 @@
     btnTasbihReset: document.getElementById('btn-tasbih-reset'),
 
     duasSection: document.getElementById('duas-section'),
-    duasCountLabel: document.getElementById('duas-count-label'),
     btnDuaPlayAll: document.getElementById('btn-dua-play-all'),
     btnDuaPlayAllLabel: document.getElementById('btn-dua-play-all-label'),
     btnDuaStop: document.getElementById('btn-dua-stop'),
@@ -763,10 +752,6 @@
     prayerOffsetValue: document.getElementById('prayer-offset-value'),
     btnOffsetPlus: document.getElementById('btn-offset-plus'),
     prayerCoordsMeta: document.getElementById('prayer-coords-meta'),
-
-    notifCallout: document.getElementById('notif-callout'),
-    btnCalloutEnable: document.getElementById('btn-callout-enable'),
-    btnCalloutClose: document.getElementById('btn-callout-close'),
 
     filterButtons: document.querySelectorAll('.filter-pill'),
     countAll: document.getElementById('count-all'),
@@ -809,6 +794,8 @@
     btnCloudCancelName: document.getElementById('btn-cloud-cancel-name'),
     btnCloudSyncNow: document.getElementById('btn-cloud-sync-now'),
     btnCloudLogout: document.getElementById('btn-cloud-logout'),
+    btnCloudChangePassword: document.getElementById('btn-cloud-change-password'),
+    btnCloudDeleteAccount: document.getElementById('btn-cloud-delete-account'),
     cloudAuthModal: document.getElementById('cloud-auth-modal'),
     cloudAuthBrand: document.getElementById('cloud-auth-brand'),
     cloudAuthTitle: document.getElementById('cloud-auth-title'),
@@ -828,14 +815,22 @@
     btnSubmitCloudAuth: document.getElementById('btn-submit-cloud-auth'),
     cloudSwitchText: document.getElementById('cloud-switch-text'),
     btnCloudSwitchMode: document.getElementById('btn-cloud-switch-mode'),
+    btnCloudSkipOffline: document.getElementById('btn-cloud-skip-offline'),
+    cloudPasswordModal: document.getElementById('cloud-password-modal'),
+    cloudPwdModalTitle: document.getElementById('cloud-pwd-modal-title'),
+    cloudPwdModalDesc: document.getElementById('cloud-pwd-modal-desc'),
+    cloudPwdForm: document.getElementById('cloud-pwd-form'),
+    cloudNewPwdInput: document.getElementById('cloud-new-pwd-input'),
+    cloudConfirmPwdInput: document.getElementById('cloud-confirm-pwd-input'),
+    btnToggleNewPwdEye: document.getElementById('btn-toggle-new-pwd-eye'),
+    cloudPwdError: document.getElementById('cloud-pwd-error'),
+    btnCancelCloudPwd: document.getElementById('btn-cancel-cloud-pwd'),
+    btnSubmitCloudPwd: document.getElementById('btn-submit-cloud-pwd'),
 
     toggleDarkMode: document.getElementById('toggle-dark-mode'),
     fontScaleBtns: document.querySelectorAll('#font-scale-picker .font-scale-btn'),
     toggleSound: document.getElementById('toggle-sound'),
     toggleVoiceCheers: document.getElementById('toggle-voice-cheers'),
-    selectCoachVoice: document.getElementById('select-coach-voice'),
-    btnTestCoachVoice: document.getElementById('btn-test-coach-voice'),
-    coachVoiceHint: document.getElementById('coach-voice-hint'),
     toggleVibration: document.getElementById('toggle-vibration'),
     toggleWakelock: document.getElementById('toggle-wakelock'),
     notifStatusText: document.getElementById('notif-status-text'),
@@ -843,9 +838,7 @@
     btnTestReminder: document.getElementById('btn-test-reminder'),
     btnCleanCompleted: document.getElementById('btn-clean-completed'),
     btnCleanLabel: document.getElementById('btn-clean-label'),
-    btnExportEncrypted: document.getElementById('btn-export-encrypted'),
     btnExportJson: document.getElementById('btn-export-json'),
-    btnImportJson: document.getElementById('btn-import-json'),
     inputImportFile: document.getElementById('input-import-file'),
     btnWipeAllData: document.getElementById('btn-wipe-all-data'),
 
@@ -1227,7 +1220,6 @@
         duaSpeechMode: 'full',
         duaSpeechRate: 1,
         duaLargeText: false,
-        quranAutoVoice: true,
         quranReciterId: 'husary',
         quranRecitRate: 1,
         quranAutoplayNext: true,
@@ -1380,7 +1372,6 @@
           ? Number(parsed.settings.duaSpeechRate)
           : 1,
         duaLargeText: Boolean(parsed.settings?.duaLargeText),
-        quranAutoVoice: parsed.settings?.quranAutoVoice !== false,
         quranReciterId: ['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(parsed.settings?.quranReciterId)
           ? parsed.settings.quranReciterId
           : 'husary',
@@ -1728,7 +1719,6 @@
 
     stopAmbientSound();
     stopDuaSpeech();
-    stopQuranGuide(true);
     stopQuranRecitation(true);
     stopAdhan();
     const token = adhanPlayer.token;
@@ -3008,14 +2998,6 @@
     dom.btnHeaderNotif.classList.toggle('is-active', permission === 'granted');
     dom.headerNotifDot.hidden = !(permission === 'default' && hasPendingReminders);
 
-    // Carte d'incitation douce sur l'écran Aujourd'hui (si présente)
-    if (dom.notifCallout) {
-      dom.notifCallout.hidden = !(
-        permission === 'default'
-        && !state.settings.notifPromptDismissed
-      );
-    }
-
     // Panneau Paramètres
     if (isNativeCapacitor() && permission === 'granted') {
       const exactOk = nativeNotifState.exactAlarm === 'granted';
@@ -3887,28 +3869,6 @@
     updateSkyAndSolarArc(now, force);
   }
 
-  /** Affiche l'aperçu des changements d'horaires prévus demain (si l'élément est présent). */
-  function renderTomorrowShiftSummary() {
-    if (!dom.prayerTomorrowDiff) return;
-    const diffs = [];
-    for (const item of PRAYER_ITEMS) {
-      if (!item.obligatory) continue;
-      const tToday = prayerCache.today.times[item.key].minutes;
-      const tTomorrow = prayerCache.tomorrow.times[item.key].minutes;
-      const delta = tTomorrow - tToday;
-      if (delta !== 0) {
-        const sign = delta > 0 ? '+' : '';
-        diffs.push(`${item.name} ${prayerCache.tomorrow.times[item.key].time} (${sign}${delta} min)`);
-      }
-    }
-
-    if (diffs.length > 0) {
-      dom.prayerTomorrowDiff.innerHTML = `<strong>Évolution auto demain :</strong> ${diffs.join(' · ')}`;
-    } else {
-      dom.prayerTomorrowDiff.innerHTML = '<strong>Demain :</strong> mêmes horaires — actualisation automatique active toute l\'année.';
-    }
-  }
-
   /** Rendu complet de l'espace Prières et du bandeau Aujourd'hui. */
   function renderPrayerSummaryAndView() {
     populatePrayerCitySelect();
@@ -3922,9 +3882,6 @@
     // En-tête héroïque
     dom.prayerLocationLabel.textContent = p.label;
     dom.prayerHijriDate.textContent = formatHijriDate(now);
-    if (dom.prayerAutoStatus) {
-      dom.prayerAutoStatus.textContent = p.remindersEnabled ? 'Rappels auto actifs' : 'Rappels en pause';
-    }
 
     // Bandeau rapide & compte à rebours
     updatePrayerCountdownTick(true);
@@ -4038,7 +3995,6 @@
     });
 
     dom.prayerList.appendChild(fragment);
-    renderTomorrowShiftSummary();
     renderQiblaCard();
 
     // Synchronisation des contrôles de réglages Prières & Adhan
@@ -4172,42 +4128,6 @@
     return ranked[0];
   }
 
-  function populateCoachVoiceSelect() {
-    if (!dom.selectCoachVoice) return;
-    const ranked = getRankedFrenchVoices(false);
-    const saved = state?.settings?.coachVoiceURI || 'auto';
-
-    dom.selectCoachVoice.innerHTML = '';
-    const autoOpt = document.createElement('option');
-    autoOpt.value = 'auto';
-    autoOpt.textContent = 'Automatique (meilleure voix humaine)';
-    dom.selectCoachVoice.appendChild(autoOpt);
-
-    for (const voice of ranked) {
-      const opt = document.createElement('option');
-      opt.value = voice.voiceURI || voice.name;
-      const isNatural = /(natural|neural|premium|enhanced|siri|google|denise|henri|audrey|am[ée]lie|thomas)/i.test(voice.name);
-      const tag = voice.localService
-        ? (isNatural ? 'Naturelle · Hors ligne' : 'Hors ligne')
-        : 'Naturelle · En ligne';
-      opt.textContent = `${voice.name} (${tag})`;
-      dom.selectCoachVoice.appendChild(opt);
-    }
-
-    const exists = Array.from(dom.selectCoachVoice.options).some((o) => o.value === saved);
-    dom.selectCoachVoice.value = exists ? saved : 'auto';
-
-    const active = findFrenchSpeechVoice(false);
-    if (!dom.coachVoiceHint) return;
-    if (!active) {
-      dom.coachVoiceHint.textContent = 'Aucune voix française détectée sur ce navigateur (les bips sonores restent actifs).';
-    } else if (/hortense/i.test(active.name) && ranked.every((v) => /hortense|julie|paul/i.test(v.name))) {
-      dom.coachVoiceHint.textContent = `Voix active : ${active.name}. Astuce : sur iPhone/Android (ou Edge), activez une voix « Améliorée / Naturelle » dans les réglages vocaux du téléphone pour un rendu ultra-humain hors ligne.`;
-    } else {
-      dom.coachVoiceHint.textContent = `Voix active : ${active.name}${active.localService ? ' (100 % hors ligne)' : ' (repli hors ligne automatique sans internet)'}.`;
-    }
-  }
-
   /** Petit signal sonore doux avant chaque annonce vocale (Web Audio API). */
   function playSoftVoicePing() {
     if (!state.settings.soundEnabled) return;
@@ -4240,7 +4160,6 @@
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       if (duaSpeech.active) stopDuaSpeech(true);
-      if (quranGuide.active) stopQuranGuide(true);
       window.speechSynthesis.cancel();
 
       // Atténuation douce (ducking) du Coran pendant l'annonce du coach pour éviter toute superposition
@@ -5389,20 +5308,41 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  async function wipeAllLocalData() {
+  async function wipeAllLocalData(opts = {}) {
     stopAdhan();
     stopAmbientSound();
     stopDuaSpeech(true);
-    stopQuranGuide(true);
     stopQuranRecitation(true);
+
+    if (cloudAutoSyncTimer) {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = null;
+    }
+
+    if (!opts.skipLogout && cloudSession?.access_token && navigator.onLine) {
+      try {
+        await supabaseAuthFetch('/auth/v1/logout', {
+          headers: { Authorization: `Bearer ${cloudSession.access_token}` }
+        });
+      } catch (_) {}
+    }
 
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
     try { localStorage.removeItem(CLOUD_SESSION_KEY); } catch (_) {}
     try { localStorage.removeItem(CLOUD_META_KEY); } catch (_) {}
     cloudSession = null;
-    cloudMeta = { localUpdatedAt: 0, lastSyncedAt: 0, lastSyncedUserId: null, dirty: false };
+    cloudMeta = {
+      localUpdatedAt: 0,
+      lastSyncedAt: 0,
+      lastSyncedUserId: null,
+      dirty: false,
+      guestDismissed: Boolean(opts.keepOfflineDismissed)
+    };
     cloudSyncStatus = 'idle';
+    if (opts.keepOfflineDismissed) {
+      persistCloudMeta();
+    }
     if (typeof caches !== 'undefined') {
       try { await caches.delete(QURAN_USER_CACHE_NAME); } catch (_) {}
       try { await caches.delete(QURAN_VERSES_CACHE_NAME); } catch (_) {}
@@ -5412,20 +5352,25 @@
     quranReciter.cacheLoaded = false;
     state = createDefaultState();
     prayerCache.signature = '';
-    saveState();
+    saveState({ skipCloudSync: true });
     applyTheme();
     closePinOverlay();
+    closeCloudEditNameForm();
     if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
     renderAll();
+    renderCloudAccountUI();
+    syncNativeAlarms(true);
     switchView('today');
-    showToast('Toutes vos données locales et caches personnels ont été effacés.');
-    triggerVibration([25, 45, 25]);
+    if (!opts.silent) {
+      showToast('Toutes les données locales de cet appareil ont été effacées.');
+      triggerVibration([25, 45, 25]);
+    }
   }
 
   function promptWipeAllLocalData() {
     openConfirmDialog({
-      title: 'Effacer toutes mes données ?',
-      message: 'Cette action supprime définitivement toutes vos tâches, statistiques, notes de gratitude, réglages de prières, code PIN et sourates téléchargées hors ligne sur cet appareil.',
+      title: 'Effacer les données locales ?',
+      message: 'Cette action supprime toutes vos données stockées sur cet appareil (tâches, statistiques, réglages, code PIN et sourates hors ligne) et vous déconnecte. Votre compte cloud reste intact sauf suppression via « Supprimer mon compte ».',
       buttons: [
         { label: 'Annuler', className: 'btn-secondary' },
         {
@@ -5437,7 +5382,7 @@
     });
   }
 
-  function applyImportedData(source, importedTasks, mode) {
+  function applyImportedData(source, importedTasks, mode, opts = {}) {
     if (mode === 'replace') {
       state.tasks = importedTasks;
       if (source.stats && typeof source.stats === 'object') {
@@ -5477,6 +5422,15 @@
         if (typeof source.settings.vibrationEnabled === 'boolean') {
           state.settings.vibrationEnabled = source.settings.vibrationEnabled;
         }
+        if (typeof source.settings.wakeLockEnabled === 'boolean') {
+          state.settings.wakeLockEnabled = source.settings.wakeLockEnabled;
+        }
+        if (['off', 'rain', 'brown', 'wind'].includes(source.settings.ambientSound)) {
+          state.settings.ambientSound = source.settings.ambientSound;
+        }
+        if (Number.isFinite(source.settings.ambientVolume)) {
+          state.settings.ambientVolume = Math.max(0.05, Math.min(1, Number(source.settings.ambientVolume)));
+        }
         if (['full', 'fr', 'ar'].includes(source.settings.duaSpeechMode)) {
           state.settings.duaSpeechMode = source.settings.duaSpeechMode;
         }
@@ -5488,9 +5442,6 @@
         }
         if (['normal', 'comfortable', 'large'].includes(source.settings.fontScale)) {
           state.settings.fontScale = source.settings.fontScale;
-        }
-        if (typeof source.settings.quranAutoVoice === 'boolean') {
-          state.settings.quranAutoVoice = source.settings.quranAutoVoice;
         }
         if (['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(source.settings.quranReciterId)) {
           state.settings.quranReciterId = source.settings.quranReciterId;
@@ -5558,10 +5509,16 @@
     }
 
     state.meta.lastActiveDate = formatDateKey();
-    saveState();
-    applyTheme();
-    renderAll();
-    showToast(`Import réussi (${importedTasks.length} tâche(s)).`);
+    if (!opts.skipSave) {
+      saveState();
+    }
+    if (!opts.skipRender) {
+      applyTheme();
+      renderAll();
+    }
+    if (!opts.silent) {
+      showToast(`Import réussi (${importedTasks.length} tâche(s)).`);
+    }
   }
 
   /* ==========================================================================
@@ -5582,17 +5539,19 @@
 
   const SUPABASE_URL = 'https://cjqflzuaguhpxucgnuvi.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WcrCWUEyPXkU1tnrGafKwg_HK6sD2vg';
+  const CLOUD_DELETE_ACCOUNT_URL = `${SUPABASE_URL}/functions/v1/delete-account`;
   const CLOUD_REDIRECT_URL = 'https://mouhametsow-hue.github.io/Mizan/';
   const CLOUD_SESSION_KEY = 'mizan_cloud_session_v1';
   const CLOUD_META_KEY = 'mizan_cloud_meta_v1';
 
   let cloudSession = null;
-  let cloudMeta = { localUpdatedAt: 0, lastSyncedAt: 0, lastSyncedUserId: null, dirty: false };
+  let cloudMeta = { localUpdatedAt: 0, lastSyncedAt: 0, lastSyncedUserId: null, dirty: false, guestDismissed: false };
   let cloudSyncStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'pending' | 'error'
   let cloudAutoSyncTimer = null;
   let cloudSyncInFlight = false;
   let cloudAuthMode = 'signup'; // 'signup' | 'signin'
   let cloudAuthMandatory = false;
+  let cloudPasswordRecoveryActive = false;
 
   function loadCloudStorage() {
     try {
@@ -5615,7 +5574,8 @@
             localUpdatedAt: Number(parsed.localUpdatedAt) || 0,
             lastSyncedAt: Number(parsed.lastSyncedAt) || 0,
             lastSyncedUserId: typeof parsed.lastSyncedUserId === 'string' ? parsed.lastSyncedUserId : null,
-            dirty: Boolean(parsed.dirty)
+            dirty: Boolean(parsed.dirty),
+            guestDismissed: Boolean(parsed.guestDismissed)
           };
         }
       }
@@ -5761,22 +5721,91 @@
     return cloned;
   }
 
+  /** Réinitialise l'état local de l'appareil pour éviter toute fuite entre deux comptes. */
+  function resetLocalDeviceStateForAccountBoundary() {
+    stopAdhan();
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranRecitation(true);
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
+    state = createDefaultState();
+    prayerCache.signature = '';
+    saveState({ skipCloudSync: true });
+    closePinOverlay();
+    if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+    applyTheme();
+    renderAll();
+    syncNativeAlarms(true);
+  }
+
   function applyCloudStateSnapshot(remoteState, remoteTimestamp) {
     if (!remoteState || typeof remoteState !== 'object') return false;
+    if (cloudAutoSyncTimer) {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = null;
+    }
     const importedTasks = Array.isArray(remoteState.tasks)
       ? remoteState.tasks.map(sanitizeTask).filter(Boolean)
       : [];
-    applyImportedData(remoteState, importedTasks, 'replace');
+    applyImportedData(remoteState, importedTasks, 'replace', {
+      silent: true,
+      skipSave: true,
+      skipRender: true
+    });
     cloudMeta.localUpdatedAt = Number(remoteTimestamp) || Date.now();
     cloudMeta.lastSyncedAt = Date.now();
     cloudMeta.lastSyncedUserId = cloudSession?.user?.id || null;
     cloudMeta.dirty = false;
+    cloudMeta.guestDismissed = false;
     persistCloudMeta();
     saveState({ skipCloudSync: true });
     applyTheme();
     renderAll();
     syncNativeAlarms(true);
     return true;
+  }
+
+  /** Envoie immédiatement une modification en attente si l'utilisateur ferme l'app avant le délai de 2,5 s. */
+  function flushPendingCloudSyncKeepalive() {
+    if (!cloudMeta.dirty || cloudSyncInFlight) return;
+    if (!cloudSession?.user?.id || !cloudSession?.access_token || !navigator.onLine) return;
+    if (Date.now() >= (cloudSession.expires_at - 15000)) return;
+    if (cloudMeta.lastSyncedUserId && cloudMeta.lastSyncedUserId !== cloudSession.user.id) return;
+
+    if (cloudAutoSyncTimer) {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = null;
+    }
+    const uid = cloudSession.user.id;
+    const nowTs = Math.max(Date.now(), cloudMeta.localUpdatedAt || 0);
+    const snapshot = buildCloudStateSnapshot();
+    try {
+      fetch(`${SUPABASE_URL}/rest/v1/mizan_user_state?on_conflict=user_id`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${cloudSession.access_token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({
+          user_id: uid,
+          state_json: snapshot,
+          client_updated_at: nowTs,
+          updated_at: new Date().toISOString()
+        })
+      }).then((res) => {
+        if (res && res.ok) {
+          cloudMeta.localUpdatedAt = nowTs;
+          cloudMeta.lastSyncedAt = Date.now();
+          cloudMeta.lastSyncedUserId = uid;
+          cloudMeta.dirty = false;
+          persistCloudMeta();
+        }
+      }).catch(() => {});
+    } catch (_) {}
   }
 
   function formatSyncHourLabel(ts) {
@@ -5941,14 +5970,20 @@
         const remoteTs = Number(remote?.client_updated_at) || 0;
         const hasRemote = Boolean(remote && remote.state_json && typeof remote.state_json === 'object' && Object.keys(remote.state_json).length > 0);
         const sameUserDevice = cloudMeta.lastSyncedUserId === uid;
+        const otherUserOnDevice = Boolean(cloudMeta.lastSyncedUserId && cloudMeta.lastSyncedUserId !== uid);
         const localHasData = hasMeaningfulLocalProgress();
 
         if (mode === 'login') {
-          if (hasRemote && (!sameUserDevice || !localHasData || remoteTs >= (cloudMeta.localUpdatedAt || 0))) {
+          cloudMeta.guestDismissed = false;
+          if (hasRemote && (otherUserOnDevice || !sameUserDevice || !localHasData || remoteTs >= (cloudMeta.localUpdatedAt || 0))) {
             applyCloudStateSnapshot(remote.state_json, remoteTs);
             const greetName = session.user.name ? ` ${session.user.name.split(/\s+/)[0]}` : '';
             showToast(`Bon retour${greetName} ! Votre progression a été restaurée.`);
           } else {
+            // Sécurité isolation : ne jamais envoyer les données d'un ancien compte vers un nouveau compte
+            if (otherUserOnDevice) {
+              resetLocalDeviceStateForAccountBoundary();
+            }
             await pushLocal();
             showToast('Compte connecté ! Sauvegarde automatique activée.');
           }
@@ -5957,6 +5992,9 @@
             applyCloudStateSnapshot(remote.state_json, remoteTs);
             if (mode === 'manual') showToast('Progression mise à jour depuis votre compte.');
           } else if (cloudMeta.dirty || !hasRemote || !sameUserDevice) {
+            if (otherUserOnDevice && !hasRemote) {
+              resetLocalDeviceStateForAccountBoundary();
+            }
             await pushLocal();
             if (mode === 'manual') showToast('Progression synchronisée avec votre compte !');
           } else {
@@ -6032,6 +6070,7 @@
     cloudAuthMandatory = Boolean(opts.mandatory);
     dom.cloudAuthModal.classList.toggle('is-onboarding', cloudAuthMandatory);
     if (dom.btnCancelCloudAuth) dom.btnCancelCloudAuth.hidden = cloudAuthMandatory;
+    if (dom.btnCloudSkipOffline) dom.btnCloudSkipOffline.hidden = Boolean(cloudSession?.user?.id);
 
     setCloudAuthMode(defaultMode);
     if (dom.cloudPasswordInput) {
@@ -6056,6 +6095,157 @@
     dom.cloudAuthModal.classList.remove('is-onboarding');
     dom.cloudAuthModal.hidden = true;
     if (dom.cloudPasswordInput) dom.cloudPasswordInput.value = '';
+  }
+
+  function openCloudPasswordModal(isRecovery = false) {
+    if (!dom.cloudPasswordModal || !cloudSession?.user?.id) return;
+    cloudPasswordRecoveryActive = Boolean(isRecovery);
+    if (dom.cloudPwdModalTitle) {
+      dom.cloudPwdModalTitle.textContent = isRecovery ? 'Définir un nouveau mot de passe' : 'Changer le mot de passe';
+    }
+    if (dom.cloudPwdModalDesc) {
+      dom.cloudPwdModalDesc.textContent = isRecovery
+        ? 'Votre connexion est rétablie. Choisissez maintenant votre nouveau mot de passe Mizan.'
+        : 'Choisissez un nouveau mot de passe d\'au moins 6 caractères pour sécuriser votre compte.';
+    }
+    if (dom.cloudNewPwdInput) {
+      dom.cloudNewPwdInput.value = '';
+      dom.cloudNewPwdInput.type = 'password';
+    }
+    if (dom.cloudConfirmPwdInput) {
+      dom.cloudConfirmPwdInput.value = '';
+      dom.cloudConfirmPwdInput.type = 'password';
+    }
+    if (dom.cloudPwdError) {
+      dom.cloudPwdError.hidden = true;
+      dom.cloudPwdError.textContent = '';
+    }
+    if (dom.btnSubmitCloudPwd) {
+      dom.btnSubmitCloudPwd.disabled = false;
+      dom.btnSubmitCloudPwd.textContent = 'Enregistrer';
+    }
+    dom.cloudPasswordModal.hidden = false;
+    setTimeout(() => dom.cloudNewPwdInput?.focus(), 60);
+  }
+
+  function closeCloudPasswordModal() {
+    if (!dom.cloudPasswordModal) return;
+    cloudPasswordRecoveryActive = false;
+    dom.cloudPasswordModal.hidden = true;
+    if (dom.cloudNewPwdInput) dom.cloudNewPwdInput.value = '';
+    if (dom.cloudConfirmPwdInput) dom.cloudConfirmPwdInput.value = '';
+  }
+
+  async function handleCloudPasswordSubmit(e) {
+    e.preventDefault();
+    if (!cloudSession?.user?.id) return;
+    const pwd = dom.cloudNewPwdInput?.value || '';
+    const confirmPwd = dom.cloudConfirmPwdInput?.value || '';
+    if (dom.cloudPwdError) dom.cloudPwdError.hidden = true;
+
+    const showErr = (msg) => {
+      if (dom.cloudPwdError) {
+        dom.cloudPwdError.textContent = msg;
+        dom.cloudPwdError.hidden = false;
+      }
+    };
+
+    if (pwd.length < 6) {
+      showErr('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+    if (pwd !== confirmPwd) {
+      showErr('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+    if (!navigator.onLine) {
+      showErr('Connexion internet requise pour modifier votre mot de passe.');
+      return;
+    }
+
+    if (dom.btnSubmitCloudPwd) {
+      dom.btnSubmitCloudPwd.disabled = true;
+      dom.btnSubmitCloudPwd.textContent = 'Enregistrement...';
+    }
+    try {
+      const session = await getValidCloudSession();
+      if (!session) throw new Error('Session expirée. Reconnectez-vous.');
+      await supabaseAuthFetch('/auth/v1/user', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: { password: pwd }
+      });
+      closeCloudPasswordModal();
+      showToast('Mot de passe mis à jour avec succès !');
+      triggerVibration(22);
+    } catch (err) {
+      showErr(translateSupabaseError(err?.message));
+    } finally {
+      if (dom.btnSubmitCloudPwd) {
+        dom.btnSubmitCloudPwd.disabled = false;
+        dom.btnSubmitCloudPwd.textContent = 'Enregistrer';
+      }
+    }
+  }
+
+  function promptDeleteCloudAccount() {
+    if (!cloudSession?.user?.id) return;
+    if (!navigator.onLine) {
+      showToast('Connexion internet requise pour supprimer définitivement votre compte.');
+      return;
+    }
+    const emailLabel = cloudSession.user.email || 'ce compte';
+    openConfirmDialog({
+      title: 'Supprimer définitivement mon compte ?',
+      message: `Cette action supprime immédiatement et de manière irréversible le compte (${emailLabel}), sa sauvegarde cloud et toutes les données locales sur ce téléphone.`,
+      buttons: [
+        { label: 'Annuler', className: 'btn-secondary' },
+        {
+          label: 'Supprimer définitivement',
+          className: 'btn-danger',
+          onClick: () => deleteCloudAccount()
+        }
+      ]
+    });
+  }
+
+  async function deleteCloudAccount() {
+    if (!cloudSession?.user?.id) return;
+    if (!navigator.onLine) {
+      showToast('Connexion internet requise pour supprimer votre compte.');
+      return;
+    }
+    if (dom.btnCloudDeleteAccount) {
+      dom.btnCloudDeleteAccount.disabled = true;
+      dom.btnCloudDeleteAccount.textContent = 'Suppression...';
+    }
+    try {
+      const session = await getValidCloudSession();
+      if (!session) throw new Error('Session expirée. Reconnectez-vous d\'abord.');
+      const res = await fetch(CLOUD_DELETE_ACCOUNT_URL, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error || `HTTP ${res.status}`);
+      }
+      await wipeAllLocalData({ skipLogout: true, silent: true });
+      showToast('Votre compte et toutes vos données ont été supprimés définitivement.');
+      triggerVibration([25, 45, 25]);
+      openCloudAuthModal('signup', { mandatory: true });
+    } catch (err) {
+      showToast(translateSupabaseError(err?.message));
+    } finally {
+      if (dom.btnCloudDeleteAccount) {
+        dom.btnCloudDeleteAccount.disabled = false;
+        dom.btnCloudDeleteAccount.textContent = 'Supprimer mon compte';
+      }
+    }
   }
 
   function openCloudEditNameForm() {
@@ -6233,6 +6423,16 @@
   }
 
   async function signOutCloudAccount() {
+    if (cloudAutoSyncTimer) {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = null;
+    }
+    // Dernière synchro silencieuse si des changements locaux attendent avant la déconnexion
+    if (cloudSession?.user?.id && cloudMeta.dirty && navigator.onLine) {
+      try {
+        await syncCloudState({ mode: 'push' });
+      } catch (_) {}
+    }
     const session = cloudSession;
     if (session?.access_token && navigator.onLine) {
       try {
@@ -6241,23 +6441,30 @@
         });
       } catch (_) {}
     }
-    if (cloudAutoSyncTimer) {
-      clearTimeout(cloudAutoSyncTimer);
-      cloudAutoSyncTimer = null;
-    }
     cloudSession = null;
     cloudSyncStatus = 'idle';
+    cloudMeta = {
+      localUpdatedAt: 0,
+      lastSyncedAt: 0,
+      lastSyncedUserId: null,
+      dirty: false,
+      guestDismissed: false
+    };
     persistCloudSession();
+    persistCloudMeta();
     closeCloudEditNameForm();
+    closeCloudPasswordModal();
+    // Isolation stricte : efface les données locales de l'appareil pour éviter tout mélange avec un autre compte
+    resetLocalDeviceStateForAccountBoundary();
     renderCloudAccountUI();
     renderHeaderAndProgress();
-    showToast('Déconnecté. Connectez-vous pour retrouver ou créer un compte.');
+    showToast('Déconnecté. Vos données restent sauvegardées dans votre compte.');
     openCloudAuthModal('signin', { mandatory: true });
   }
 
   /**
    * Traite automatiquement le retour depuis un email de confirmation Supabase
-   * (#access_token=...&refresh_token=...&type=signup) et nettoie l'URL immédiatement.
+   * (#access_token=...&refresh_token=...&type=signup|recovery) et nettoie l'URL immédiatement.
    */
   async function handleCloudAuthHashCallback() {
     if (!window.location.hash || !window.location.hash.includes('access_token=')) return false;
@@ -6287,13 +6494,15 @@
         expires_in: expiresIn,
         user
       });
+      cloudMeta.guestDismissed = false;
       persistCloudSession();
+      persistCloudMeta();
       closeCloudAuthModal(true);
       renderCloudAccountUI();
       renderHeaderAndProgress();
       await syncCloudState({ mode: 'login' });
       if (type === 'recovery') {
-        showToast('Connexion rétablie ! Pensez à choisir un nouveau mot de passe si besoin.');
+        openCloudPasswordModal(true);
       } else {
         showToast('Email confirmé ! Sauvegarde automatique activée.');
       }
@@ -6826,7 +7035,6 @@
     if (dom.togglePrivateNotifs) dom.togglePrivateNotifs.checked = Boolean(state.settings.privateNotifications);
     renderPinSettingsUI();
     if (adminSessionUnlocked) refreshAdminDiagnostics();
-    populateCoachVoiceSelect();
 
     const completedCount = state.tasks.filter((t) => t.completed).length;
     dom.btnCleanLabel.textContent = completedCount > 0
@@ -7190,7 +7398,6 @@
 
     stopAmbientSound();
     stopDuaSpeech(true);
-    stopQuranGuide(true);
     stopQuranRecitation(true);
     ensureAudioContext();
 
@@ -7294,16 +7501,7 @@
     if (!dom.duasList) return;
     applyDuaA11ySettingsUI();
     const favSet = new Set(state.duas?.favorites || []);
-    const q = normalizeSearchText(currentDuaSearch.trim());
     const filtered = getFilteredDuas();
-
-    if (dom.duasCountLabel) {
-      if (currentDuaCategory === 'all' && !q) {
-        dom.duasCountLabel.textContent = `${DUAS_LIBRARY.length} invocations hors ligne`;
-      } else {
-        dom.duasCountLabel.textContent = `${filtered.length} résultat${filtered.length > 1 ? 's' : ''}`;
-      }
-    }
 
     dom.duasList.innerHTML = '';
     if (filtered.length === 0) {
@@ -7657,11 +7855,9 @@
 
   function updateQuranStatusBanner() {
     if (!dom.quranGuideStatus) return;
-    const text = quranGuide.active
-      ? quranGuide.statusText
-      : ((quranReciter.playing || quranReciter.paused || quranReciter.loading || quranReciter.downloadingKey !== null)
-          ? quranReciter.statusText
-          : '');
+    const text = (quranReciter.playing || quranReciter.paused || quranReciter.loading || quranReciter.downloadingKey !== null)
+      ? quranReciter.statusText
+      : '';
     dom.quranGuideStatus.hidden = !text;
     dom.quranGuideStatus.textContent = text;
   }
@@ -7912,7 +8108,6 @@
     ) {
       stopAmbientSound();
       stopDuaSpeech(true);
-      stopQuranGuide(true);
       ensureAudioContext();
       try {
         quranReciter.audioEl.volume = 1;
@@ -7933,7 +8128,6 @@
 
     stopAmbientSound();
     stopDuaSpeech(true);
-    stopQuranGuide(true);
     stopQuranRecitation(true);
     ensureAudioContext();
 
@@ -8553,17 +8747,6 @@
     }
   }
 
-  /* ---------- Guide vocal d'annonce sourate par sourate (114 sourates, voix française 100 % hors ligne) ---------- */
-  const quranGuide = {
-    active: false,
-    isTour: false,
-    token: 0,
-    audioEl: null,
-    blobUrl: null,
-    guardTimer: null,
-    statusText: ''
-  };
-
   function getJuzForPage(page) {
     if (page <= 21) return 1;
     if (page >= 582) return 30;
@@ -8579,180 +8762,6 @@
     return found;
   }
 
-  function syncQuranGuideUI() {
-    if (dom.quranSurahSpotlight) {
-      dom.quranSurahSpotlight.classList.toggle('is-speaking', quranGuide.active);
-    }
-    if (dom.btnQuranSpeakSurah) {
-      dom.btnQuranSpeakSurah.classList.toggle('is-speaking', quranGuide.active && !quranGuide.isTour);
-    }
-    if (dom.btnQuranSpeakLabel) {
-      dom.btnQuranSpeakLabel.textContent = quranGuide.active && !quranGuide.isTour ? 'Arrêter' : 'Annoncer (FR)';
-    }
-    if (dom.btnQuranTour) {
-      dom.btnQuranTour.classList.toggle('is-active', quranGuide.active && quranGuide.isTour);
-      dom.btnQuranTour.textContent = quranGuide.active && quranGuide.isTour ? '⏹ Arrêter' : '▶ Index 1→114';
-    }
-    if (dom.toggleQuranAutoVoice) {
-      dom.toggleQuranAutoVoice.checked = state?.settings?.quranAutoVoice !== false;
-    }
-    updateQuranStatusBanner();
-  }
-
-  function stopQuranGuide(silent = false) {
-    const wasActive = quranGuide.active;
-    quranGuide.token += 1;
-    quranGuide.active = false;
-    quranGuide.isTour = false;
-    quranGuide.statusText = '';
-    if (quranGuide.guardTimer) {
-      clearInterval(quranGuide.guardTimer);
-      quranGuide.guardTimer = null;
-    }
-    if (quranGuide.audioEl) {
-      try { quranGuide.audioEl.pause(); } catch (_) {}
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (_) {}
-    }
-    syncQuranGuideUI();
-    if (wasActive && !silent) triggerVibration(12);
-  }
-
-  async function ensureQuranGuideAudio() {
-    if (quranGuide.audioEl) return quranGuide.audioEl;
-    let srcUrl = './quran-guide-114.mp3';
-    if (!quranGuide.blobUrl) {
-      try {
-        const resp = await fetch(srcUrl);
-        if (resp.ok) {
-          const blob = await resp.blob();
-          quranGuide.blobUrl = URL.createObjectURL(blob);
-          srcUrl = quranGuide.blobUrl;
-        }
-      } catch (_) {}
-    } else {
-      srcUrl = quranGuide.blobUrl;
-    }
-    const audio = new Audio(srcUrl);
-    audio.preload = 'auto';
-    quranGuide.audioEl = audio;
-    return audio;
-  }
-
-  function speakQuranFallbackTTS(surahNum, token, onDone) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      onDone();
-      return;
-    }
-    const [fr, , meaning, verses, page, rev] = QURAN_SURAHS[surahNum - 1];
-    const revLabel = rev === 'D' ? 'Médinoise' : 'Mecquoise';
-    const text = `Sourate ${surahNum}, ${fr}, ${meaning}. ${revLabel}, ${verses} versets, page ${page}.`;
-    const utter = new SpeechSynthesisUtterance(text);
-    const voice = findFrenchSpeechVoice(false);
-    if (voice) utter.voice = voice;
-    utter.lang = voice?.lang || 'fr-FR';
-    utter.rate = 0.88;
-    utter.onend = () => { if (quranGuide.token === token) onDone(); };
-    utter.onerror = () => { if (quranGuide.token === token) onDone(); };
-    try { window.speechSynthesis.speak(utter); } catch (_) { onDone(); }
-  }
-
-  async function speakQuranSurah(surahNum, isTour = false) {
-    const cleanNum = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
-    if (adhanPlayer.playing) {
-      showToast('L\'Adhan est en cours de lecture.');
-      return;
-    }
-    if (!state.settings.soundEnabled) {
-      showToast('Activez « Son des rappels » dans Réglages pour entendre le guide vocal.');
-      return;
-    }
-
-    stopAmbientSound();
-    stopDuaSpeech(true);
-    stopQuranGuide(true);
-    stopQuranRecitation(true);
-    ensureAudioContext();
-
-    const token = quranGuide.token;
-    const [fr, , meaning, verses, page, rev] = QURAN_SURAHS[cleanNum - 1];
-    const revLabel = rev === 'D' ? 'Médinoise' : 'Mecquoise';
-
-    quranGuide.active = true;
-    quranGuide.isTour = isTour;
-    quranGuide.statusText = `Sourate ${cleanNum}/114 · ${fr} (${meaning}) · ${revLabel}, ${verses} versets, p. ${page}`;
-    syncQuranGuideUI();
-
-    const onSegmentDone = () => {
-      if (quranGuide.token !== token) return;
-      if (isTour && cleanNum < 114) {
-        setTimeout(() => {
-          if (quranGuide.token !== token) return;
-          const nextNum = cleanNum + 1;
-          state.quran.surah = nextNum;
-          state.quran.page = QURAN_SURAHS[nextNum - 1][4];
-          saveState();
-          renderQuranWird();
-          speakQuranSurah(nextNum, true);
-        }, 700);
-      } else {
-        stopQuranGuide(true);
-        if (isTour) showToast('Guidage des 114 sourates terminé.');
-      }
-    };
-
-    const range = QURAN_GUIDE_TIMESTAMPS[cleanNum - 1];
-    if (!Array.isArray(range) || range.length < 2) {
-      speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
-      return;
-    }
-
-    try {
-      const audio = await ensureQuranGuideAudio();
-      if (quranGuide.token !== token || adhanPlayer.playing) return;
-
-      const [startSec, endSec] = range;
-      const seekAndPlay = async () => {
-        if (quranGuide.token !== token) return;
-        try {
-          audio.currentTime = startSec;
-          audio.playbackRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
-            ? Number(state.settings.duaSpeechRate)
-            : 1;
-          await audio.play();
-          quranGuide.guardTimer = setInterval(() => {
-            if (quranGuide.token !== token) {
-              clearInterval(quranGuide.guardTimer);
-              quranGuide.guardTimer = null;
-              return;
-            }
-            if (audio.ended || (audio.currentTime >= endSec + 0.14)) {
-              clearInterval(quranGuide.guardTimer);
-              quranGuide.guardTimer = null;
-              try { audio.pause(); } catch (_) {}
-              onSegmentDone();
-            }
-          }, 60);
-        } catch (_) {
-          if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
-        }
-      };
-
-      if (audio.readyState >= 1) {
-        seekAndPlay();
-      } else {
-        audio.addEventListener('loadedmetadata', seekAndPlay, { once: true });
-        audio.addEventListener('error', () => {
-          if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
-        }, { once: true });
-        audio.load();
-      }
-    } catch (_) {
-      if (quranGuide.token === token) speakQuranFallbackTTS(cleanNum, token, onSegmentDone);
-    }
-  }
-
   function stepQuranSurah(delta) {
     const wasReciting = quranReciter.playing || quranReciter.loading;
     const cur = state.quran?.surah || 1;
@@ -8764,11 +8773,8 @@
     triggerVibration(14);
     if (wasReciting) {
       playQuranRecitation(next);
-    } else {
-      if (quranReciter.paused) stopQuranRecitation(true);
-      if (state.settings.quranAutoVoice !== false && state.settings.soundEnabled && !adhanPlayer.playing) {
-        speakQuranSurah(next, false);
-      }
+    } else if (quranReciter.paused) {
+      stopQuranRecitation(true);
     }
   }
 
@@ -8838,7 +8844,7 @@
     }
     hydrateQuranOfflineCacheIndex();
     syncQuranReciterUI();
-    syncQuranGuideUI();
+    updateQuranStatusBanner();
     syncQuranFavoriteBtn();
     syncQuranSleepUI();
     renderQuranQuickSurahs();
@@ -10027,7 +10033,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v46)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 30 audio · v47)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10036,7 +10042,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 46;
+  const APP_BUILD_VERSION = 47;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   let pendingNativeApkUrl = '';
   let lastUpdateCheckAt = 0;
@@ -10358,31 +10364,6 @@
         renderQuranSearchResults('');
       });
     }
-    if (dom.btnQuranSpeakSurah) {
-      dom.btnQuranSpeakSurah.addEventListener('click', () => {
-        if (quranGuide.active && !quranGuide.isTour) {
-          stopQuranGuide();
-        } else {
-          speakQuranSurah(state.quran.surah || 1, false);
-        }
-      });
-    }
-    if (dom.btnQuranTour) {
-      dom.btnQuranTour.addEventListener('click', () => {
-        if (quranGuide.active && quranGuide.isTour) {
-          stopQuranGuide();
-          showToast('Index vocal arrêté.');
-        } else {
-          speakQuranSurah(state.quran.surah || 1, true);
-        }
-      });
-    }
-    if (dom.toggleQuranAutoVoice) {
-      dom.toggleQuranAutoVoice.addEventListener('change', () => {
-        state.settings.quranAutoVoice = dom.toggleQuranAutoVoice.checked;
-        saveState();
-      });
-    }
     if (dom.btnQuranPlus1) {
       dom.btnQuranPlus1.addEventListener('click', () => {
         const r = dom.btnQuranPlus1.getBoundingClientRect();
@@ -10413,11 +10394,7 @@
           playQuranRecitation(nextNum);
         } else {
           if (quranReciter.paused) stopQuranRecitation(true);
-          if (state.settings.quranAutoVoice !== false && state.settings.soundEnabled && !adhanPlayer.playing) {
-            speakQuranSurah(nextNum, false);
-          } else {
-            showToast(`Sourate ${nextNum} · ${QURAN_SURAHS[nextNum - 1][0]} (page ${state.quran.page}).`);
-          }
+          showToast(`Sourate ${nextNum} · ${QURAN_SURAHS[nextNum - 1][0]} (page ${state.quran.page}).`);
         }
       });
     }
@@ -10587,9 +10564,6 @@
     // Tiroir Réglages Prières & Adhan
     if (dom.btnOpenPrayerSettings) {
       dom.btnOpenPrayerSettings.addEventListener('click', openPrayerSettingsModal);
-    }
-    if (dom.btnOpenPrayerSettingsFooter) {
-      dom.btnOpenPrayerSettingsFooter.addEventListener('click', openPrayerSettingsModal);
     }
     if (dom.btnClosePrayerSettings) {
       dom.btnClosePrayerSettings.addEventListener('click', closePrayerSettingsModal);
@@ -10967,12 +10941,13 @@
       }
       if (e.key === 'Escape') {
         if (!dom.confirmModal.hidden) dom.confirmModal.hidden = true;
+        else if (dom.cloudPasswordModal && !dom.cloudPasswordModal.hidden) closeCloudPasswordModal();
+        else if (dom.cloudAuthModal && !dom.cloudAuthModal.hidden && !cloudAuthMandatory) closeCloudAuthModal(false);
         else if (dom.cryptoModal && !dom.cryptoModal.hidden) closeCryptoModal();
         else if (dom.eveningReviewModal && !dom.eveningReviewModal.hidden) closeEveningReviewModal();
         else if (dom.prayerSettingsModal && !dom.prayerSettingsModal.hidden) closePrayerSettingsModal();
         else if (!dom.taskModal.hidden) closeTaskModal();
         else if (duaSpeech.active) stopDuaSpeech();
-        else if (quranGuide.active) stopQuranGuide();
         else if (quranReciter.playing || quranReciter.loading) stopQuranRecitation();
       }
     });
@@ -11098,7 +11073,6 @@
         stopAdhan();
         stopAmbientSound();
         stopDuaSpeech(true);
-        stopQuranGuide(true);
         stopQuranRecitation(true);
       }
     });
@@ -11110,32 +11084,6 @@
         speakFrenchTimer('Félicitations vocales activées ! Bon courage pour vos tâches !', false, true);
       }
     });
-
-    if (dom.selectCoachVoice) {
-      dom.selectCoachVoice.addEventListener('change', () => {
-        state.settings.coachVoiceURI = dom.selectCoachVoice.value || 'auto';
-        saveState();
-        populateCoachVoiceSelect();
-        if (state.settings.soundEnabled) {
-          speakFrenchTimer('Bonjour ! Voici votre nouvelle voix de coach. Continuez sur cette belle lancée !', false, true);
-        }
-      });
-    }
-
-    if (dom.btnTestCoachVoice) {
-      dom.btnTestCoachVoice.addEventListener('click', () => {
-        ensureAudioContext();
-        if (!state.settings.soundEnabled) {
-          showToast('Activez d\'abord « Son des rappels » ci-dessus.');
-          return;
-        }
-        speakFrenchTimer('Bravo ! Excellent travail aujourd\'hui, continuez comme ça !', false, true);
-      });
-    }
-
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
-      window.speechSynthesis.addEventListener('voiceschanged', populateCoachVoiceSelect);
-    }
 
     dom.toggleVibration.addEventListener('change', () => {
       state.settings.vibrationEnabled = dom.toggleVibration.checked;
@@ -11178,27 +11126,11 @@
       }
     });
     dom.btnEnableNotif.addEventListener('click', requestNotificationPermission);
-    if (dom.btnCalloutEnable) {
-      dom.btnCalloutEnable.addEventListener('click', requestNotificationPermission);
-    }
-    if (dom.btnCalloutClose) {
-      dom.btnCalloutClose.addEventListener('click', () => {
-        state.settings.notifPromptDismissed = true;
-        saveState();
-        updateNotificationUI();
-      });
-    }
     dom.btnTestReminder.addEventListener('click', testLocalReminder);
 
     // Nettoyage, Sauvegarde & Outils Admin
     dom.btnCleanCompleted.addEventListener('click', promptCleanCompleted);
-    if (dom.btnExportEncrypted) {
-      dom.btnExportEncrypted.addEventListener('click', () => openCryptoModal('encrypt'));
-    }
     dom.btnExportJson.addEventListener('click', exportDataAsJson);
-    if (dom.btnImportJson && dom.inputImportFile) {
-      dom.btnImportJson.addEventListener('click', () => dom.inputImportFile.click());
-    }
     if (dom.inputImportFile) {
       dom.inputImportFile.addEventListener('change', handleImportFileSelected);
     }
@@ -11306,15 +11238,50 @@
     }
     if (dom.btnCloudLogout) {
       dom.btnCloudLogout.addEventListener('click', () => {
+        const offlineWarning = (!navigator.onLine && cloudMeta.dirty)
+          ? ' Attention : vous êtes hors ligne et des modifications récentes n\'ont pas encore été envoyées au cloud.'
+          : '';
         openConfirmDialog({
           title: 'Se déconnecter du compte ?',
-          message: 'La sauvegarde automatique sera mise en pause jusqu\'à votre prochaine connexion. Vos données actuelles restent sur ce téléphone.',
+          message: `Votre progression reste sauvegardée dans votre compte et sera effacée de cet appareil pour protéger votre confidentialité.${offlineWarning}`,
           buttons: [
             { label: 'Annuler', className: 'btn-secondary' },
             { label: 'Déconnexion', className: 'btn-danger', onClick: () => signOutCloudAccount() }
           ]
         });
       });
+    }
+    if (dom.btnCloudChangePassword) {
+      dom.btnCloudChangePassword.addEventListener('click', () => openCloudPasswordModal(false));
+    }
+    if (dom.btnCloudDeleteAccount) {
+      dom.btnCloudDeleteAccount.addEventListener('click', promptDeleteCloudAccount);
+    }
+    if (dom.btnCloudSkipOffline) {
+      dom.btnCloudSkipOffline.addEventListener('click', () => {
+        cloudMeta.guestDismissed = true;
+        persistCloudMeta();
+        closeCloudAuthModal(true);
+        showToast('Mode hors ligne activé. Créez un compte à tout moment via l\'icône en haut.');
+      });
+    }
+    if (dom.btnToggleNewPwdEye && dom.cloudNewPwdInput) {
+      dom.btnToggleNewPwdEye.addEventListener('click', () => {
+        const nextType = dom.cloudNewPwdInput.type === 'password' ? 'text' : 'password';
+        dom.cloudNewPwdInput.type = nextType;
+        if (dom.cloudConfirmPwdInput) dom.cloudConfirmPwdInput.type = nextType;
+      });
+    }
+    if (dom.btnCancelCloudPwd) {
+      dom.btnCancelCloudPwd.addEventListener('click', closeCloudPasswordModal);
+    }
+    if (dom.cloudPasswordModal) {
+      dom.cloudPasswordModal.addEventListener('click', (e) => {
+        if (e.target === dom.cloudPasswordModal) closeCloudPasswordModal();
+      });
+    }
+    if (dom.cloudPwdForm) {
+      dom.cloudPwdForm.addEventListener('submit', handleCloudPasswordSubmit);
     }
     if (dom.cloudAuthTabs) {
       dom.cloudAuthTabs.forEach((tab) => {
@@ -11367,6 +11334,7 @@
       syncWakeLock();
       if (document.hidden) {
         lastHiddenAt = Date.now();
+        flushPendingCloudSyncKeepalive();
         if (adminSessionUnlocked) closeAdminSession(true);
         if (state.settings.pinHash && dom.privacyCurtain && dom.pinLockOverlay?.hidden) {
           dom.privacyCurtain.hidden = false;
@@ -11390,6 +11358,7 @@
         checkNativeApkUpdate(false);
       }
     });
+    window.addEventListener('pagehide', flushPendingCloudSyncKeepalive);
     window.addEventListener('focus', () => {
       if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
       checkDueReminders();
@@ -11424,9 +11393,9 @@
           openCloudAuthModal('signin', { mandatory: true });
         }
       });
-    } else if (!cloudSession?.user?.id) {
+    } else if (!cloudSession?.user?.id && !cloudMeta.guestDismissed) {
       openCloudAuthModal('signup', { mandatory: true });
-    } else if (navigator.onLine) {
+    } else if (cloudSession?.user?.id && navigator.onLine) {
       setTimeout(() => syncCloudState({ mode: 'auto' }), 1200);
     }
 
@@ -11441,7 +11410,6 @@
     deferWarmup(() => {
       populatePrayerCitySelect();
       populateQuranSurahSelect();
-      populateCoachVoiceSelect();
     });
 
     // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (pause automatique si app cachée)

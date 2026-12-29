@@ -5453,6 +5453,44 @@ input[type="number"]:focus {
   flex: 1;
 }
 
+.cloud-account-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.cloud-link-btn {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.cloud-link-btn:hover {
+  color: var(--accent);
+  background: var(--surface-subtle);
+}
+
+.cloud-link-danger {
+  color: var(--danger);
+}
+
+.cloud-link-danger:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.cloud-link-sep {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
 .cloud-auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -5818,6 +5856,42 @@ input[type="number"]:focus {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.auth-offline-skip-btn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.auth-offline-skip-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+}
+
+.cloud-pwd-dialog {
+  text-align: left;
+}
+
+.cloud-pwd-dialog h3 {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.cloud-pwd-dialog > p {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.cloud-pwd-dialog .confirm-actions {
+  margin-top: 16px;
 }
 
 /* Panneau pliable épuré pour options secondaires (Coran guide vocal & export fichier) */

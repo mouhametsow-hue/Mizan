@@ -17,3 +17,6 @@ mobile/android/app/capacitor.build.gradle
 mobile/android/capacitor.settings.gradle
 *.keystore
 *.jks
+*.p12
+keystore.properties
+mizan-keystore-secrets.txt
