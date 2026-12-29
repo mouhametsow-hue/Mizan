@@ -2,3 +2,18 @@
 Thumbs.db
 desktop.ini
 *.log
+
+# Dépendances & sorties de compilation Capacitor Android (générées automatiquement)
+mobile/node_modules/
+mobile/www/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/res/raw/adhan_net.mp3
+mobile/android/capacitor-cordova-android-plugins/
+mobile/android/app/capacitor.build.gradle
+mobile/android/capacitor.settings.gradle
+*.keystore
+*.jks

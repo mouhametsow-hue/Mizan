@@ -1409,6 +1409,7 @@
     try {
       pruneOldHistory();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      scheduleNativeAlarmsDebounced();
     } catch (error) {
       console.error('Erreur lors de la sauvegarde locale :', error);
       showToast('Stockage local saturé ou indisponible.');
@@ -1482,6 +1483,12 @@
     if (dom.metaThemeColor) dom.metaThemeColor.setAttribute('content', statusColor);
     if (dom.metaAppleStatus) {
       dom.metaAppleStatus.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default');
+    }
+    if (isNativeCapacitor() && window.Capacitor.Plugins?.StatusBar) {
+      try {
+        window.Capacitor.Plugins.StatusBar.setBackgroundColor({ color: statusColor }).catch(() => {});
+        window.Capacitor.Plugins.StatusBar.setStyle({ style: 'DARK' }).catch(() => {});
+      } catch (_) {}
     }
   }
 
@@ -2206,18 +2213,352 @@
   }
 
   /* ==========================================================================
-     8. NOTIFICATIONS LOCALES & MOTEUR DE RAPPELS (SANS SERVEUR PUSH)
+     8. NOTIFICATIONS LOCALES, BRIDGE NATIF ANDROID (CAPACITOR) & MOTEUR DE RAPPELS
      ========================================================================== */
 
+  const NATIVE_ADHAN_CHANNEL_ID = 'mizan_adhan_v1';
+  const NATIVE_TASKS_CHANNEL_ID = 'mizan_tasks_v1';
+
+  const nativeNotifState = {
+    permission: 'default', // 'granted' | 'denied' | 'default'
+    exactAlarm: 'granted', // 'granted' | 'denied' | 'prompt'
+    channelsReady: false,
+    lastScheduleSig: '',
+    scheduledCount: 0,
+    debounceTimer: null
+  };
+
+  function isNativeCapacitor() {
+    return Boolean(
+      typeof window !== 'undefined' &&
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform()
+    );
+  }
+
+  function getNativeLocalNotifications() {
+    return isNativeCapacitor() ? (window.Capacitor.Plugins?.LocalNotifications || null) : null;
+  }
+
+  async function ensureNativeNotificationChannels() {
+    const ln = getNativeLocalNotifications();
+    if (!ln || nativeNotifState.channelsReady || typeof ln.createChannel !== 'function') return;
+    try {
+      await ln.createChannel({
+        id: NATIVE_ADHAN_CHANNEL_ID,
+        name: 'Adhan & Heures de prière',
+        description: 'Appels à la prière (Adhan) exacts, même écran verrouillé',
+        sound: 'adhan_net.mp3',
+        importance: 5,
+        visibility: 1,
+        vibration: true,
+        lights: true,
+        lightColor: '#0D7362'
+      });
+      await ln.createChannel({
+        id: NATIVE_TASKS_CHANNEL_ID,
+        name: 'Rappels de tâches',
+        description: 'Rappels programmés pour vos tâches quotidiennes',
+        importance: 4,
+        visibility: 0,
+        vibration: true,
+        lights: true,
+        lightColor: '#0D7362'
+      });
+      nativeNotifState.channelsReady = true;
+    } catch (err) {
+      console.warn('Création canaux Android échouée :', err);
+    }
+  }
+
+  function buildNativeAlarmScheduleSignature() {
+    const p = state?.prayers;
+    if (!p) return '';
+    const todayKey = formatDateKey();
+    const taskSig = (state.tasks || [])
+      .filter((t) => !t.completed && (t.time || t.prayerAnchor))
+      .map((t) => `${t.id}:${t.scheduledFor}:${getEffectiveTaskTime(t)}:${t.title}`)
+      .join('|');
+    const enabledSig = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+      .map((k) => (p.enabledPrayers?.[k] ? '1' : '0'))
+      .join('');
+    return `${todayKey}#${p.lat.toFixed(4)},${p.lng.toFixed(4)}#${p.method}#${p.asrFactor}#${p.offsetMinutes}#${p.remindersEnabled ? 1 : 0}#${p.leadMinutes}#${p.useLocalNames ? 1 : 0}#${enabledSig}#${state.settings?.privateNotifications ? 1 : 0}#${taskSig}`;
+  }
+
+  /**
+   * Programme les alarmes système natives exactes (AlarmManager) sur Android :
+   * - 7 jours complets d'Adhan (Fajr -> Isha) avec Adhan_Net.mp3, même écran éteint/verrouillé
+   * - Toutes les tâches planifiées à venir (aujourd'hui & demain)
+   */
+  async function syncNativeAlarms(force = false) {
+    const ln = getNativeLocalNotifications();
+    if (!ln || nativeNotifState.permission !== 'granted' || !state?.prayers) return;
+
+    const sig = buildNativeAlarmScheduleSignature();
+    if (!force && sig === nativeNotifState.lastScheduleSig) return;
+    nativeNotifState.lastScheduleSig = sig;
+
+    await ensureNativeNotificationChannels();
+
+    try {
+      const pending = await ln.getPending();
+      if (pending && Array.isArray(pending.notifications) && pending.notifications.length > 0) {
+        await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      }
+    } catch (err) {
+      console.warn('Annulation anciennes alarmes natives :', err);
+    }
+
+    const now = new Date();
+    const nowMs = now.getTime();
+    const notifications = [];
+    const p = state.prayers;
+    const obligatoryItems = PRAYER_ITEMS.filter((it) => it.obligatory);
+
+    // 1. Programmer 7 jours complets d'Adhan exacts (jusqu'à 35 alarmes système)
+    if (p.remindersEnabled) {
+      const lead = p.leadMinutes || 0;
+      const cityShort = (p.label || 'Position').split(',')[0];
+      for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+        const targetDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 12, 0, 0);
+        const computed = computePrayerTimesForDate(targetDay, p);
+        obligatoryItems.forEach((item, idx) => {
+          if (!p.enabledPrayers?.[item.key]) return;
+          const entry = computed.times[item.key];
+          if (!entry) return;
+          const triggerMin = entry.minutes - lead;
+          const trigDate = new Date(
+            targetDay.getFullYear(),
+            targetDay.getMonth(),
+            targetDay.getDate(),
+            Math.floor(triggerMin / 60),
+            triggerMin % 60,
+            0,
+            0
+          );
+          if (trigDate.getTime() <= nowMs + 5000) return;
+
+          const prayerLabel = getPrayerDisplayName(item);
+          const title = lead > 0
+            ? `${prayerLabel} dans ${lead} min (${entry.time})`
+            : `Adhan — ${prayerLabel} (${entry.time})`;
+          const body = lead > 0
+            ? `Préparez-vous pour ${prayerLabel} à ${entry.time} · ${cityShort}`
+            : `C'est l'heure de ${prayerLabel} (${entry.time}) · ${cityShort}`;
+
+          notifications.push({
+            id: 10000 + dayOffset * 10 + idx,
+            title,
+            body,
+            channelId: NATIVE_ADHAN_CHANNEL_ID,
+            sound: 'adhan_net.mp3',
+            smallIcon: 'ic_stat_mizan',
+            iconColor: '#0D7362',
+            schedule: { at: trigDate, allowWhileIdle: true },
+            extra: {
+              kind: 'prayer',
+              view: 'prayers',
+              prayerKey: item.key,
+              prayerTime: entry.time,
+              dateKey: computed.dateKey,
+              leadMinutes: lead
+            }
+          });
+        });
+      }
+    }
+
+    // 2. Programmer les tâches datées / ancrées sur prière à venir (aujourd'hui & demain)
+    const isPrivate = Boolean(state.settings?.privateNotifications);
+    let taskCounter = 0;
+    for (const task of state.tasks || []) {
+      if (task.completed || taskCounter >= 20) continue;
+      const effectiveTime = getEffectiveTaskTime(task);
+      if (!effectiveTime) continue;
+      const mins = parseTimeToMinutes(effectiveTime);
+      if (mins === null) continue;
+
+      const dayOffset = task.scheduledFor === 'tomorrow' ? 1 : 0;
+      const trigDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + dayOffset,
+        Math.floor(mins / 60),
+        mins % 60,
+        0,
+        0
+      );
+      if (trigDate.getTime() <= nowMs + 5000) continue;
+
+      notifications.push({
+        id: 20000 + taskCounter,
+        title: isPrivate ? 'Mizan · Rappel privé' : `Rappel — ${task.title}`,
+        body: isPrivate
+          ? 'Ouvrez Mizan pour consulter votre tâche programmée.'
+          : `${effectiveTime} · ${CATEGORY_META[task.category]?.label || 'Tâche'}`,
+        channelId: NATIVE_TASKS_CHANNEL_ID,
+        smallIcon: 'ic_stat_mizan',
+        iconColor: '#0D7362',
+        schedule: { at: trigDate, allowWhileIdle: true },
+        extra: { kind: 'task', view: 'today', taskId: task.id }
+      });
+      taskCounter++;
+    }
+
+    if (notifications.length > 0) {
+      try {
+        await ln.schedule({ notifications });
+      } catch (err) {
+        console.warn('Programmation alarmes natives échouée :', err);
+      }
+    }
+
+    nativeNotifState.scheduledCount = notifications.length;
+    updateNotificationUI();
+  }
+
+  function scheduleNativeAlarmsDebounced() {
+    if (!isNativeCapacitor()) return;
+    if (nativeNotifState.debounceTimer) clearTimeout(nativeNotifState.debounceTimer);
+    nativeNotifState.debounceTimer = setTimeout(() => {
+      nativeNotifState.debounceTimer = null;
+      syncNativeAlarms(false);
+    }, 350);
+  }
+
+  async function initNativeCapacitorBridge() {
+    if (!isNativeCapacitor()) return;
+
+    const ln = getNativeLocalNotifications();
+    if (ln) {
+      try {
+        const perm = await ln.checkPermissions();
+        nativeNotifState.permission = perm?.display === 'granted'
+          ? 'granted'
+          : (perm?.display === 'denied' ? 'denied' : 'default');
+      } catch (_) {}
+
+      if (typeof ln.checkExactNotificationSetting === 'function') {
+        try {
+          const exact = await ln.checkExactNotificationSetting();
+          nativeNotifState.exactAlarm = exact?.exact_alarm || 'granted';
+        } catch (_) {}
+      }
+
+      if (nativeNotifState.permission === 'granted') {
+        await ensureNativeNotificationChannels();
+        await syncNativeAlarms(true);
+      }
+
+      // Réception au premier plan : affiche la bannière Adhan sans double-son
+      ln.addListener('localNotificationReceived', (notification) => {
+        const extra = notification?.extra || {};
+        if (extra.kind === 'prayer' && extra.prayerKey) {
+          const item = PRAYER_ITEMS.find((it) => it.key === extra.prayerKey);
+          if (item && extra.dateKey) {
+            state.prayers.remindedKeys[item.key] = `${extra.dateKey}@${extra.prayerTime}@${extra.leadMinutes || 0}`;
+            saveState();
+          }
+          showInAppReminderBanner({
+            id: `native_prayer_${extra.prayerKey}_${Date.now()}`,
+            title: notification.title || `Adhan — ${extra.prayerKey}`,
+            timeLabel: extra.prayerTime || '',
+            metaLabel: state.prayers?.label || 'Mizan',
+            isPrayer: true
+          });
+        }
+      });
+
+      // Clic sur la notification écran verrouillé : ouvre directement Prières ou Tâches
+      ln.addListener('localNotificationActionPerformed', (action) => {
+        const extra = action?.notification?.extra || {};
+        stopAdhan();
+        if (extra.view === 'prayers') {
+          switchView('prayers');
+        } else {
+          switchView('today');
+        }
+      });
+    }
+
+    const capApp = window.Capacitor.Plugins?.App;
+    if (capApp) {
+      // Retour au premier plan : vérifie l'autorisation alarmes exactes et reprogramme 7 jours glissants
+      capApp.addListener('appStateChange', async ({ isActive }) => {
+        if (!isActive) return;
+        if (ln && typeof ln.checkExactNotificationSetting === 'function') {
+          try {
+            const exact = await ln.checkExactNotificationSetting();
+            nativeNotifState.exactAlarm = exact?.exact_alarm || 'granted';
+          } catch (_) {}
+        }
+        syncNativeAlarms(false);
+        updateNotificationUI();
+      });
+
+      // Bouton Retour matériel Android : ferme les modales ou revient à Tâches avant de quitter
+      capApp.addListener('backButton', () => {
+        const openModal = document.querySelector('.modal-backdrop:not([hidden])');
+        if (openModal) {
+          openModal.hidden = true;
+          return;
+        }
+        if (currentView !== 'today') {
+          switchView('today');
+          return;
+        }
+        capApp.exitApp();
+      });
+    }
+
+    updateNotificationUI();
+  }
+
   function isNotificationSupported() {
-    return typeof window !== 'undefined' && 'Notification' in window;
+    return isNativeCapacitor() || (typeof window !== 'undefined' && 'Notification' in window);
   }
 
   function getNotificationPermission() {
+    if (isNativeCapacitor()) return nativeNotifState.permission;
     return isNotificationSupported() ? Notification.permission : 'unsupported';
   }
 
   async function requestNotificationPermission() {
+    if (isNativeCapacitor()) {
+      const ln = getNativeLocalNotifications();
+      if (!ln) return 'unsupported';
+      try {
+        const res = await ln.requestPermissions();
+        nativeNotifState.permission = res?.display === 'granted'
+          ? 'granted'
+          : (res?.display === 'denied' ? 'denied' : 'default');
+
+        if (nativeNotifState.permission === 'granted') {
+          state.settings.notifPromptDismissed = true;
+          saveState();
+          if (typeof ln.checkExactNotificationSetting === 'function') {
+            const exact = await ln.checkExactNotificationSetting();
+            nativeNotifState.exactAlarm = exact?.exact_alarm || 'granted';
+            if (nativeNotifState.exactAlarm !== 'granted' && typeof ln.changeExactNotificationSetting === 'function') {
+              await ln.changeExactNotificationSetting();
+            }
+          }
+          await ensureNativeNotificationChannels();
+          await syncNativeAlarms(true);
+          showToast('Adhan natif écran éteint activé (7 jours programmés) !');
+          triggerVibration(25);
+        } else {
+          showToast('Autorisez les notifications dans les réglages Android pour l\'Adhan écran éteint.');
+        }
+        updateNotificationUI();
+        return nativeNotifState.permission;
+      } catch (err) {
+        console.warn('Erreur permission native Android :', err);
+        return nativeNotifState.permission;
+      }
+    }
+
     if (!isNotificationSupported()) {
       showToast('Notifications système non supportées : alertes intégrées actives.');
       updateNotificationUI();
@@ -2250,16 +2591,41 @@
     }
   }
 
-  /** Affiche une notification locale via Service Worker (obligatoire sur Android) ou API directe. */
+  /** Affiche une notification locale via Android natif (Capacitor), Service Worker ou API directe. */
   async function showLocalSystemNotification(title, body, taskId = null, extraData = {}) {
-    if (!isNotificationSupported() || Notification.permission !== 'granted') {
-      return false;
-    }
-
     // Mode Notifications Discrètes : masque le titre privé des tâches sur l'écran verrouillé
     const isPrivateTaskNotif = Boolean(state?.settings?.privateNotifications && extraData.view !== 'prayers');
     const safeTitle = isPrivateTaskNotif ? 'Mizan · Rappel privé' : title;
     const safeBody = isPrivateTaskNotif ? 'Ouvrez l\'application pour consulter votre rappel.' : body;
+
+    if (isNativeCapacitor()) {
+      const ln = getNativeLocalNotifications();
+      if (!ln || nativeNotifState.permission !== 'granted') return false;
+      try {
+        await ensureNativeNotificationChannels();
+        const isPrayer = extraData.view === 'prayers';
+        await ln.schedule({
+          notifications: [{
+            id: Math.floor(30000 + (Date.now() % 60000)),
+            title: safeTitle,
+            body: safeBody,
+            channelId: isPrayer ? NATIVE_ADHAN_CHANNEL_ID : NATIVE_TASKS_CHANNEL_ID,
+            sound: isPrayer ? 'adhan_net.mp3' : undefined,
+            smallIcon: 'ic_stat_mizan',
+            iconColor: '#0D7362',
+            schedule: { at: new Date(Date.now() + 300), allowWhileIdle: true },
+            extra: { view: extraData.view || 'today', taskId }
+          }]
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    if (!isNotificationSupported() || Notification.permission !== 'granted') {
+      return false;
+    }
 
     const tag = extraData.tag || (taskId ? `task-${taskId}` : `reminder-${Date.now()}`);
     const options = {
@@ -2601,13 +2967,30 @@
     );
 
     // Panneau Paramètres
-    if (permission === 'granted') {
+    if (isNativeCapacitor() && permission === 'granted') {
+      const exactOk = nativeNotifState.exactAlarm === 'granted';
+      dom.notifStatusText.textContent = exactOk
+        ? `Adhan natif écran éteint actif (${nativeNotifState.scheduledCount} alarmes · 7 j)`
+        : 'Notifications actives — autorisez les « Alarmes exactes » pour l\'Adhan à la minute près';
+      if (exactOk) {
+        dom.btnEnableNotif.textContent = 'Activées';
+        dom.btnEnableNotif.disabled = true;
+        dom.btnEnableNotif.className = 'btn-small btn-secondary';
+      } else {
+        dom.btnEnableNotif.textContent = 'Alarmes exactes';
+        dom.btnEnableNotif.disabled = false;
+        dom.btnEnableNotif.className = 'btn-small btn-primary';
+      }
+      dom.btnEnableNotif.hidden = false;
+    } else if (permission === 'granted') {
       dom.notifStatusText.textContent = 'Activées (notifications locales prêtes)';
       dom.btnEnableNotif.textContent = 'Activées';
       dom.btnEnableNotif.disabled = true;
       dom.btnEnableNotif.className = 'btn-small btn-secondary';
     } else if (permission === 'denied') {
-      dom.notifStatusText.textContent = 'Bloquées — réactivez-les dans les réglages du navigateur';
+      dom.notifStatusText.textContent = isNativeCapacitor()
+        ? 'Bloquées — activez-les dans Paramètres Android → Applications → Mizan'
+        : 'Bloquées — réactivez-les dans les réglages du navigateur';
       dom.btnEnableNotif.textContent = 'Bloquées';
       dom.btnEnableNotif.disabled = true;
       dom.btnEnableNotif.className = 'btn-small btn-secondary';
@@ -2930,6 +3313,10 @@
 
     const p = state.prayers;
     if (!p.remindersEnabled) return;
+
+    // En mode application Android native (Capacitor), les alarmes exactes OS (AlarmManager)
+    // déclenchent déjà l'Adhan nativement : on évite tout double déclenchement.
+    if (isNativeCapacitor() && nativeNotifState.permission === 'granted') return;
 
     const todayKey = formatDateKey(now);
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -8842,8 +9229,10 @@
     }
 
     if (dom.swStatusText) {
-      if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v33)';
+      if (isNativeCapacitor()) {
+        dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
+      } else if (swReady) {
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v34)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -8853,6 +9242,10 @@
   }
 
   function registerServiceWorker() {
+    if (isNativeCapacitor()) {
+      updateConnectivityUI();
+      return;
+    }
     if (!('serviceWorker' in navigator)) {
       updateConnectivityUI();
       return;
@@ -10067,6 +10460,7 @@
       openPinOverlay('unlock');
     }
     registerServiceWorker();
+    initNativeCapacitorBridge();
 
     if (state.prayers.autoGps) {
       requestPrayerGpsLocation(true);

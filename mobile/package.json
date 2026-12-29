@@ -1,0 +1,21 @@
+{
+  "name": "mizan-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Empaquetage natif Android (Capacitor) de Mizan avec Adhan exact hors ligne écran verrouillé",
+  "scripts": {
+    "sync:www": "node scripts/sync-www.js",
+    "sync": "node scripts/sync-www.js && npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/core": "^7.4.4",
+    "@capacitor/local-notifications": "^7.0.3",
+    "@capacitor/status-bar": "^7.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.4"
+  }
+}
