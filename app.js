@@ -492,8 +492,6 @@
     todayDate: document.getElementById('today-date'),
     offlinePill: document.getElementById('offline-pill'),
     offlinePillText: document.getElementById('offline-pill-text'),
-    btnHeaderNotif: document.getElementById('btn-header-notif'),
-    headerNotifDot: document.getElementById('header-notif-dot'),
     btnHeaderTheme: document.getElementById('btn-header-theme'),
 
     reminderStack: document.getElementById('reminder-stack'),
@@ -2997,11 +2995,6 @@
 
   function updateNotificationUI() {
     const permission = getNotificationPermission();
-    const hasPendingReminders = state.tasks.some((t) => !t.completed && (t.time || t.prayerAnchor)) || state.prayers.remindersEnabled;
-
-    // Icône cloche dans l'en-tête
-    dom.btnHeaderNotif.classList.toggle('is-active', permission === 'granted');
-    dom.headerNotifDot.hidden = !(permission === 'default' && hasPendingReminders);
 
     // Panneau Paramètres
     if (isNativeCapacitor() && permission === 'granted') {
@@ -10232,7 +10225,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v49)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v50)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10241,7 +10234,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 49;
+  const APP_BUILD_VERSION = 50;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -11338,13 +11331,6 @@
     }
 
     // Notifications locales
-    dom.btnHeaderNotif.addEventListener('click', () => {
-      if (getNotificationPermission() === 'granted') {
-        showToast('Les notifications locales sont actives.');
-      } else {
-        requestNotificationPermission();
-      }
-    });
     dom.btnEnableNotif.addEventListener('click', requestNotificationPermission);
     dom.btnTestReminder.addEventListener('click', testLocalReminder);
 
