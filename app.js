@@ -791,6 +791,10 @@
 
     cloudSignedOut: document.getElementById('cloud-signed-out'),
     cloudSignedIn: document.getElementById('cloud-signed-in'),
+    btnHeaderAccount: document.getElementById('btn-header-account'),
+    headerAccountSvg: document.getElementById('header-account-svg'),
+    headerAccountInitial: document.getElementById('header-account-initial'),
+    headerAccountDot: document.getElementById('header-account-dot'),
     cloudAvatarInitial: document.getElementById('cloud-avatar-initial'),
     cloudUserName: document.getElementById('cloud-user-name'),
     cloudUserEmail: document.getElementById('cloud-user-email'),
@@ -5762,14 +5766,36 @@
   }
 
   function renderCloudAccountUI() {
-    if (!dom.cloudSignedOut || !dom.cloudSignedIn) return;
     const signedIn = Boolean(cloudSession && cloudSession.user?.id);
+    const name = signedIn
+      ? (cloudSession.user.name || (cloudSession.user.email || 'Mizan').split('@')[0])
+      : '';
+    const initial = signedIn ? (name.trim()[0] || 'M').toUpperCase() : 'M';
+
+    // Bouton rapide Compte dans l'en-tête (à côté de la cloche)
+    if (dom.btnHeaderAccount) {
+      dom.btnHeaderAccount.classList.toggle('is-signed-in', signedIn);
+      dom.btnHeaderAccount.setAttribute(
+        'aria-label',
+        signedIn ? `Mon compte Mizan (${name})` : 'Créer un compte ou se connecter'
+      );
+      dom.btnHeaderAccount.title = signedIn ? `Compte connecté : ${name}` : 'Créer un compte / Connexion';
+    }
+    if (dom.headerAccountSvg) dom.headerAccountSvg.hidden = signedIn;
+    if (dom.headerAccountInitial) {
+      dom.headerAccountInitial.hidden = !signedIn;
+      dom.headerAccountInitial.textContent = initial;
+    }
+    if (dom.headerAccountDot) {
+      dom.headerAccountDot.hidden = !signedIn;
+      dom.headerAccountDot.classList.toggle('is-pending', !navigator.onLine || cloudMeta.dirty);
+    }
+
+    if (!dom.cloudSignedOut || !dom.cloudSignedIn) return;
     dom.cloudSignedOut.hidden = signedIn;
     dom.cloudSignedIn.hidden = !signedIn;
     if (!signedIn) return;
 
-    const name = cloudSession.user.name || (cloudSession.user.email || 'Mizan').split('@')[0];
-    const initial = (name.trim()[0] || 'M').toUpperCase();
     if (dom.cloudAvatarInitial) dom.cloudAvatarInitial.textContent = initial;
     if (dom.cloudUserName) dom.cloudUserName.textContent = name;
     if (dom.cloudUserEmail) dom.cloudUserEmail.textContent = cloudSession.user.email || '';
@@ -9872,7 +9898,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v35)';
+        dom.swStatusText.textContent = 'Actif (14 cœur + 31 audio · v36)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11045,6 +11071,16 @@
     });
 
     // Compte Mizan & Synchronisation automatique cloud
+    if (dom.btnHeaderAccount) {
+      dom.btnHeaderAccount.addEventListener('click', () => {
+        if (cloudSession?.user?.id) {
+          switchView('settings');
+          switchSettingsSubtab('prefs');
+        } else {
+          openCloudAuthModal('signup');
+        }
+      });
+    }
     if (dom.btnOpenCloudAuth) {
       dom.btnOpenCloudAuth.addEventListener('click', () => openCloudAuthModal('signin'));
     }
