@@ -20,3 +20,4 @@ mobile/android/capacitor.settings.gradle
 *.p12
 keystore.properties
 mizan-keystore-secrets.txt
+mizan-keystore-b64.txt

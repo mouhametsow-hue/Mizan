@@ -64,10 +64,26 @@ jobs:
           MIZAN_KEY_PASSWORD: ${{ secrets.MIZAN_KEY_PASSWORD }}
         run: |
           chmod +x mobile/android/gradlew
-          if [ -n "$MIZAN_KEYSTORE_B64" ] && [ -n "$MIZAN_KEYSTORE_PASSWORD" ] && [ -n "$MIZAN_KEY_ALIAS" ] && [ -n "$MIZAN_KEY_PASSWORD" ]; then
+          CLEAN_B64=$(printf '%s' "$MIZAN_KEYSTORE_B64" | sed 's/^[[:space:]]*[Vv]aleur[[:space:]]*:[[:space:]]*//' | tr -d '[:space:]')
+          CLEAN_SPWD=$(printf '%s' "$MIZAN_KEYSTORE_PASSWORD" | sed 's/^[[:space:]]*[Vv]aleur[[:space:]]*:[[:space:]]*//' | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          CLEAN_ALIAS=$(printf '%s' "$MIZAN_KEY_ALIAS" | sed 's/^[[:space:]]*[Vv]aleur[[:space:]]*:[[:space:]]*//' | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          CLEAN_KPWD=$(printf '%s' "$MIZAN_KEY_PASSWORD" | sed 's/^[[:space:]]*[Vv]aleur[[:space:]]*:[[:space:]]*//' | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+          if [ -n "$CLEAN_B64" ] && [ -n "$CLEAN_SPWD" ] && [ -n "$CLEAN_ALIAS" ] && [ -n "$CLEAN_KPWD" ]; then
             echo "✓ Signature Release permanente détectée (mises à jour Android sans désinstallation)"
-            echo "$MIZAN_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
-            export MIZAN_KEYSTORE_PATH="$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
+            KS_FILE="$GITHUB_WORKSPACE/mobile/android/app/mizan-release.jks"
+            if ! printf '%s' "$CLEAN_B64" | base64 -d > "$KS_FILE"; then
+              echo "::error::Le secret MIZAN_KEYSTORE_B64 contient un texte base64 invalide ou tronqué (longueur actuelle: ${#CLEAN_B64}, attendu: 3572). Recopiez tout le contenu de mizan-keystore-b64.txt (Ctrl+A puis Ctrl+C)."
+              exit 1
+            fi
+            export MIZAN_KEYSTORE_PATH="$KS_FILE"
+            export MIZAN_KEYSTORE_PASSWORD="$CLEAN_SPWD"
+            export MIZAN_KEY_ALIAS="$CLEAN_ALIAS"
+            export MIZAN_KEY_PASSWORD="$CLEAN_KPWD"
+            if ! keytool -list -keystore "$KS_FILE" -storepass "$CLEAN_SPWD" -alias "$CLEAN_ALIAS" >/dev/null 2>&1; then
+              echo "::error::Impossible d'ouvrir mizan-release.jks avec MIZAN_KEYSTORE_PASSWORD / MIZAN_KEY_ALIAS (taille décodée: $(wc -c < "$KS_FILE") octets). Vérifiez les 4 secrets."
+              exit 1
+            fi
             (cd mobile/android && ./gradlew assembleRelease --no-daemon)
             cp mobile/android/app/build/outputs/apk/release/app-release.apk Mizan.apk
           else
