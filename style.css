@@ -3773,10 +3773,15 @@ input[type="number"]:focus {
 
 .dua-phonetic {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-style: italic;
-  color: var(--text-secondary);
-  line-height: 1.48;
+  font-weight: 500;
+  color: var(--accent, #0D7362);
+  line-height: 1.62;
+}
+
+[data-theme="dark"] .dua-phonetic {
+  color: #84D9BE;
 }
 
 .dua-french {
@@ -3957,13 +3962,28 @@ input[type="number"]:focus {
   box-shadow: 0 8px 20px rgba(5, 150, 105, 0.34);
 }
 
-/* Surbrillance de la carte et du bloc lu en temps réel */
+/* Surbrillance douce Émeraude & Or de la carte Dua lue en direct (lettres dorées mot par mot sans encadrement) */
 .dua-card.is-reading {
-  border-color: var(--success);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 12px 28px rgba(5, 150, 105, 0.18);
+  content-visibility: visible;
+  border-color: rgba(201, 155, 59, 0.62);
+  box-shadow: 0 10px 28px rgba(13, 115, 98, 0.14), 0 0 0 2px rgba(201, 155, 59, 0.22);
 }
 
-.dua-arabic.is-speaking-segment,
+[data-theme="dark"] .dua-card.is-reading {
+  border-color: rgba(229, 191, 106, 0.56);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36), 0 0 22px rgba(229, 191, 106, 0.15);
+}
+
+.dua-arabic.is-speaking-segment {
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.08), rgba(201, 155, 59, 0.08));
+  border-color: rgba(201, 155, 59, 0.45);
+}
+
+[data-theme="dark"] .dua-arabic.is-speaking-segment {
+  background: linear-gradient(135deg, rgba(16, 152, 114, 0.16), rgba(229, 191, 106, 0.1));
+  border-color: rgba(229, 191, 106, 0.42);
+}
+
 .dua-french.is-speaking-segment,
 .dua-effect-box.is-speaking-segment {
   outline: 2px solid var(--success);
@@ -5346,6 +5366,19 @@ input[type="number"]:focus {
   font-weight: 400;
   line-height: 2.04;
   color: var(--text);
+}
+
+.adhkar-ph {
+  margin: -2px 0 2px;
+  font-size: 0.87rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--accent, #0D7362);
+}
+
+[data-theme="dark"] .adhkar-ph {
+  color: #84D9BE;
 }
 
 .adhkar-fr {
