@@ -745,6 +745,7 @@
     nativeAdhanStatusHint: document.getElementById('native-adhan-status-hint'),
     btnTestNativeAdhan10s: document.getElementById('btn-test-native-adhan-10s'),
     btnAndroidBatteryOpt: document.getElementById('btn-android-battery-opt'),
+    btnAndroidAutostart: document.getElementById('btn-android-autostart'),
     btnPrayerGps: document.getElementById('btn-prayer-gps'),
     selectPrayerCity: document.getElementById('select-prayer-city'),
     togglePrayerAutogps: document.getElementById('toggle-prayer-autogps'),
@@ -2267,6 +2268,7 @@
     permission: 'default', // 'granted' | 'denied' | 'default'
     exactAlarm: 'granted', // 'granted' | 'denied' | 'prompt'
     batteryIgnored: true,
+    manufacturer: '',
     channelsReady: false,
     lastScheduleSig: '',
     scheduledCount: 0,
@@ -2307,6 +2309,7 @@
       const st = await adhanPlugin.checkStatus();
       nativeNotifState.exactAlarm = st?.canScheduleExactAlarms === false ? 'denied' : 'granted';
       nativeNotifState.batteryIgnored = st?.ignoringBatteryOptimizations !== false;
+      nativeNotifState.manufacturer = typeof st?.manufacturer === 'string' ? st.manufacturer : '';
       nativeNotifState.adhanScheduledCount = Number(st?.scheduledCount) || 0;
       nativeNotifState.nextAdhanLabel = typeof st?.nextAlarmLabel === 'string' ? st.nextAlarmLabel : '';
       if (st?.notificationsEnabled === true) {
@@ -10419,7 +10422,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v53)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v54)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10428,7 +10431,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 53;
+  const APP_BUILD_VERSION = 54;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -11045,6 +11048,26 @@
           showToast('Choisissez Mizan → « Sans restriction » / « Non optimisée » pour le Fajr.');
         } catch (_) {
           showToast('Ouvrez Paramètres Android → Batterie → Mizan → Sans restriction.');
+        }
+      });
+    }
+
+    if (dom.btnAndroidAutostart) {
+      dom.btnAndroidAutostart.addEventListener('click', async () => {
+        const adhanPlugin = getNativeAdhanAlarmPlugin();
+        if (!adhanPlugin || typeof adhanPlugin.openAutoStartSettings !== 'function') return;
+        try {
+          const res = await adhanPlugin.openAutoStartSettings();
+          const brand = String(res?.manufacturer || nativeNotifState.manufacturer || '').toLowerCase();
+          if (brand.includes('samsung')) {
+            showToast('Samsung : choisissez Batterie → « Non restreinte » et retirez Mizan de Veille profonde.');
+          } else if (brand.includes('tecno') || brand.includes('infinix') || brand.includes('itel')) {
+            showToast('Activez « Démarrage auto » pour Mizan dans Phone Master pour que le Fajr sonne fenêtre fermée.');
+          } else {
+            showToast('Activez « Démarrage automatique » / « Activité en arrière-plan » pour Mizan.');
+          }
+        } catch (_) {
+          showToast('Ouvrez Paramètres Android → Applications → Mizan → Démarrage automatique.');
         }
       });
     }

@@ -89,6 +89,7 @@ public final class AdhanAlarmScheduler {
     public static boolean scheduleOneShotTest(Context context, int delaySeconds, float volume) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return false;
+        cancelSingleId(context, am, 39999);
         long triggerAt = System.currentTimeMillis() + Math.max(3, Math.min(60, delaySeconds)) * 1000L;
         return scheduleSingleInternal(
             context,
@@ -103,6 +104,41 @@ public final class AdhanAlarmScheduler {
         );
     }
 
+    private static PendingIntent buildAlarmOperationPendingIntent(
+        Context context,
+        int id,
+        String title,
+        String body,
+        String prayerKey,
+        String prayerTime,
+        float volume
+    ) {
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        // Sur Android 8+ (API 26+), setAlarmClock appelle directement AdhanPlaybackService
+        // via getForegroundService() sans relais BroadcastReceiver intermédiaire (résiste mieux à la fenêtre fermée).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent serviceIntent = new Intent(context, AdhanPlaybackService.class);
+            serviceIntent.setAction(ACTION_PLAY_ADHAN);
+            serviceIntent.putExtra("id", id);
+            serviceIntent.putExtra("title", title);
+            serviceIntent.putExtra("body", body);
+            serviceIntent.putExtra("prayerKey", prayerKey);
+            serviceIntent.putExtra("prayerTime", prayerTime);
+            serviceIntent.putExtra("volume", volume);
+            return PendingIntent.getForegroundService(context, id, serviceIntent, flags);
+        }
+
+        Intent receiverIntent = new Intent(context, AdhanAlarmReceiver.class);
+        receiverIntent.setAction(ACTION_PLAY_ADHAN);
+        receiverIntent.putExtra("id", id);
+        receiverIntent.putExtra("title", title);
+        receiverIntent.putExtra("body", body);
+        receiverIntent.putExtra("prayerKey", prayerKey);
+        receiverIntent.putExtra("prayerTime", prayerTime);
+        receiverIntent.putExtra("volume", volume);
+        return PendingIntent.getBroadcast(context, id, receiverIntent, flags);
+    }
+
     private static boolean scheduleSingleInternal(
         Context context,
         AlarmManager am,
@@ -114,17 +150,10 @@ public final class AdhanAlarmScheduler {
         String prayerTime,
         float volume
     ) {
-        Intent receiverIntent = new Intent(context, AdhanAlarmReceiver.class);
-        receiverIntent.setAction(ACTION_PLAY_ADHAN);
-        receiverIntent.putExtra("id", id);
-        receiverIntent.putExtra("title", title);
-        receiverIntent.putExtra("body", body);
-        receiverIntent.putExtra("prayerKey", prayerKey);
-        receiverIntent.putExtra("prayerTime", prayerTime);
-        receiverIntent.putExtra("volume", volume);
-
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent operation = PendingIntent.getBroadcast(context, id, receiverIntent, flags);
+        PendingIntent operation = buildAlarmOperationPendingIntent(
+            context, id, title, body, prayerKey, prayerTime, volume
+        );
 
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
@@ -152,23 +181,37 @@ public final class AdhanAlarmScheduler {
         }
     }
 
+    private static void cancelSingleId(Context context, AlarmManager am, int id) {
+        int flags = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent svcIntent = new Intent(context, AdhanPlaybackService.class);
+            svcIntent.setAction(ACTION_PLAY_ADHAN);
+            PendingIntent svcPi = PendingIntent.getForegroundService(context, id, svcIntent, flags);
+            if (svcPi != null) {
+                if (am != null) am.cancel(svcPi);
+                svcPi.cancel();
+            }
+        }
+        // Annule aussi d'éventuelles anciennes alarmes BroadcastReceiver issues de la v53
+        Intent bcIntent = new Intent(context, AdhanAlarmReceiver.class);
+        bcIntent.setAction(ACTION_PLAY_ADHAN);
+        PendingIntent bcPi = PendingIntent.getBroadcast(context, id, bcIntent, flags);
+        if (bcPi != null) {
+            if (am != null) am.cancel(bcPi);
+            bcPi.cancel();
+        }
+    }
+
     public static void cancelAll(Context context) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         SharedPreferences prefs = getPrefs(context);
         String rawIds = prefs.getString(KEY_ACTIVE_IDS, "[]");
         try {
             JSONArray ids = new JSONArray(rawIds);
-            int flags = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
             for (int i = 0; i < ids.length(); i++) {
                 int id = ids.optInt(i, -1);
                 if (id < 0) continue;
-                Intent intent = new Intent(context, AdhanAlarmReceiver.class);
-                intent.setAction(ACTION_PLAY_ADHAN);
-                PendingIntent pi = PendingIntent.getBroadcast(context, id, intent, flags);
-                if (pi != null) {
-                    if (am != null) am.cancel(pi);
-                    pi.cancel();
-                }
+                cancelSingleId(context, am, id);
             }
         } catch (Exception ex) {
             Log.w(TAG, "Error cancelling old Adhan alarms", ex);

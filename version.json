@@ -1,7 +1,7 @@
 {
-  "versionCode": 53,
-  "versionName": "1.0.53",
+  "versionCode": 54,
+  "versionName": "1.0.54",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Nouveau moteur Réveil Adhan natif Android (Fajr garanti en veille profonde et mode vibreur, 14 jours programmés + test écran éteint 10 s)."
+  "notes": "Réveil Adhan direct sans relais (fenêtre fermée) + bouton Démarrage automatique adapté à la marque du téléphone."
 }

@@ -56,18 +56,25 @@ public class AdhanPlaybackService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && AdhanAlarmScheduler.ACTION_STOP_ADHAN.equals(intent.getAction())) {
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (AdhanAlarmScheduler.ACTION_STOP_ADHAN.equals(intent.getAction())) {
             stopPlaybackAndFinish();
             return START_NOT_STICKY;
         }
 
-        String title = intent != null && intent.getStringExtra("title") != null
+        // Maintient immédiatement le CPU éveillé dès le réveil direct par AlarmManager
+        acquireWakeLock();
+
+        String title = intent.getStringExtra("title") != null
             ? intent.getStringExtra("title")
             : "Adhan — Mizan";
-        String body = intent != null && intent.getStringExtra("body") != null
+        String body = intent.getStringExtra("body") != null
             ? intent.getStringExtra("body")
             : "C'est l'heure de la prière.";
-        float volume = intent != null ? intent.getFloatExtra("volume", 0.90f) : 0.90f;
+        float volume = intent.getFloatExtra("volume", 0.90f);
 
         Notification notification = buildOngoingNotification(this, title, body);
         try {
@@ -79,15 +86,21 @@ public class AdhanPlaybackService extends Service {
         } catch (Exception ex) {
             Log.e(TAG, "startForeground failed, using fallback notification", ex);
             AdhanAlarmReceiver.releaseHandoffWakeLock();
+            releaseWakeLock();
             postFallbackNotification(this, title, body);
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        acquireWakeLock();
         AdhanAlarmReceiver.releaseHandoffWakeLock();
         startAdhanAudio(Math.max(0.15f, Math.min(1.0f, volume)));
         return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Ne coupe jamais un Adhan en cours si l'utilisateur ferme la fenêtre de Mizan
+        super.onTaskRemoved(rootIntent);
     }
 
     private void acquireWakeLock() {
