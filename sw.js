@@ -1,14 +1,14 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v66) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
- *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v4) : 92 fichiers audio locaux (~11,4 Mo : Adhan, sourates, 41 Duas, 16 Tasbih & 20 Adhkar voix humaines, voix coach)
+ *   1. CORE_CACHE (mizan-core-v67) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v5) : 96 fichiers audio locaux (~12,5 Mo : Adhan, 10 récitateurs Coran, 41 Duas, 16 Tasbih & 20 Adhkar voix humaines, voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v66';
-const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v4';
+const CACHE_NAME = 'mizan-core-v67';
+const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v5';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v2';
 const QURAN_TIMINGS_CACHE = 'mizan-quran-timings-v1';
@@ -57,6 +57,10 @@ const AUDIO_BUNDLE_ASSETS = [
   './quran-audio/sudais-001.mp3',
   './quran-audio/minshawi-001.mp3',
   './quran-audio/maher-001.mp3',
+  './quran-audio/ghamdi-001.mp3',
+  './quran-audio/dosari-001.mp3',
+  './quran-audio/kurdi-001.mp3',
+  './quran-audio/ajmi-001.mp3',
   './duas-audio/after-adhan.mp3',
   './duas-audio/constance-coeur.mp3',
   './duas-audio/apres-wudu.mp3',

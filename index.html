@@ -497,14 +497,14 @@
       </section>
 
       <!-- ==================== VUE 3 : LE SAINT CORAN (RÉCITATION & WIRD) ==================== -->
-      <section class="view" id="view-quran" aria-label="Le Saint Coran : récitation 6 voix et suivi Wird" hidden>
+      <section class="view" id="view-quran" aria-label="Le Saint Coran : récitation 10 voix et suivi Wird" hidden>
         <!-- Sous-onglets Coran : Récitation | Wird & Khatma -->
         <div class="subtab-bar" role="tablist" aria-label="Sections du Coran">
           <button type="button" class="subtab-btn active" role="tab" aria-selected="true" data-quran-subtab="recite">Récitation</button>
           <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-quran-subtab="wird">Wird &amp; Khatma</button>
         </div>
 
-        <!-- Sous-vue Coran 1 : Lecteur Studio Mushaf — 6 Grands Récitateurs + Guide vocal -->
+        <!-- Sous-vue Coran 1 : Lecteur Studio Mushaf — 10 Grands Récitateurs + Guide vocal -->
         <div class="subview-stack" id="quran-subview-recite">
           <section class="quran-studio-card" id="quran-recite-card" aria-label="Lecteur de récitation du Saint Coran">
             <!-- Hero Mushaf Émeraude & Or avec filigrane croissant de lune & petite étoile inline -->
@@ -544,7 +544,7 @@
 
             <!-- Corps Studio Audio épuré (zéro cadre imbriqué) -->
             <div class="quran-studio-body" id="quran-reciter-box">
-              <!-- Carrousel tactile des 6 Grands Récitateurs -->
+              <!-- Carrousel tactile des 10 Grands Récitateurs -->
               <div class="quran-reciter-carousel-wrap">
                 <div class="quran-reciter-carousel" id="quran-reciter-carousel" role="radiogroup" aria-label="Choisir la voix du récitateur du Coran">
                   <button type="button" class="reciter-chip active" role="radio" aria-checked="true" data-reciter-id="husary">
@@ -587,6 +587,34 @@
                     <span class="reciter-chip-text">
                       <strong>Al-Muaiqly</strong>
                       <span>Apaisante</span>
+                    </span>
+                  </button>
+                  <button type="button" class="reciter-chip" role="radio" aria-checked="false" data-reciter-id="ghamdi">
+                    <span class="reciter-avatar" aria-hidden="true">SG</span>
+                    <span class="reciter-chip-text">
+                      <strong>Al-Ghamdi</strong>
+                      <span>Douce &amp; sereine</span>
+                    </span>
+                  </button>
+                  <button type="button" class="reciter-chip" role="radio" aria-checked="false" data-reciter-id="dosari">
+                    <span class="reciter-avatar" aria-hidden="true">YD</span>
+                    <span class="reciter-chip-text">
+                      <strong>Al-Dosari</strong>
+                      <span>La Mecque</span>
+                    </span>
+                  </button>
+                  <button type="button" class="reciter-chip" role="radio" aria-checked="false" data-reciter-id="kurdi">
+                    <span class="reciter-avatar" aria-hidden="true">RK</span>
+                    <span class="reciter-chip-text">
+                      <strong>Raad Al-Kurdi</strong>
+                      <span>Profonde</span>
+                    </span>
+                  </button>
+                  <button type="button" class="reciter-chip" role="radio" aria-checked="false" data-reciter-id="ajmi">
+                    <span class="reciter-avatar" aria-hidden="true">AA</span>
+                    <span class="reciter-chip-text">
+                      <strong>Al-Ajmi</strong>
+                      <span>Puissante</span>
                     </span>
                   </button>
                 </div>

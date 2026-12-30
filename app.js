@@ -2062,7 +2062,7 @@
           ? Number(parsed.settings.duaSpeechRate)
           : 1,
         duaLargeText: Boolean(parsed.settings?.duaLargeText),
-        quranReciterId: ['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(parsed.settings?.quranReciterId)
+        quranReciterId: ['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher', 'ghamdi', 'dosari', 'kurdi', 'ajmi'].includes(parsed.settings?.quranReciterId)
           ? parsed.settings.quranReciterId
           : 'husary',
         quranRecitRate: [0.85, 1, 1.15].includes(Number(parsed.settings?.quranRecitRate))
@@ -6622,7 +6622,7 @@
         if (['normal', 'comfortable', 'large'].includes(source.settings.fontScale)) {
           state.settings.fontScale = source.settings.fontScale;
         }
-        if (['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher'].includes(source.settings.quranReciterId)) {
+        if (['husary', 'afasy', 'abdulbasit', 'sudais', 'minshawi', 'maher', 'ghamdi', 'dosari', 'kurdi', 'ajmi'].includes(source.settings.quranReciterId)) {
           state.settings.quranReciterId = source.settings.quranReciterId;
         }
         if ([0.85, 1, 1.15].includes(Number(source.settings.quranRecitRate))) {
@@ -9513,7 +9513,7 @@
      11C. WIRD CORAN (114 SOURATES), ADHKAR GUIDÉS, BILAN DU SOIR, PIN & iOS
      ========================================================================== */
 
-  /* ---------- Lecteur de récitation du Coran — 6 Grands Récitateurs (114 sourates) ---------- */
+  /* ---------- Lecteur de récitation du Coran — 10 Grands Récitateurs (114 sourates) ---------- */
   const QURAN_USER_CACHE_NAME = 'ma-journee-quran-cache-v1';
 
   const QURAN_RECITERS = [
@@ -9553,7 +9553,7 @@
     {
       id: 'abdulbasit',
       qdcId: 2,
-      name: 'Cheikh Abdul Basit Abdul Samad',
+      name: 'Cheikh Abdul Basit Abdus Samad',
       shortName: 'Abdul Basit',
       style: 'Profonde & classique',
       bundled: { 1: './quran-audio/abdulbasit-001.mp3' },
@@ -9565,7 +9565,7 @@
     {
       id: 'sudais',
       qdcId: 3,
-      name: 'Cheikh Abdur-Rahman As-Sudais',
+      name: 'Cheikh Abdul Rahman Al-Sudais',
       shortName: 'As-Sudais',
       style: 'Imam de La Mecque',
       bundled: { 1: './quran-audio/sudais-001.mp3' },
@@ -9577,7 +9577,7 @@
     {
       id: 'minshawi',
       qdcId: 9,
-      name: 'Cheikh M. Siddiq Al-Minshawi',
+      name: 'Cheikh Mohamed Siddiq Al-Minshawi',
       shortName: 'Al-Minshawi',
       style: 'Douce & émouvante',
       bundled: { 1: './quran-audio/minshawi-001.mp3' },
@@ -9596,6 +9596,54 @@
       primaryBase: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',
       primaryPad: true,
       fallbackBase: 'https://download.quranicaudio.com/quran/maher_256/',
+      fallbackPad: true
+    },
+    {
+      id: 'ghamdi',
+      qdcId: null,
+      name: 'Cheikh Saad Al-Ghamdi',
+      shortName: 'Al-Ghamdi',
+      style: 'Douce & sereine',
+      bundled: { 1: './quran-audio/ghamdi-001.mp3' },
+      primaryBase: 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/',
+      primaryPad: true,
+      fallbackBase: 'https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/',
+      fallbackPad: true
+    },
+    {
+      id: 'dosari',
+      qdcId: null,
+      name: 'Cheikh Yasser Al-Dosari',
+      shortName: 'Al-Dosari',
+      style: 'Imam de La Mecque',
+      bundled: { 1: './quran-audio/dosari-001.mp3' },
+      primaryBase: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/',
+      primaryPad: true,
+      fallbackBase: 'https://download.quranicaudio.com/quran/yasser_ad-dussary/',
+      fallbackPad: true
+    },
+    {
+      id: 'kurdi',
+      qdcId: null,
+      name: 'Cheikh Raad Al-Kurdi',
+      shortName: 'Raad Al-Kurdi',
+      style: 'Profonde & apaisante',
+      bundled: { 1: './quran-audio/kurdi-001.mp3' },
+      primaryBase: 'https://cdn.mp3quran.net/audio/raad-kurdi/r1/',
+      primaryPad: true,
+      fallbackBase: 'https://cdn.mp3quran.net/audio/raad-kurdi/r1/',
+      fallbackPad: true
+    },
+    {
+      id: 'ajmi',
+      qdcId: null,
+      name: 'Cheikh Ahmed Al-Ajmi',
+      shortName: 'Al-Ajmi',
+      style: 'Puissante & émouvante',
+      bundled: { 1: './quran-audio/ajmi-001.mp3' },
+      primaryBase: 'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',
+      primaryPad: true,
+      fallbackBase: 'https://download.quranicaudio.com/quran/ahmed_ibn_3ali_al-3ajamy/',
       fallbackPad: true
     }
   ];
@@ -10534,9 +10582,10 @@
     const rate = audio && Number.isFinite(audio.playbackRate) ? audio.playbackRate : 1;
     let timeMs = rawTimeMs + (QURAN_SYNC_LOOKAHEAD_MS * rate);
 
-    // Si un miroir audio de secours a une durée différente des horodatages QDC, recale proportionnellement
+    // Si un miroir audio de secours QDC a une durée différente des horodatages QDC, recale proportionnellement
+    const rec = getQuranReciterById(quranReciter.reciterId);
     const lastToMs = timings[timings.length - 1]?.[1] || 0;
-    if (durMs > 1000 && lastToMs > 1000 && Math.abs(durMs - lastToMs) > 800) {
+    if (rec.qdcId && durMs > 1000 && lastToMs > 1000 && Math.abs(durMs - lastToMs) > 800) {
       timeMs = (rawTimeMs / durMs) * lastToMs + (QURAN_SYNC_LOOKAHEAD_MS * rate);
     }
 
@@ -12677,7 +12726,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v66)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v67)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -12686,7 +12735,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 66;
+  const APP_BUILD_VERSION = 67;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
