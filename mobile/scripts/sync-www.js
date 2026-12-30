@@ -20,6 +20,7 @@ const ROOT_FILES = [
   'icon-512.png',
   'Adhan_Net.mp3',
   'quran-verses-short.json',
+  'quran-timings-short.json',
   'privacy.html'
 ];
 

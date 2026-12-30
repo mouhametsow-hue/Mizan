@@ -1,7 +1,7 @@
 {
-  "versionCode": 58,
-  "versionName": "1.0.58",
+  "versionCode": 59,
+  "versionName": "1.0.59",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Retrait du texte technique « Réveil Adhan actif (prières · 14 j) » pour une interface encore plus épurée."
+  "notes": "Suivi du Coran en direct : illumination progressive mot par mot synchronisée avec la récitation, ouverture automatique des versets et saut au clic."
 }

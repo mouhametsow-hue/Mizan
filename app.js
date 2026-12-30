@@ -8214,6 +8214,7 @@
   const QURAN_RECITERS = [
     {
       id: 'husary',
+      qdcId: 6,
       name: 'Cheikh Mahmoud Khalil Al-Husary',
       shortName: 'Al-Husary',
       style: 'Lent & Tajwîd',
@@ -8234,6 +8235,7 @@
     },
     {
       id: 'afasy',
+      qdcId: 7,
       name: 'Cheikh Mishary Rashid Al-Afasy',
       shortName: 'Al-Afasy',
       style: 'Claire & mélodieuse',
@@ -8245,6 +8247,7 @@
     },
     {
       id: 'abdulbasit',
+      qdcId: 2,
       name: 'Cheikh Abdul Basit Abdul Samad',
       shortName: 'Abdul Basit',
       style: 'Profonde & classique',
@@ -8256,6 +8259,7 @@
     },
     {
       id: 'sudais',
+      qdcId: 3,
       name: 'Cheikh Abdur-Rahman As-Sudais',
       shortName: 'As-Sudais',
       style: 'Imam de La Mecque',
@@ -8267,6 +8271,7 @@
     },
     {
       id: 'minshawi',
+      qdcId: 9,
       name: 'Cheikh M. Siddiq Al-Minshawi',
       shortName: 'Al-Minshawi',
       style: 'Douce & émouvante',
@@ -8278,6 +8283,7 @@
     },
     {
       id: 'maher',
+      qdcId: null,
       name: 'Cheikh Maher Al-Muaiqly',
       shortName: 'Al-Muaiqly',
       style: 'Apaisante & fluide',
@@ -8580,9 +8586,19 @@
     if (quranReciter.audioEl) return quranReciter.audioEl;
     const audio = new Audio();
     audio.preload = 'auto';
-    audio.addEventListener('timeupdate', updateQuranSeekUI);
-    audio.addEventListener('loadedmetadata', updateQuranSeekUI);
-    audio.addEventListener('durationchange', updateQuranSeekUI);
+    audio.addEventListener('timeupdate', () => {
+      updateQuranSeekUI();
+      if (quranReciter.playing) syncQuranWordHighlight(false);
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      updateQuranSeekUI();
+      quranSync.estimatedCacheKey = '';
+      if (quranReciter.playing || quranReciter.paused) syncQuranWordHighlight(false);
+    });
+    audio.addEventListener('durationchange', () => {
+      updateQuranSeekUI();
+      quranSync.estimatedCacheKey = '';
+    });
     quranReciter.audioEl = audio;
     return audio;
   }
@@ -8596,6 +8612,8 @@
     quranReciter.reciterId = null;
     quranReciter.surahNum = null;
     quranReciter.statusText = '';
+    stopQuranSyncLoop();
+    clearQuranWordHighlight();
     if (quranReciter.audioEl) {
       try {
         quranReciter.audioEl.pause();
@@ -8615,6 +8633,7 @@
     try { quranReciter.audioEl.pause(); } catch (_) {}
     quranReciter.playing = false;
     quranReciter.paused = true;
+    stopQuranSyncLoop();
     const cur = quranReciter.surahNum || state.quran?.surah || 1;
     const rec = getQuranReciterById(quranReciter.reciterId);
     const [fr] = QURAN_SURAHS[cur - 1] || ['Coran'];
@@ -8623,7 +8642,7 @@
     triggerVibration(10);
   }
 
-  async function playQuranRecitation(surahNum, { resumeIfSame = false, reciterId = null } = {}) {
+  async function playQuranRecitation(surahNum, { resumeIfSame = false, reciterId = null, startAtSec = null } = {}) {
     const cleanNum = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
     const rec = reciterId ? getQuranReciterById(reciterId) : getActiveQuranReciter();
     const cacheKey = getQuranCacheKey(rec.id, cleanNum);
@@ -8642,6 +8661,17 @@
       ? Number(state.settings.quranRecitRate)
       : 1;
 
+    // Option A : ouvre automatiquement le panneau des versets pour suivre l'illumination mot par mot
+    if (currentView === 'quran' && currentQuranSubtab === 'recite' && !quranVerses.userClosedManually) {
+      if (!quranVerses.open) {
+        toggleQuranVersesPanel(true, { autoOpened: true });
+      } else if (quranVerses.loadedSurah !== cleanNum) {
+        loadAndRenderQuranVerses(cleanNum);
+      }
+    } else if (quranVerses.open && quranVerses.loadedSurah !== cleanNum) {
+      loadAndRenderQuranVerses(cleanNum);
+    }
+
     // Reprise directe au même endroit si même sourate & même récitateur en pause
     if (
       resumeIfSame &&
@@ -8656,6 +8686,9 @@
       try {
         quranReciter.audioEl.volume = 1;
         quranReciter.audioEl.playbackRate = rate;
+        if (Number.isFinite(startAtSec) && startAtSec >= 0) {
+          quranReciter.audioEl.currentTime = startAtSec;
+        }
         await quranReciter.audioEl.play();
         quranReciter.playing = true;
         quranReciter.paused = false;
@@ -8663,6 +8696,8 @@
         const modeLabel = isSurahOfflineReady(rec.id, cleanNum) ? 'Hors ligne' : 'En ligne';
         quranReciter.statusText = `Récitation · Sourate ${cleanNum} (${fr}) · ${rec.shortName} (${modeLabel})`;
         updateQuranMediaSession(rec.id, cleanNum);
+        prepareQuranSyncForTrack(rec.id, cleanNum);
+        startQuranSyncLoop();
         syncQuranReciterUI();
         return;
       } catch (_) {
@@ -8683,6 +8718,7 @@
     quranReciter.playing = false;
     quranReciter.paused = false;
     quranReciter.statusText = `Chargement · Sourate ${cleanNum} (${fr}) — ${rec.shortName}...`;
+    prepareQuranSyncForTrack(rec.id, cleanNum);
     syncQuranReciterUI();
 
     const bundledUrl = getQuranBundledUrl(rec.id, cleanNum);
@@ -8765,6 +8801,16 @@
       audio.src = srcUrl;
       audio.volume = 1;
       audio.playbackRate = rate;
+      if (Number.isFinite(startAtSec) && startAtSec > 0) {
+        const applyPendingStart = () => {
+          audio.removeEventListener('loadedmetadata', applyPendingStart);
+          if (quranReciter.token !== token) return;
+          try {
+            audio.currentTime = Math.min(startAtSec, Math.max(0, (audio.duration || startAtSec) - 0.1));
+          } catch (_) {}
+        };
+        audio.addEventListener('loadedmetadata', applyPendingStart);
+      }
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise.then(() => {
@@ -8777,6 +8823,7 @@
           quranReciter.paused = false;
           quranReciter.statusText = `Récitation · Sourate ${cleanNum} (${fr}) · ${rec.shortName} (${sourceLabel})`;
           updateQuranMediaSession(rec.id, cleanNum);
+          startQuranSyncLoop();
           syncQuranReciterUI();
         }).catch(() => {
           if (quranReciter.token !== token) return;
@@ -8877,6 +8924,8 @@
       const cache = await caches.open(QURAN_USER_CACHE_NAME);
       await cache.put(chosenUrl, fetchedResp);
       quranReciter.cachedKeys.add(cacheKey);
+      // Pré-cache aussi silencieusement les horodatages mot par mot pour l'écoute hors ligne
+      loadQuranTimings(rec.id, cur).catch(() => {});
 
       const sizeText = contentLen > 0
         ? (contentLen >= 1024 * 1024
@@ -8897,8 +8946,12 @@
 
   /* ---------- Minuteur de sommeil Coran, Favoris ★, Recherche 114 sourates & Versets Mushaf ---------- */
   const QURAN_VERSES_CACHE_NAME = 'ma-journee-quran-verses-v1';
+  const QURAN_TIMINGS_CACHE_NAME = 'mizan-quran-timings-v1';
   const QURAN_VERSES_API_BASE = 'https://api.alquran.cloud/v1/surah/';
+  const QURAN_TIMINGS_API_BASE = 'https://api.quran.com/api/v4/chapter_recitations/';
   const QURAN_FEATURED_SURAHS = [1, 18, 36, 55, 56, 67];
+  const BISMILLAH_PREFIX_RE = /^\uFEFF?\s*بِسْمِ\s+ٱللَّهِ\s+ٱلرَّحْمَٰنِ\s+ٱلرَّحِيمِ\s+/;
+  const STANDALONE_WAQF_RE = /^[\u06D6-\u06ED\u06DE\u06E9]+$/;
 
   const quranSleep = {
     mode: 'off', // 'off' | '10' | '20' | '30' | '60' | 'surah'
@@ -8908,12 +8961,431 @@
 
   const quranVerses = {
     open: false,
+    userClosedManually: false,
     loadedSurah: null,
+    loadedVerses: [],
     arabicOnly: false,
     fontSizeRem: 1.58,
     bundledData: null,
     fetchToken: 0
   };
+
+  const quranSync = {
+    bundledTimings: null,
+    timingsMem: new Map(), // "reciterId:surah" -> [[fromMs, toMs, [[wIdx, sMs, eMs], ...]], ...]
+    activeTrackKey: '',
+    activeExactTimings: null,
+    estimatedCacheKey: '',
+    estimatedTimings: null,
+    fetchToken: 0,
+    rafId: null,
+    verseNodes: [], // [{ el, words: [span, ...] }]
+    lastVerseIdx: -1,
+    lastWordIdx: -1,
+    lastProg: -1,
+    lastManualScrollAt: 0
+  };
+
+  function tokenizeQuranVerseArabic(rawAr, surahNum, verseNum) {
+    let clean = String(rawAr || '').replace(/^\uFEFF/, '').trim();
+    if (surahNum !== 1 && surahNum !== 9 && verseNum === 1) {
+      clean = clean.replace(BISMILLAH_PREFIX_RE, '').trim();
+    }
+    const rawTokens = clean.split(/\s+/).filter(Boolean);
+    const words = [];
+    for (const tok of rawTokens) {
+      if (STANDALONE_WAQF_RE.test(tok) && words.length > 0) {
+        words[words.length - 1] += ' ' + tok;
+      } else {
+        words.push(tok);
+      }
+    }
+    return words;
+  }
+
+  function compactQdcTimestamps(timestamps) {
+    if (!Array.isArray(timestamps) || !timestamps.length) return null;
+    return timestamps.map((t) => {
+      const segs = Array.isArray(t?.segments)
+        ? t.segments
+          .filter((s) => Array.isArray(s) && s.length >= 3 && Number.isFinite(Number(s[0])) && Number.isFinite(Number(s[1])) && Number.isFinite(Number(s[2])))
+          .map((s) => [Math.round(Number(s[0])), Math.round(Number(s[1])), Math.round(Number(s[2]))])
+        : [];
+      return [Math.round(Number(t?.timestamp_from) || 0), Math.round(Number(t?.timestamp_to) || 0), segs];
+    });
+  }
+
+  async function ensureBundledQuranTimings() {
+    if (quranSync.bundledTimings) return quranSync.bundledTimings;
+    try {
+      const resp = await fetch('./quran-timings-short.json');
+      if (resp && resp.ok) {
+        quranSync.bundledTimings = await resp.json();
+      }
+    } catch (_) {}
+    return quranSync.bundledTimings || {};
+  }
+
+  async function loadQuranTimings(reciterId, surahNum) {
+    const clean = Math.max(1, Math.min(114, Math.floor(Number(surahNum) || 1)));
+    const rec = getQuranReciterById(reciterId);
+    const key = `${rec.id}:${clean}`;
+    if (quranSync.timingsMem.has(key)) {
+      return quranSync.timingsMem.get(key);
+    }
+
+    const bundled = await ensureBundledQuranTimings();
+    if (Array.isArray(bundled[key]) && bundled[key].length) {
+      quranSync.timingsMem.set(key, bundled[key]);
+      return bundled[key];
+    }
+
+    if (!rec.qdcId) return null;
+    const apiUrl = `${QURAN_TIMINGS_API_BASE}${rec.qdcId}/${clean}?segments=true`;
+
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(QURAN_TIMINGS_CACHE_NAME);
+        const cached = await cache.match(apiUrl);
+        if (cached) {
+          const parsed = await cached.json();
+          const compact = Array.isArray(parsed) ? parsed : compactQdcTimestamps(parsed?.audio_file?.timestamps);
+          if (compact && compact.length) {
+            quranSync.timingsMem.set(key, compact);
+            return compact;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!navigator.onLine) return null;
+
+    try {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
+      const resp = await fetch(apiUrl, { mode: 'cors', signal: controller ? controller.signal : undefined });
+      if (timeoutId) clearTimeout(timeoutId);
+      if (!resp.ok) return null;
+      const parsed = await resp.json();
+      const compact = compactQdcTimestamps(parsed?.audio_file?.timestamps);
+      if (!compact || !compact.length) return null;
+      quranSync.timingsMem.set(key, compact);
+      if (typeof caches !== 'undefined') {
+        try {
+          const cache = await caches.open(QURAN_TIMINGS_CACHE_NAME);
+          await cache.put(apiUrl, new Response(JSON.stringify(compact), {
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        } catch (_) {}
+      }
+      return compact;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function estimateArabicWordWeight(word) {
+    const letters = String(word || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, '').length;
+    const maddBonus = (String(word || '').match(/[\u0653\u0670]/g) || []).length * 1.4;
+    const shaddahBonus = (String(word || '').match(/\u0651/g) || []).length * 0.5;
+    return Math.max(2, letters + maddBonus + shaddahBonus + 1.2);
+  }
+
+  function buildEstimatedQuranTimings(surahNum, durationMs) {
+    if (!quranSync.verseNodes.length || !Number.isFinite(durationMs) || durationMs <= 0) return null;
+    const cacheKey = `${surahNum}:${Math.round(durationMs / 250)}`;
+    if (quranSync.estimatedCacheKey === cacheKey && quranSync.estimatedTimings) {
+      return quranSync.estimatedTimings;
+    }
+
+    const verseWeights = quranSync.verseNodes.map((vn) => {
+      const wordWeights = vn.words.map((sp) => estimateArabicWordWeight(sp.textContent));
+      const sum = wordWeights.reduce((a, b) => a + b, 0) + 3.2; // Petite pause respiratoire en fin de verset
+      return { wordWeights, sum };
+    });
+    const totalWeight = verseWeights.reduce((a, b) => a + b.sum, 0) || 1;
+    let cursorMs = 0;
+    const result = verseWeights.map((vw) => {
+      const vFrom = Math.round(cursorMs);
+      const vDur = (vw.sum / totalWeight) * durationMs;
+      const vTo = Math.round(cursorMs + vDur);
+      const speechDur = vDur * 0.90;
+      const wordsSum = vw.wordWeights.reduce((a, b) => a + b, 0) || 1;
+      let wCursor = vFrom;
+      const segs = vw.wordWeights.map((ww, idx) => {
+        const wDur = (ww / wordsSum) * speechDur;
+        const sMs = Math.round(wCursor);
+        const eMs = Math.round(wCursor + wDur);
+        wCursor += wDur;
+        return [idx + 1, sMs, eMs];
+      });
+      cursorMs += vDur;
+      return [vFrom, vTo, segs];
+    });
+
+    quranSync.estimatedCacheKey = cacheKey;
+    quranSync.estimatedTimings = result;
+    return result;
+  }
+
+  async function prepareQuranSyncForTrack(reciterId, surahNum) {
+    const key = `${reciterId}:${surahNum}`;
+    const token = ++quranSync.fetchToken;
+    quranSync.activeTrackKey = key;
+    quranSync.activeExactTimings = quranSync.timingsMem.get(key) || null;
+    if (quranSync.activeExactTimings) {
+      syncQuranWordHighlight(false);
+      return;
+    }
+    const timings = await loadQuranTimings(reciterId, surahNum);
+    if (quranSync.fetchToken !== token || quranSync.activeTrackKey !== key) return;
+    quranSync.activeExactTimings = timings;
+    syncQuranWordHighlight(false);
+  }
+
+  function getActiveQuranTimings(durationMs) {
+    const surahNum = quranReciter.surahNum;
+    const recId = quranReciter.reciterId;
+    if (!surahNum || !recId || quranVerses.loadedSurah !== surahNum || !quranSync.verseNodes.length) {
+      return null;
+    }
+    const trackKey = `${recId}:${surahNum}`;
+    if (quranSync.activeTrackKey === trackKey && Array.isArray(quranSync.activeExactTimings) && quranSync.activeExactTimings.length) {
+      return quranSync.activeExactTimings;
+    }
+    return buildEstimatedQuranTimings(surahNum, durationMs);
+  }
+
+  function clearQuranWordHighlight() {
+    if (quranSync.lastVerseIdx >= 0 && quranSync.verseNodes[quranSync.lastVerseIdx]) {
+      const prev = quranSync.verseNodes[quranSync.lastVerseIdx];
+      prev.el.classList.remove('is-active-verse');
+      for (const sp of prev.words) {
+        sp.classList.remove('is-word-passed', 'is-word-active');
+        sp.style.removeProperty('--word-prog');
+      }
+    }
+    quranSync.lastVerseIdx = -1;
+    quranSync.lastWordIdx = -1;
+    quranSync.lastProg = -1;
+  }
+
+  function updateQuranHighlightForTime(timeMs, forceScroll = false) {
+    const audio = quranReciter.audioEl;
+    const durMs = audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
+    const timings = getActiveQuranTimings(durMs);
+    if (!timings || !timings.length) return;
+
+    // Recherche rapide du verset actif à l'instant timeMs
+    let vIdx = -1;
+    const len = Math.min(timings.length, quranSync.verseNodes.length);
+    if (quranSync.lastVerseIdx >= 0 && quranSync.lastVerseIdx < len) {
+      const curT = timings[quranSync.lastVerseIdx];
+      if (timeMs >= curT[0] && timeMs < curT[1]) {
+        vIdx = quranSync.lastVerseIdx;
+      } else if (quranSync.lastVerseIdx + 1 < len) {
+        const nextT = timings[quranSync.lastVerseIdx + 1];
+        if (timeMs >= nextT[0] && timeMs < nextT[1]) {
+          vIdx = quranSync.lastVerseIdx + 1;
+        }
+      }
+    }
+    if (vIdx === -1) {
+      let lo = 0;
+      let hi = len - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (timeMs < timings[mid][0]) {
+          hi = mid - 1;
+        } else if (timeMs >= timings[mid][1]) {
+          lo = mid + 1;
+        } else {
+          vIdx = mid;
+          break;
+        }
+      }
+      if (vIdx === -1) {
+        vIdx = Math.max(0, Math.min(len - 1, hi >= 0 ? hi : 0));
+      }
+    }
+
+    const vNode = quranSync.verseNodes[vIdx];
+    const vTime = timings[vIdx];
+    if (!vNode || !vTime) return;
+    const wordCount = vNode.words.length;
+    if (!wordCount) return;
+
+    // Recherche du mot actif + pourcentage de progression droite → gauche (0..100%)
+    const segs = Array.isArray(vTime[2]) ? vTime[2] : [];
+    let wIdx = 0;
+    let wordProg = 100;
+
+    if (segs.length > 0) {
+      let maxSegWord = 0;
+      let matchedSeg = null;
+      let lastStartedSeg = null;
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i];
+        if (seg[0] > maxSegWord) maxSegWord = seg[0];
+        if (timeMs >= seg[1] && timeMs < seg[2]) {
+          matchedSeg = seg;
+        }
+        if (timeMs >= seg[1]) {
+          if (!lastStartedSeg || seg[1] >= lastStartedSeg[1]) {
+            lastStartedSeg = seg;
+          }
+        }
+      }
+      const chosen = matchedSeg || lastStartedSeg || segs[0];
+      const rawWordOneBased = chosen[0];
+      if (maxSegWord > 0 && maxSegWord !== wordCount) {
+        wIdx = Math.max(0, Math.min(wordCount - 1, Math.floor(((rawWordOneBased - 1) / maxSegWord) * wordCount)));
+      } else {
+        wIdx = Math.max(0, Math.min(wordCount - 1, rawWordOneBased - 1));
+      }
+      const segDur = Math.max(90, chosen[2] - chosen[1]);
+      if (timeMs <= chosen[1]) {
+        wordProg = 8;
+      } else if (timeMs >= chosen[2]) {
+        wordProg = 100;
+      } else {
+        wordProg = Math.max(8, Math.min(100, Math.round(((timeMs - chosen[1]) / segDur) * 100)));
+      }
+    } else {
+      const vDur = Math.max(100, vTime[1] - vTime[0]);
+      const frac = Math.max(0, Math.min(0.9999, (timeMs - vTime[0]) / vDur));
+      const exactPos = frac * wordCount;
+      wIdx = Math.floor(exactPos);
+      wordProg = Math.max(8, Math.min(100, Math.round((exactPos - wIdx) * 100)));
+    }
+
+    const verseChanged = vIdx !== quranSync.lastVerseIdx;
+    const wordChanged = verseChanged || wIdx !== quranSync.lastWordIdx;
+
+    if (verseChanged) {
+      if (quranSync.lastVerseIdx >= 0 && quranSync.verseNodes[quranSync.lastVerseIdx]) {
+        const prev = quranSync.verseNodes[quranSync.lastVerseIdx];
+        prev.el.classList.remove('is-active-verse');
+        for (const sp of prev.words) {
+          sp.classList.remove('is-word-passed', 'is-word-active');
+          sp.style.removeProperty('--word-prog');
+        }
+      }
+      vNode.el.classList.add('is-active-verse');
+      quranSync.lastVerseIdx = vIdx;
+      quranSync.lastWordIdx = -1;
+      quranSync.lastProg = -1;
+
+      // Défilement automatique fluide si l'utilisateur ne scrolle pas à la main
+      const userBusyScrolling = (Date.now() - quranSync.lastManualScrollAt) < 4000;
+      if (
+        quranVerses.open &&
+        currentView === 'quran' &&
+        currentQuranSubtab === 'recite' &&
+        !document.hidden &&
+        (forceScroll || !userBusyScrolling)
+      ) {
+        try {
+          vNode.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (_) {}
+      }
+    }
+
+    if (wordChanged) {
+      for (let i = 0; i < wordCount; i++) {
+        const sp = vNode.words[i];
+        const passed = i < wIdx;
+        const active = i === wIdx;
+        sp.classList.toggle('is-word-passed', passed);
+        sp.classList.toggle('is-word-active', active);
+        if (!active) sp.style.removeProperty('--word-prog');
+      }
+      quranSync.lastWordIdx = wIdx;
+      quranSync.lastProg = -1;
+    }
+
+    if (Math.abs(wordProg - quranSync.lastProg) >= 2 || wordProg === 100) {
+      vNode.words[wIdx].style.setProperty('--word-prog', `${wordProg}%`);
+      quranSync.lastProg = wordProg;
+    }
+  }
+
+  function syncQuranWordHighlight(forceScroll = false) {
+    const audio = quranReciter.audioEl;
+    if (!audio || (!quranReciter.playing && !quranReciter.paused)) return;
+    if (quranVerses.loadedSurah !== quranReciter.surahNum) return;
+    const ms = Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : 0;
+    updateQuranHighlightForTime(ms, forceScroll);
+  }
+
+  function stopQuranSyncLoop() {
+    if (quranSync.rafId !== null) {
+      cancelAnimationFrame(quranSync.rafId);
+      quranSync.rafId = null;
+    }
+  }
+
+  function startQuranSyncLoop() {
+    stopQuranSyncLoop();
+    const tick = () => {
+      if (!quranReciter.playing) {
+        quranSync.rafId = null;
+        return;
+      }
+      if (!document.hidden && quranVerses.open && currentView === 'quran' && currentQuranSubtab === 'recite') {
+        syncQuranWordHighlight(false);
+      }
+      quranSync.rafId = requestAnimationFrame(tick);
+    };
+    quranSync.rafId = requestAnimationFrame(tick);
+  }
+
+  async function seekQuranToVerseOrWord(vIdx, wIdx = -1) {
+    const surahNum = quranVerses.loadedSurah || state.quran?.surah || 1;
+    const rec = getActiveQuranReciter();
+    const isSameTrack = quranReciter.surahNum === surahNum && quranReciter.reciterId === rec.id;
+
+    let timings = null;
+    if (isSameTrack) {
+      const audio = quranReciter.audioEl;
+      const durMs = audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
+      timings = getActiveQuranTimings(durMs);
+    }
+    if (!timings) {
+      timings = await loadQuranTimings(rec.id, surahNum);
+    }
+
+    let targetMs = 0;
+    if (timings && timings[vIdx]) {
+      targetMs = timings[vIdx][0];
+      if (wIdx >= 0 && Array.isArray(timings[vIdx][2]) && timings[vIdx][2].length) {
+        const seg = timings[vIdx][2].find((s) => s[0] === wIdx + 1) || timings[vIdx][2][wIdx];
+        if (seg && Number.isFinite(seg[1])) targetMs = seg[1];
+      }
+    } else if (quranSync.verseNodes.length > 0) {
+      const audio = quranReciter.audioEl;
+      const durMs = isSameTrack && audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
+      if (durMs > 0) {
+        const est = buildEstimatedQuranTimings(surahNum, durMs);
+        if (est && est[vIdx]) targetMs = est[vIdx][0];
+      }
+    }
+
+    const targetSec = Math.max(0, targetMs / 1000);
+    if (isSameTrack && quranReciter.audioEl && (quranReciter.playing || quranReciter.paused)) {
+      try {
+        quranReciter.audioEl.currentTime = targetSec;
+      } catch (_) {}
+      updateQuranSeekUI();
+      updateQuranHighlightForTime(targetMs, false);
+      if (quranReciter.paused) {
+        playQuranRecitation(surahNum, { resumeIfSame: true, reciterId: rec.id, startAtSec: targetSec });
+      }
+    } else {
+      playQuranRecitation(surahNum, { reciterId: rec.id, startAtSec: targetSec });
+    }
+    triggerVibration(10);
+  }
 
   function syncQuranSleepUI() {
     if (dom.selectQuranSleep) {
@@ -8995,6 +9467,7 @@
     const wasReciting = quranReciter.playing || quranReciter.loading;
     state.quran.surah = clean;
     state.quran.page = QURAN_SURAHS[clean - 1][4];
+    quranVerses.userClosedManually = false;
     saveState();
     renderQuranWird();
     triggerVibration(12);
@@ -9167,18 +9640,48 @@
       dom.btnQuranVersesLang.textContent = quranVerses.arabicOnly ? 'Arabe seul' : 'Arabe + Français';
     }
 
+    clearQuranWordHighlight();
+    quranSync.verseNodes = [];
+    quranSync.estimatedCacheKey = '';
+    quranSync.estimatedTimings = null;
+
     dom.quranVersesList.innerHTML = '';
     const frag = document.createDocumentFragment();
-    for (const v of verses) {
+
+    // En-tête calligraphique Bismillah pour les sourates 2 à 114 (sauf At-Tawbah 9)
+    if (surahNum !== 1 && surahNum !== 9) {
+      const bismillah = document.createElement('div');
+      bismillah.className = 'quran-bismillah-banner';
+      bismillah.setAttribute('dir', 'rtl');
+      bismillah.setAttribute('lang', 'ar');
+      bismillah.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      frag.appendChild(bismillah);
+    }
+
+    verses.forEach((v, vIdx) => {
       const item = document.createElement('article');
       item.className = 'quran-verse-item';
       item.setAttribute('role', 'listitem');
+      item.dataset.vIdx = String(vIdx);
 
       const arP = document.createElement('p');
       arP.className = 'quran-verse-ar';
       arP.setAttribute('dir', 'rtl');
       arP.setAttribute('lang', 'ar');
-      arP.textContent = v.ar + ' ';
+
+      const wordTokens = tokenizeQuranVerseArabic(v.ar, surahNum, v.n);
+      const wordSpans = [];
+      wordTokens.forEach((tok, wIdx) => {
+        const sp = document.createElement('span');
+        sp.className = 'quran-word';
+        sp.dataset.vIdx = String(vIdx);
+        sp.dataset.wIdx = String(wIdx);
+        sp.textContent = tok;
+        arP.appendChild(sp);
+        arP.appendChild(document.createTextNode(' '));
+        wordSpans.push(sp);
+      });
+
       const numBadge = document.createElement('span');
       numBadge.className = 'quran-verse-num';
       numBadge.textContent = String(v.n);
@@ -9190,9 +9693,17 @@
 
       item.append(arP, frP);
       frag.appendChild(item);
-    }
+      quranSync.verseNodes.push({ el: item, words: wordSpans });
+    });
+
     dom.quranVersesList.appendChild(frag);
     quranVerses.loadedSurah = surahNum;
+    quranVerses.loadedVerses = verses;
+
+    // Si cette sourate est déjà en train de jouer ou en pause, synchronise immédiatement l'illumination
+    if (quranReciter.surahNum === surahNum && (quranReciter.playing || quranReciter.paused)) {
+      syncQuranWordHighlight(true);
+    }
   }
 
   async function loadAndRenderQuranVerses(surahNum) {
@@ -9282,20 +9793,33 @@
     }
   }
 
-  function toggleQuranVersesPanel(forceState = null) {
+  function toggleQuranVersesPanel(forceState = null, { autoOpened = false, fromUserToggle = false } = {}) {
     if (!dom.quranVersesPanel || !dom.btnQuranToggleVerses) return;
-    quranVerses.open = typeof forceState === 'boolean' ? forceState : !quranVerses.open;
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !quranVerses.open;
+    quranVerses.open = nextOpen;
+    if (fromUserToggle) {
+      quranVerses.userClosedManually = !nextOpen;
+    } else if (nextOpen) {
+      quranVerses.userClosedManually = false;
+    }
     dom.quranVersesPanel.hidden = !quranVerses.open;
     dom.btnQuranToggleVerses.classList.toggle('is-open', quranVerses.open);
     dom.btnQuranToggleVerses.setAttribute('aria-expanded', String(quranVerses.open));
     dom.btnQuranToggleVerses.textContent = quranVerses.open ? '📖 Masquer les versets' : '📖 Lire les versets';
     if (quranVerses.open) {
-      loadAndRenderQuranVerses(state.quran?.surah || 1);
-      setTimeout(() => {
-        if (dom.quranVersesPanel && !dom.quranVersesPanel.hidden) {
-          dom.quranVersesPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      }, 90);
+      const targetSurah = state.quran?.surah || 1;
+      if (quranVerses.loadedSurah !== targetSurah) {
+        loadAndRenderQuranVerses(targetSurah);
+      } else if (quranReciter.playing || quranReciter.paused) {
+        syncQuranWordHighlight(true);
+      }
+      if (!autoOpened) {
+        setTimeout(() => {
+          if (dom.quranVersesPanel && !dom.quranVersesPanel.hidden) {
+            dom.quranVersesPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }, 90);
+      }
     }
   }
 
@@ -9320,6 +9844,7 @@
     const next = cur + delta < 1 ? 114 : (cur + delta > 114 ? 1 : cur + delta);
     state.quran.surah = next;
     state.quran.page = QURAN_SURAHS[next - 1][4];
+    quranVerses.userClosedManually = false;
     saveState();
     renderQuranWird();
     triggerVibration(14);
@@ -10594,7 +11119,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v58)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v59)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10603,7 +11128,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 58;
+  const APP_BUILD_VERSION = 59;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -10924,6 +11449,7 @@
         if (audio && quranReciter.surahNum === curSurah && quranReciter.reciterId === curRecId && Number.isFinite(audio.duration) && audio.duration > 0) {
           try {
             audio.currentTime = Math.max(0, Math.min(audio.duration - 0.1, (Number(dom.rangeQuranSeek.value) / 1000) * audio.duration));
+            updateQuranHighlightForTime(audio.currentTime * 1000, true);
           } catch (_) {}
         }
         updateQuranSeekUI();
@@ -10963,11 +11489,31 @@
       });
     }
     if (dom.btnQuranToggleVerses) {
-      dom.btnQuranToggleVerses.addEventListener('click', () => toggleQuranVersesPanel());
+      dom.btnQuranToggleVerses.addEventListener('click', () => toggleQuranVersesPanel(null, { fromUserToggle: true }));
     }
     if (dom.btnQuranVersesClose) {
-      dom.btnQuranVersesClose.addEventListener('click', () => toggleQuranVersesPanel(false));
+      dom.btnQuranVersesClose.addEventListener('click', () => toggleQuranVersesPanel(false, { fromUserToggle: true }));
     }
+    if (dom.quranVersesList) {
+      dom.quranVersesList.addEventListener('click', (e) => {
+        const wordEl = e.target.closest('.quran-word');
+        if (wordEl && wordEl.dataset.vIdx !== undefined) {
+          seekQuranToVerseOrWord(Number(wordEl.dataset.vIdx), Number(wordEl.dataset.wIdx));
+          return;
+        }
+        const verseEl = e.target.closest('.quran-verse-item');
+        if (verseEl && verseEl.dataset.vIdx !== undefined) {
+          seekQuranToVerseOrWord(Number(verseEl.dataset.vIdx), -1);
+        }
+      });
+    }
+    const markQuranManualScroll = () => {
+      if (quranVerses.open && currentView === 'quran') {
+        quranSync.lastManualScrollAt = Date.now();
+      }
+    };
+    window.addEventListener('wheel', markQuranManualScroll, { passive: true });
+    window.addEventListener('touchmove', markQuranManualScroll, { passive: true });
     if (dom.btnQuranVersesLang) {
       dom.btnQuranVersesLang.addEventListener('click', () => {
         quranVerses.arabicOnly = !quranVerses.arabicOnly;
