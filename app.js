@@ -9170,11 +9170,23 @@
     quranSync.lastProg = -1;
   }
 
-  function updateQuranHighlightForTime(timeMs, forceScroll = false) {
+  const QURAN_SYNC_LOOKAHEAD_MS = 220;
+
+  function updateQuranHighlightForTime(rawTimeMs, forceScroll = false) {
     const audio = quranReciter.audioEl;
     const durMs = audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
     const timings = getActiveQuranTimings(durMs);
     if (!timings || !timings.length) return;
+
+    // Compensation de latence audio + avance visuelle naturelle (adaptée à la vitesse 0.85x / 1x / 1.15x)
+    const rate = audio && Number.isFinite(audio.playbackRate) ? audio.playbackRate : 1;
+    let timeMs = rawTimeMs + (QURAN_SYNC_LOOKAHEAD_MS * rate);
+
+    // Si un miroir audio de secours a une durée différente des horodatages QDC, recale proportionnellement
+    const lastToMs = timings[timings.length - 1]?.[1] || 0;
+    if (durMs > 1000 && lastToMs > 1000 && Math.abs(durMs - lastToMs) > 800) {
+      timeMs = (rawTimeMs / durMs) * lastToMs + (QURAN_SYNC_LOOKAHEAD_MS * rate);
+    }
 
     // Recherche rapide du verset actif à l'instant timeMs
     let vIdx = -1;
@@ -9243,20 +9255,23 @@
       } else {
         wIdx = Math.max(0, Math.min(wordCount - 1, rawWordOneBased - 1));
       }
-      const segDur = Math.max(90, chosen[2] - chosen[1]);
+      const segDur = Math.max(80, (chosen[2] - chosen[1]) * 0.80);
       if (timeMs <= chosen[1]) {
-        wordProg = 8;
-      } else if (timeMs >= chosen[2]) {
+        wordProg = 6;
+      } else if (timeMs >= chosen[1] + segDur) {
         wordProg = 100;
       } else {
-        wordProg = Math.max(8, Math.min(100, Math.round(((timeMs - chosen[1]) / segDur) * 100)));
+        const t = Math.max(0, Math.min(1, (timeMs - chosen[1]) / segDur));
+        const eased = 1 - Math.pow(1 - t, 1.35);
+        wordProg = Math.max(6, Math.min(100, Math.round(eased * 100)));
       }
     } else {
       const vDur = Math.max(100, vTime[1] - vTime[0]);
       const frac = Math.max(0, Math.min(0.9999, (timeMs - vTime[0]) / vDur));
       const exactPos = frac * wordCount;
       wIdx = Math.floor(exactPos);
-      wordProg = Math.max(8, Math.min(100, Math.round((exactPos - wIdx) * 100)));
+      const t = Math.max(0, Math.min(1, exactPos - wIdx));
+      wordProg = Math.max(6, Math.min(100, Math.round((1 - Math.pow(1 - t, 1.35)) * 100)));
     }
 
     const verseChanged = vIdx !== quranSync.lastVerseIdx;
@@ -9304,7 +9319,7 @@
       quranSync.lastProg = -1;
     }
 
-    if (Math.abs(wordProg - quranSync.lastProg) >= 2 || wordProg === 100) {
+    if (wordProg !== quranSync.lastProg) {
       vNode.words[wIdx].style.setProperty('--word-prog', `${wordProg}%`);
       quranSync.lastProg = wordProg;
     }
@@ -11119,7 +11134,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v59)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v60)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11128,7 +11143,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 59;
+  const APP_BUILD_VERSION = 60;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';

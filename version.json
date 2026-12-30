@@ -1,7 +1,7 @@
 {
-  "versionCode": 59,
-  "versionName": "1.0.59",
+  "versionCode": 60,
+  "versionName": "1.0.60",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Suivi du Coran en direct : illumination progressive mot par mot synchronisée avec la récitation, ouverture automatique des versets et saut au clic."
+  "notes": "Illumination dorée pure sur les lettres arabes (sans aucun encadrement) et synchronisation ajustée au rythme exact de la voix."
 }
