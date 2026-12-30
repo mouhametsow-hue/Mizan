@@ -4969,7 +4969,13 @@ input[type="number"]:focus {
   --verse-ar-size: 1.58rem;
 }
 
-.quran-verses-list.is-arabic-only .quran-verse-fr {
+.quran-verses-list.is-arabic-only .quran-verse-fr,
+.quran-verses-list.is-arabic-only .quran-verse-ph,
+.quran-verses-list.is-arabic-only .quran-bismillah-ph {
+  display: none;
+}
+
+.quran-verses-list.is-no-fr .quran-verse-fr {
   display: none;
 }
 
@@ -4992,19 +4998,37 @@ input[type="number"]:focus {
   margin: 2px 0 6px;
   padding: 12px 16px;
   border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   text-align: center;
-  font-family: var(--font-arabic);
-  font-size: calc(var(--verse-ar-size, 1.58rem) * 1.05);
-  line-height: 2;
-  color: var(--accent, #0D7362);
   background: linear-gradient(135deg, rgba(13, 115, 98, 0.08), rgba(201, 155, 59, 0.1));
   border: 1px solid rgba(201, 155, 59, 0.28);
 }
 
+.quran-bismillah-ar {
+  font-family: var(--font-arabic);
+  font-size: calc(var(--verse-ar-size, 1.58rem) * 1.05);
+  line-height: 1.95;
+  color: var(--accent, #0D7362);
+}
+
+.quran-bismillah-ph {
+  font-size: 0.84rem;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
 [data-theme="dark"] .quran-bismillah-banner {
-  color: #EBD08A;
   background: linear-gradient(135deg, rgba(20, 148, 124, 0.16), rgba(229, 191, 106, 0.1));
   border-color: rgba(229, 191, 106, 0.3);
+}
+
+[data-theme="dark"] .quran-bismillah-ar {
+  color: #EBD08A;
 }
 
 .quran-verse-item.is-active-verse {
@@ -5084,6 +5108,67 @@ input[type="number"]:focus {
   -webkit-text-fill-color: transparent;
   color: transparent;
   filter: drop-shadow(0 0 10px rgba(240, 202, 108, 0.52));
+}
+
+/* Lecture phonétique en français juste sous l'arabe (lettres dorées progressives gauche → droite) */
+.quran-verse-ph {
+  margin: -2px 0 2px;
+  font-size: 0.94rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--accent, #0D7362);
+  letter-spacing: 0.005em;
+}
+
+[data-theme="dark"] .quran-verse-ph {
+  color: #84D9BE;
+}
+
+.quran-ph-word {
+  display: inline-block;
+  background: none;
+  border: none;
+  box-shadow: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.quran-ph-word.is-word-passed {
+  color: #B98218;
+  -webkit-text-fill-color: #B98218;
+}
+
+[data-theme="dark"] .quran-ph-word.is-word-passed {
+  color: #F0CA6C;
+  -webkit-text-fill-color: #F0CA6C;
+}
+
+.quran-ph-word.is-word-active {
+  background-image: linear-gradient(
+    to right,
+    #C78D1A 0%,
+    #C78D1A var(--word-prog, 100%),
+    var(--accent, #0D7362) calc(var(--word-prog, 100%) + 12%),
+    var(--accent, #0D7362) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+[data-theme="dark"] .quran-ph-word.is-word-active {
+  background-image: linear-gradient(
+    to right,
+    #FFE294 0%,
+    #FFE294 var(--word-prog, 100%),
+    #84D9BE calc(var(--word-prog, 100%) + 12%),
+    #84D9BE 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 .quran-verse-ar {

@@ -1,7 +1,7 @@
 {
-  "versionCode": 60,
-  "versionName": "1.0.60",
+  "versionCode": 61,
+  "versionName": "1.0.61",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Illumination dorée pure sur les lettres arabes (sans aucun encadrement) et synchronisation ajustée au rythme exact de la voix."
+  "notes": "Ajout de la lecture phonétique en français juste sous l'arabe (avec illumination dorée synchronisée) tout en gardant la traduction française."
 }

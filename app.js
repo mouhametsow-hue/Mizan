@@ -8945,7 +8945,7 @@
   }
 
   /* ---------- Minuteur de sommeil Coran, Favoris ★, Recherche 114 sourates & Versets Mushaf ---------- */
-  const QURAN_VERSES_CACHE_NAME = 'ma-journee-quran-verses-v1';
+  const QURAN_VERSES_CACHE_NAME = 'ma-journee-quran-verses-v2';
   const QURAN_TIMINGS_CACHE_NAME = 'mizan-quran-timings-v1';
   const QURAN_VERSES_API_BASE = 'https://api.alquran.cloud/v1/surah/';
   const QURAN_TIMINGS_API_BASE = 'https://api.quran.com/api/v4/chapter_recitations/';
@@ -8964,7 +8964,7 @@
     userClosedManually: false,
     loadedSurah: null,
     loadedVerses: [],
-    arabicOnly: false,
+    displayMode: 'all', // 'all' (Arabe + Lecture + Trad.) | 'ar-ph' (Arabe + Lecture) | 'ar' (Arabe seul)
     fontSizeRem: 1.58,
     bundledData: null,
     fetchToken: 0
@@ -8979,12 +8979,52 @@
     estimatedTimings: null,
     fetchToken: 0,
     rafId: null,
-    verseNodes: [], // [{ el, words: [span, ...] }]
+    verseNodes: [], // [{ el, words: [span, ...], phWords: [span, ...] }]
     lastVerseIdx: -1,
     lastWordIdx: -1,
     lastProg: -1,
+    lastPhWordIdx: -1,
+    lastPhProg: -1,
     lastManualScrollAt: 0
   };
+
+  /** Adapte une translittération latine standard vers une lecture phonétique naturelle en français. */
+  function adaptTransliterationToFrench(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    s = s
+      .replace(/\bIyyaa/g, 'Iyyâ')
+      .replace(/\blyyaa/g, 'Iyyâ')
+      .replace(/ee+/g, 'î')
+      .replace(/EE+/g, 'Î')
+      .replace(/oo+/g, 'oû')
+      .replace(/OO+/g, 'OÛ')
+      .replace(/aa+/g, 'â')
+      .replace(/AA+/g, 'Â')
+      .replace(/Sh/g, 'Ch')
+      .replace(/sh/g, 'ch')
+      .replace(/([A-Za-zÀ-ÿ'’\-])u/g, (m, prev) => (prev === 'o' || prev === 'O') ? m : prev + 'ou')
+      .replace(/\bU/g, 'Ou')
+      .replace(/\bu/g, 'ou')
+      .replace(/oou/g, 'oû')
+      .replace(/Oou/g, 'Oû')
+      .replace(/ai/g, 'ay')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s;
+  }
+
+  function applyQuranVersesDisplayMode() {
+    if (!dom.quranVersesList) return;
+    const mode = quranVerses.displayMode || 'all';
+    dom.quranVersesList.classList.toggle('is-arabic-only', mode === 'ar');
+    dom.quranVersesList.classList.toggle('is-no-fr', mode === 'ar-ph');
+    if (dom.btnQuranVersesLang) {
+      if (mode === 'ar') dom.btnQuranVersesLang.textContent = 'Arabe seul';
+      else if (mode === 'ar-ph') dom.btnQuranVersesLang.textContent = 'Arabe + Lecture';
+      else dom.btnQuranVersesLang.textContent = 'Arabe + Lecture + Trad.';
+    }
+  }
 
   function tokenizeQuranVerseArabic(rawAr, surahNum, verseNum) {
     let clean = String(rawAr || '').replace(/^\uFEFF/, '').trim();
@@ -9164,10 +9204,16 @@
         sp.classList.remove('is-word-passed', 'is-word-active');
         sp.style.removeProperty('--word-prog');
       }
+      for (const sp of (prev.phWords || [])) {
+        sp.classList.remove('is-word-passed', 'is-word-active');
+        sp.style.removeProperty('--word-prog');
+      }
     }
     quranSync.lastVerseIdx = -1;
     quranSync.lastWordIdx = -1;
     quranSync.lastProg = -1;
+    quranSync.lastPhWordIdx = -1;
+    quranSync.lastPhProg = -1;
   }
 
   const QURAN_SYNC_LOOKAHEAD_MS = 220;
@@ -9285,11 +9331,17 @@
           sp.classList.remove('is-word-passed', 'is-word-active');
           sp.style.removeProperty('--word-prog');
         }
+        for (const sp of (prev.phWords || [])) {
+          sp.classList.remove('is-word-passed', 'is-word-active');
+          sp.style.removeProperty('--word-prog');
+        }
       }
       vNode.el.classList.add('is-active-verse');
       quranSync.lastVerseIdx = vIdx;
       quranSync.lastWordIdx = -1;
       quranSync.lastProg = -1;
+      quranSync.lastPhWordIdx = -1;
+      quranSync.lastPhProg = -1;
 
       // Défilement automatique fluide si l'utilisateur ne scrolle pas à la main
       const userBusyScrolling = (Date.now() - quranSync.lastManualScrollAt) < 4000;
@@ -9322,6 +9374,32 @@
     if (wordProg !== quranSync.lastProg) {
       vNode.words[wIdx].style.setProperty('--word-prog', `${wordProg}%`);
       quranSync.lastProg = wordProg;
+    }
+
+    // Illumination progressive synchronisée de gauche à droite sur la lecture phonétique en français
+    const phWords = vNode.phWords || [];
+    if (phWords.length > 0) {
+      const overallFrac = Math.max(0, Math.min(0.9999, (wIdx + (wordProg / 100)) / wordCount));
+      const exactPh = overallFrac * phWords.length;
+      const phIdx = Math.max(0, Math.min(phWords.length - 1, Math.floor(exactPh)));
+      const phProg = Math.max(6, Math.min(100, Math.round((exactPh - phIdx) * 100)));
+
+      if (verseChanged || phIdx !== quranSync.lastPhWordIdx) {
+        for (let i = 0; i < phWords.length; i++) {
+          const sp = phWords[i];
+          const passed = i < phIdx;
+          const active = i === phIdx;
+          sp.classList.toggle('is-word-passed', passed);
+          sp.classList.toggle('is-word-active', active);
+          if (!active) sp.style.removeProperty('--word-prog');
+        }
+        quranSync.lastPhWordIdx = phIdx;
+        quranSync.lastPhProg = -1;
+      }
+      if (phProg !== quranSync.lastPhProg) {
+        phWords[phIdx].style.setProperty('--word-prog', `${phProg}%`);
+        quranSync.lastPhProg = phProg;
+      }
     }
   }
 
@@ -9650,10 +9728,7 @@
     dom.quranVersesTitle.textContent = `Sourate ${surahNum} · ${fr} (${meaning})`;
     if (dom.quranVersesBadge) dom.quranVersesBadge.textContent = sourceBadge;
     dom.quranVersesList.style.setProperty('--verse-ar-size', `${quranVerses.fontSizeRem.toFixed(2)}rem`);
-    dom.quranVersesList.classList.toggle('is-arabic-only', quranVerses.arabicOnly);
-    if (dom.btnQuranVersesLang) {
-      dom.btnQuranVersesLang.textContent = quranVerses.arabicOnly ? 'Arabe seul' : 'Arabe + Français';
-    }
+    applyQuranVersesDisplayMode();
 
     clearQuranWordHighlight();
     quranSync.verseNodes = [];
@@ -9667,9 +9742,15 @@
     if (surahNum !== 1 && surahNum !== 9) {
       const bismillah = document.createElement('div');
       bismillah.className = 'quran-bismillah-banner';
-      bismillah.setAttribute('dir', 'rtl');
-      bismillah.setAttribute('lang', 'ar');
-      bismillah.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      const bisAr = document.createElement('span');
+      bisAr.className = 'quran-bismillah-ar';
+      bisAr.setAttribute('dir', 'rtl');
+      bisAr.setAttribute('lang', 'ar');
+      bisAr.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      const bisPh = document.createElement('span');
+      bisPh.className = 'quran-bismillah-ph';
+      bisPh.textContent = 'Bismi Llâhi r-Rahmâni r-Rahîm';
+      bismillah.append(bisAr, bisPh);
       frag.appendChild(bismillah);
     }
 
@@ -9702,13 +9783,35 @@
       numBadge.textContent = String(v.n);
       arP.appendChild(numBadge);
 
+      // Lecture phonétique en français juste sous l'arabe (lettres dorées progressives gauche → droite)
+      const phWordSpans = [];
+      let phP = null;
+      const phText = String(v.ph || '').trim();
+      if (phText) {
+        phP = document.createElement('p');
+        phP.className = 'quran-verse-ph';
+        const phTokens = phText.split(/\s+/).filter(Boolean);
+        phTokens.forEach((ptok, pIdx) => {
+          const sp = document.createElement('span');
+          sp.className = 'quran-ph-word';
+          sp.textContent = ptok;
+          phP.appendChild(sp);
+          if (pIdx < phTokens.length - 1) {
+            phP.appendChild(document.createTextNode(' '));
+          }
+          phWordSpans.push(sp);
+        });
+      }
+
       const frP = document.createElement('p');
       frP.className = 'quran-verse-fr';
       frP.textContent = `${v.n}. ${v.fr}`;
 
-      item.append(arP, frP);
+      if (phP) item.append(arP, phP, frP);
+      else item.append(arP, frP);
+
       frag.appendChild(item);
-      quranSync.verseNodes.push({ el: item, words: wordSpans });
+      quranSync.verseNodes.push({ el: item, words: wordSpans, phWords: phWordSpans });
     });
 
     dom.quranVersesList.appendChild(frag);
@@ -9736,8 +9839,8 @@
       return;
     }
 
-    // 2. Cache hors ligne utilisateur (ma-journee-quran-verses-v1)
-    const apiUrl = `${QURAN_VERSES_API_BASE}${clean}/editions/quran-uthmani,fr.hamidullah`;
+    // 2. Cache hors ligne utilisateur (ma-journee-quran-verses-v2 : Arabe + Lecture phonétique + Français)
+    const apiUrl = `${QURAN_VERSES_API_BASE}${clean}/editions/quran-uthmani,en.transliteration,fr.hamidullah`;
     if (typeof caches !== 'undefined') {
       try {
         const cache = await caches.open(QURAN_VERSES_CACHE_NAME);
@@ -9746,9 +9849,15 @@
         if (cached) {
           const parsed = await cached.json();
           const arAyahs = parsed?.data?.[0]?.ayahs || [];
-          const frAyahs = parsed?.data?.[1]?.ayahs || [];
+          const phAyahs = parsed?.data?.[1]?.ayahs || [];
+          const frAyahs = parsed?.data?.[2]?.ayahs || [];
           if (arAyahs.length) {
-            const list = arAyahs.map((a, idx) => ({ n: a.numberInSurah, ar: a.text, fr: frAyahs[idx]?.text || '' }));
+            const list = arAyahs.map((a, idx) => ({
+              n: a.numberInSurah,
+              ar: a.text,
+              ph: adaptTransliterationToFrench(phAyahs[idx]?.text || ''),
+              fr: frAyahs[idx]?.text || ''
+            }));
             renderQuranVersesList(clean, list, '✓ En cache hors ligne');
             return;
           }
@@ -9783,11 +9892,13 @@
       const parsed = await resp.clone().json();
       if (quranVerses.fetchToken !== token) return;
       const arAyahs = Array.isArray(parsed?.data?.[0]?.ayahs) ? parsed.data[0].ayahs : [];
-      const frAyahs = Array.isArray(parsed?.data?.[1]?.ayahs) ? parsed.data[1].ayahs : [];
+      const phAyahs = Array.isArray(parsed?.data?.[1]?.ayahs) ? parsed.data[1].ayahs : [];
+      const frAyahs = Array.isArray(parsed?.data?.[2]?.ayahs) ? parsed.data[2].ayahs : [];
       if (!arAyahs.length || arAyahs.length > 300) throw new Error('verses_invalid');
       const list = arAyahs.map((a, idx) => ({
         n: Math.max(1, Math.min(300, Math.floor(Number(a?.numberInSurah) || (idx + 1)))),
         ar: String(a?.text || '').slice(0, 2000),
+        ph: adaptTransliterationToFrench(String(phAyahs[idx]?.text || '').slice(0, 2000)),
         fr: String(frAyahs[idx]?.text || '').slice(0, 2000)
       }));
       if (typeof caches !== 'undefined') {
@@ -11134,7 +11245,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v60)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v61)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11143,7 +11254,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 60;
+  const APP_BUILD_VERSION = 61;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -11531,9 +11642,10 @@
     window.addEventListener('touchmove', markQuranManualScroll, { passive: true });
     if (dom.btnQuranVersesLang) {
       dom.btnQuranVersesLang.addEventListener('click', () => {
-        quranVerses.arabicOnly = !quranVerses.arabicOnly;
-        if (dom.quranVersesList) dom.quranVersesList.classList.toggle('is-arabic-only', quranVerses.arabicOnly);
-        dom.btnQuranVersesLang.textContent = quranVerses.arabicOnly ? 'Arabe seul' : 'Arabe + Français';
+        const order = ['all', 'ar-ph', 'ar'];
+        const curIdx = order.indexOf(quranVerses.displayMode || 'all');
+        quranVerses.displayMode = order[(curIdx + 1) % order.length];
+        applyQuranVersesDisplayMode();
       });
     }
     if (dom.btnQuranFontMinus) {
