@@ -1,7 +1,7 @@
 {
-  "versionCode": 56,
-  "versionName": "1.0.56",
+  "versionCode": 57,
+  "versionName": "1.0.57",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Tiroir Réglages de prière encore plus épuré (retrait du bouton de test écran éteint)."
+  "notes": "Mises à jour intégrées dans Mizan en 1 clic (téléchargement direct avec progression % + écran Android Mettre à jour, sans Chrome)."
 }

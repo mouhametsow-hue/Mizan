@@ -2440,6 +2440,10 @@
     return isNativeCapacitor() ? (window.Capacitor.Plugins?.AdhanAlarm || null) : null;
   }
 
+  function getNativeAppUpdater() {
+    return isNativeCapacitor() ? (window.Capacitor.Plugins?.AppUpdater || null) : null;
+  }
+
   async function refreshNativeAdhanStatus() {
     const adhanPlugin = getNativeAdhanAlarmPlugin();
     if (dom.nativeAdhanTools) {
@@ -2792,6 +2796,28 @@
       });
     }
 
+    // Nettoie un éventuel ancien APK téléchargé dans le cache + écoute la progression des mises à jour
+    const updater = getNativeAppUpdater();
+    if (updater) {
+      if (typeof updater.cleanupCache === 'function') {
+        updater.cleanupCache().catch(() => {});
+      }
+      if (typeof updater.addListener === 'function') {
+        updater.addListener('downloadProgress', (info) => {
+          if (!dom.btnReloadUpdate || !nativeApkUpdateInFlight) return;
+          if (info?.stage === 'installing') {
+            dom.btnReloadUpdate.textContent = 'Ouverture…';
+          } else if (info?.stage === 'permission_required') {
+            dom.btnReloadUpdate.textContent = 'Installer maintenant';
+          } else if (Number.isFinite(info?.percent) && info.percent >= 0) {
+            dom.btnReloadUpdate.textContent = `Téléchargement… ${info.percent} %`;
+          } else {
+            dom.btnReloadUpdate.textContent = 'Téléchargement…';
+          }
+        });
+      }
+    }
+
     // Programme immédiatement les 14 jours d'Adhan natifs (AlarmClock + USAGE_ALARM)
     await syncNativeAlarms(true);
     setTimeout(() => {
@@ -2801,9 +2827,21 @@
 
     const capApp = window.Capacitor.Plugins?.App;
     if (capApp) {
-      // Retour au premier plan : vérifie permissions, batterie et reprogramme 14 jours glissants
+      // Retour au premier plan : vérifie permissions, batterie, reprise mise à jour et reprogramme 14 jours glissants
       capApp.addListener('appStateChange', async ({ isActive }) => {
         if (!isActive) return;
+        if (pendingNativeInstallAwaitingPerm && updater && typeof updater.resumePendingInstall === 'function') {
+          try {
+            const r = await updater.resumePendingInstall();
+            if (r?.status === 'installing') {
+              pendingNativeInstallAwaitingPerm = false;
+              if (dom.btnReloadUpdate) {
+                dom.btnReloadUpdate.disabled = false;
+                dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+              }
+            }
+          } catch (_) {}
+        }
         if (ln) {
           try {
             const perm = await ln.checkPermissions();
@@ -10582,7 +10620,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v56)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v57)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10591,10 +10629,12 @@
     }
   }
 
-  const APP_BUILD_VERSION = 56;
+  const APP_BUILD_VERSION = 57;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
+  let nativeApkUpdateInFlight = false;
+  let pendingNativeInstallAwaitingPerm = false;
   let lastUpdateCheckAt = 0;
 
   /** Liste blanche stricte des URLs de mise à jour APK (anti-Open Redirect / anti-détournement). */
@@ -10644,8 +10684,8 @@
             ? data.notes.trim()
             : 'Téléchargez la nouvelle version Android en un clic.';
         }
-        if (dom.btnReloadUpdate) {
-          dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+        if (dom.btnReloadUpdate && !nativeApkUpdateInFlight) {
+          dom.btnReloadUpdate.textContent = pendingNativeInstallAwaitingPerm ? 'Installer maintenant' : '⬇ Mettre à jour';
         }
         if (dom.updateBanner) {
           dom.updateBanner.hidden = false;
@@ -10653,6 +10693,61 @@
       }
     } catch (_) {
       // Hors ligne ou réseau indisponible : ignoré silencieusement
+    }
+  }
+
+  /** Télécharge la nouvelle version directement dans Mizan et lance l'écran Android « Mettre à jour ». */
+  async function startNativeInAppUpdate() {
+    if (!pendingNativeApkUrl) return;
+    const updater = getNativeAppUpdater();
+    if (!updater || typeof updater.downloadAndInstall !== 'function') {
+      window.open(pendingNativeApkUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (nativeApkUpdateInFlight) return;
+
+    if (pendingNativeInstallAwaitingPerm && typeof updater.resumePendingInstall === 'function') {
+      try {
+        const res = await updater.resumePendingInstall();
+        if (res?.status === 'installing') {
+          pendingNativeInstallAwaitingPerm = false;
+          if (dom.btnReloadUpdate) dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+          return;
+        }
+      } catch (_) {}
+    }
+
+    nativeApkUpdateInFlight = true;
+    if (dom.btnReloadUpdate) {
+      dom.btnReloadUpdate.disabled = true;
+      dom.btnReloadUpdate.textContent = 'Téléchargement… 0 %';
+    }
+
+    try {
+      const res = await updater.downloadAndInstall({ url: pendingNativeApkUrl });
+      if (res?.status === 'permission_required') {
+        pendingNativeInstallAwaitingPerm = true;
+        if (dom.btnReloadUpdate) {
+          dom.btnReloadUpdate.disabled = false;
+          dom.btnReloadUpdate.textContent = 'Installer maintenant';
+        }
+        showToast('Activez « Autoriser depuis cette source » pour Mizan puis revenez : la mise à jour s\'ouvrira aussitôt !');
+      } else {
+        pendingNativeInstallAwaitingPerm = false;
+        if (dom.btnReloadUpdate) {
+          dom.btnReloadUpdate.disabled = false;
+          dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+        }
+      }
+    } catch (err) {
+      console.warn('Mise à jour intégrée échouée :', err);
+      if (dom.btnReloadUpdate) {
+        dom.btnReloadUpdate.disabled = false;
+        dom.btnReloadUpdate.textContent = '⬇ Mettre à jour';
+      }
+      showToast('Téléchargement interrompu. Vérifiez votre connexion puis réessayez.');
+    } finally {
+      nativeApkUpdateInFlight = false;
     }
   }
 
@@ -11706,7 +11801,7 @@
     if (dom.btnReloadUpdate) {
       dom.btnReloadUpdate.addEventListener('click', () => {
         if (isNativeCapacitor() && pendingNativeApkUrl) {
-          window.open(pendingNativeApkUrl, '_blank', 'noopener,noreferrer');
+          startNativeInAppUpdate();
           return;
         }
         window.location.reload();
