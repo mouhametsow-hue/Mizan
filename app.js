@@ -743,7 +743,6 @@
     btnStopAdhan: document.getElementById('btn-stop-adhan'),
     nativeAdhanTools: document.getElementById('native-adhan-tools'),
     nativeAdhanStatusHint: document.getElementById('native-adhan-status-hint'),
-    btnTestNativeAdhan10s: document.getElementById('btn-test-native-adhan-10s'),
     androidAdhanOnboardingModal: document.getElementById('android-adhan-onboarding-modal'),
     adhanStepNotif: document.getElementById('adhan-step-notif'),
     adhanStepNotifBadge: document.getElementById('adhan-step-notif-badge'),
@@ -10583,7 +10582,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v55)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v56)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10592,7 +10591,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 55;
+  const APP_BUILD_VERSION = 56;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -11176,29 +11175,6 @@
       stopAdhan();
       showToast('Adhan arrêté.');
     });
-
-    if (dom.btnTestNativeAdhan10s) {
-      dom.btnTestNativeAdhan10s.addEventListener('click', async () => {
-        const adhanPlugin = getNativeAdhanAlarmPlugin();
-        if (!adhanPlugin || typeof adhanPlugin.testAdhanInSeconds !== 'function') return;
-        if (nativeNotifState.permission === 'default') {
-          await requestNotificationPermission();
-        }
-        try {
-          const vol = Math.max(0.15, Math.min(1.0, Number.isFinite(state.prayers?.adhanVolume) ? state.prayers.adhanVolume : 0.90));
-          const res = await adhanPlugin.testAdhanInSeconds({ seconds: 10, volume: vol });
-          if (res?.scheduled) {
-            triggerVibration(25);
-            showToast('Éteignez votre écran maintenant : l\'Adhan sonnera dans 10 secondes !');
-          } else {
-            showToast('Impossible de programmer le test. Vérifiez les alarmes exactes.');
-          }
-        } catch (err) {
-          console.warn('Test Adhan 10s échoué :', err);
-          showToast('Erreur lors du test Adhan.');
-        }
-      });
-    }
 
     // Écran guidé 1er pas Android : autorisations Réveil Adhan (notifications, batterie, démarrage auto)
     if (dom.adhanStepNotif) {

@@ -1,7 +1,7 @@
 {
-  "versionCode": 55,
-  "versionName": "1.0.55",
+  "versionCode": 56,
+  "versionName": "1.0.56",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Activation guidée du Réveil Adhan dès le premier pas (batterie en 1 clic + démarrage automatique) et interface Prières épurée."
+  "notes": "Tiroir Réglages de prière encore plus épuré (retrait du bouton de test écran éteint)."
 }
