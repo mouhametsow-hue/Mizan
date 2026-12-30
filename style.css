@@ -2110,6 +2110,130 @@ select:focus-visible {
   line-height: 1.4;
 }
 
+/* ================= ÉCRAN D'ACTIVATION RÉVEIL ADHAN (1ER PAS ANDROID) ================= */
+.adhan-setup-card {
+  max-width: 440px;
+}
+
+.adhan-setup-hero {
+  padding-bottom: 22px;
+}
+
+.adhan-setup-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #FDF7E6;
+  background: rgba(229, 191, 106, 0.2);
+  border: 1px solid rgba(229, 191, 106, 0.42);
+}
+
+.adhan-setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adhan-setup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adhan-setup-step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border, rgba(13, 115, 98, 0.16));
+  background: var(--surface-soft, rgba(13, 115, 98, 0.04));
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adhan-setup-step:active {
+  transform: scale(0.985);
+}
+
+.adhan-setup-step.is-next {
+  border-color: var(--accent, #0D7362);
+  box-shadow: 0 6px 18px rgba(13, 115, 98, 0.12);
+}
+
+.adhan-setup-step.is-done {
+  border-color: rgba(16, 152, 114, 0.45);
+  background: rgba(16, 152, 114, 0.08);
+}
+
+.adhan-step-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 115, 98, 0.12);
+  color: var(--accent, #0D7362);
+}
+
+.adhan-setup-step.is-done .adhan-step-icon {
+  background: rgba(16, 152, 114, 0.18);
+  color: #0F9D75;
+}
+
+.adhan-step-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adhan-step-text strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.adhan-step-text span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.adhan-step-pill {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent, #0D7362);
+  white-space: nowrap;
+}
+
+.adhan-setup-step.is-done .adhan-step-pill {
+  color: #0B7A5A;
+  background: rgba(16, 152, 114, 0.16);
+}
+
+[data-theme="dark"] .adhan-setup-step.is-done .adhan-step-pill {
+  color: #6CE7BE;
+  background: rgba(16, 152, 114, 0.24);
+}
+
 /* ================= BOUTONS TACTILES 3D ================= */
 .btn-primary,
 .btn-secondary,

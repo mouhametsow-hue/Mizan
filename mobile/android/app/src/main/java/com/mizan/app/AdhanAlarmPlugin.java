@@ -81,23 +81,42 @@ public class AdhanAlarmPlugin extends Plugin {
 
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
+        Context ctx = getContext();
+        String pkg = ctx.getPackageName();
+
+        // Popup système Android direct en 1 clic (« Autoriser Mizan en arrière-plan ? »)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            boolean alreadyIgnored = pm != null && pm.isIgnoringBatteryOptimizations(pkg);
+            if (!alreadyIgnored) {
+                try {
+                    Intent directReq = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    directReq.setData(Uri.parse("package:" + pkg));
+                    directReq.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(directReq);
+                    call.resolve();
+                    return;
+                } catch (Exception ignored) {}
+            }
+        }
+
         try {
             Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
+            ctx.startActivity(intent);
             call.resolve();
         } catch (Exception ex) {
             try {
                 Intent appInfo = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                appInfo.setData(Uri.parse("package:" + getContext().getPackageName()));
+                appInfo.setData(Uri.parse("package:" + pkg));
                 appInfo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(appInfo);
+                ctx.startActivity(appInfo);
                 call.resolve();
             } catch (Exception ex2) {
                 try {
                     Intent fallback = new Intent(Settings.ACTION_SETTINGS);
                     fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    getContext().startActivity(fallback);
+                    ctx.startActivity(fallback);
                     call.resolve();
                 } catch (Exception ex3) {
                     call.reject("Impossible d'ouvrir les réglages batterie.");

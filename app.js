@@ -744,8 +744,16 @@
     nativeAdhanTools: document.getElementById('native-adhan-tools'),
     nativeAdhanStatusHint: document.getElementById('native-adhan-status-hint'),
     btnTestNativeAdhan10s: document.getElementById('btn-test-native-adhan-10s'),
-    btnAndroidBatteryOpt: document.getElementById('btn-android-battery-opt'),
-    btnAndroidAutostart: document.getElementById('btn-android-autostart'),
+    androidAdhanOnboardingModal: document.getElementById('android-adhan-onboarding-modal'),
+    adhanStepNotif: document.getElementById('adhan-step-notif'),
+    adhanStepNotifBadge: document.getElementById('adhan-step-notif-badge'),
+    adhanStepBattery: document.getElementById('adhan-step-battery'),
+    adhanStepBatteryBadge: document.getElementById('adhan-step-battery-badge'),
+    adhanStepAutostart: document.getElementById('adhan-step-autostart'),
+    adhanStepAutostartDesc: document.getElementById('adhan-step-autostart-desc'),
+    adhanStepAutostartBadge: document.getElementById('adhan-step-autostart-badge'),
+    btnAdhanSetupPrimary: document.getElementById('btn-adhan-setup-primary'),
+    btnAdhanSetupSkip: document.getElementById('btn-adhan-setup-skip'),
     btnPrayerGps: document.getElementById('btn-prayer-gps'),
     selectPrayerCity: document.getElementById('select-prayer-city'),
     togglePrayerAutogps: document.getElementById('toggle-prayer-autogps'),
@@ -2263,12 +2271,15 @@
 
   const NATIVE_ADHAN_CHANNEL_ID = 'mizan_adhan_v1';
   const NATIVE_TASKS_CHANNEL_ID = 'mizan_tasks_v1';
+  const ANDROID_ADHAN_SETUP_KEY = 'mizan_android_adhan_setup_v1';
 
   const nativeNotifState = {
     permission: 'default', // 'granted' | 'denied' | 'default'
     exactAlarm: 'granted', // 'granted' | 'denied' | 'prompt'
     batteryIgnored: true,
     manufacturer: '',
+    autostartVisited: false,
+    setupModalDismissedThisSession: false,
     channelsReady: false,
     lastScheduleSig: '',
     scheduledCount: 0,
@@ -2277,6 +2288,141 @@
     autoPrompted: false,
     debounceTimer: null
   };
+
+  function isAndroidAdhanSetupDone() {
+    try {
+      return localStorage.getItem(ANDROID_ADHAN_SETUP_KEY) === 'done';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function markAndroidAdhanSetupDone() {
+    try {
+      localStorage.setItem(ANDROID_ADHAN_SETUP_KEY, 'done');
+    } catch (_) {}
+  }
+
+  function renderAndroidAdhanSetupModal() {
+    if (!dom.androidAdhanOnboardingModal) return;
+    const notifDone = nativeNotifState.permission === 'granted';
+    const batteryDone = Boolean(nativeNotifState.batteryIgnored);
+    const autostartDone = Boolean(nativeNotifState.autostartVisited);
+    const brand = String(nativeNotifState.manufacturer || '').toLowerCase();
+
+    if (dom.adhanStepAutostartDesc) {
+      if (brand.includes('samsung')) {
+        dom.adhanStepAutostartDesc.textContent = 'Retire Mizan de la veille profonde (Batterie non restreinte)';
+      } else if (brand.includes('tecno') || brand.includes('infinix') || brand.includes('itel')) {
+        dom.adhanStepAutostartDesc.textContent = 'Active Mizan dans Phone Master (Démarrage auto)';
+      } else {
+        dom.adhanStepAutostartDesc.textContent = 'Sonne même quand la fenêtre est fermée';
+      }
+    }
+
+    const nextStep = !notifDone ? 'notif' : (!batteryDone ? 'battery' : (!autostartDone ? 'autostart' : 'ready'));
+
+    if (dom.adhanStepNotif) {
+      dom.adhanStepNotif.classList.toggle('is-done', notifDone);
+      dom.adhanStepNotif.classList.toggle('is-next', nextStep === 'notif');
+    }
+    if (dom.adhanStepNotifBadge) {
+      dom.adhanStepNotifBadge.textContent = notifDone ? 'Activé ✓' : 'Autoriser';
+    }
+
+    if (dom.adhanStepBattery) {
+      dom.adhanStepBattery.classList.toggle('is-done', batteryDone);
+      dom.adhanStepBattery.classList.toggle('is-next', nextStep === 'battery');
+    }
+    if (dom.adhanStepBatteryBadge) {
+      dom.adhanStepBatteryBadge.textContent = batteryDone ? 'Activé ✓' : 'Autoriser';
+    }
+
+    if (dom.adhanStepAutostart) {
+      dom.adhanStepAutostart.classList.toggle('is-done', autostartDone);
+      dom.adhanStepAutostart.classList.toggle('is-next', nextStep === 'autostart');
+    }
+    if (dom.adhanStepAutostartBadge) {
+      dom.adhanStepAutostartBadge.textContent = autostartDone ? 'Configuré ✓' : 'Activer';
+    }
+
+    if (dom.btnAdhanSetupPrimary) {
+      if (nextStep === 'notif') {
+        dom.btnAdhanSetupPrimary.textContent = '1. Autoriser les notifications →';
+      } else if (nextStep === 'battery') {
+        dom.btnAdhanSetupPrimary.textContent = '2. Autoriser l\'Adhan en arrière-plan →';
+      } else if (nextStep === 'autostart') {
+        dom.btnAdhanSetupPrimary.textContent = '3. Activer le démarrage automatique →';
+      } else {
+        dom.btnAdhanSetupPrimary.textContent = '✓ Tout est prêt — Accéder à Mizan';
+      }
+    }
+
+    if (dom.btnAdhanSetupSkip) {
+      dom.btnAdhanSetupSkip.hidden = nextStep === 'ready';
+    }
+  }
+
+  async function runAndroidAdhanSetupStep(step) {
+    const adhanPlugin = getNativeAdhanAlarmPlugin();
+    if (!adhanPlugin) return;
+
+    if (step === 'notif') {
+      await requestNotificationPermission();
+      await refreshNativeAdhanStatus();
+      renderAndroidAdhanSetupModal();
+      return;
+    }
+
+    if (step === 'battery') {
+      try {
+        await adhanPlugin.openBatterySettings();
+      } catch (_) {
+        showToast('Ouvrez Paramètres → Batterie → Mizan → Sans restriction.');
+      }
+      return;
+    }
+
+    if (step === 'autostart') {
+      nativeNotifState.autostartVisited = true;
+      renderAndroidAdhanSetupModal();
+      try {
+        const res = await adhanPlugin.openAutoStartSettings();
+        const brand = String(res?.manufacturer || nativeNotifState.manufacturer || '').toLowerCase();
+        if (brand.includes('samsung')) {
+          showToast('Samsung : choisissez Batterie → « Non restreinte » puis revenez sur Mizan.');
+        } else if (brand.includes('tecno') || brand.includes('infinix') || brand.includes('itel')) {
+          showToast('Activez « Démarrage auto » pour Mizan puis revenez sur l\'application.');
+        } else {
+          showToast('Activez « Démarrage automatique » pour Mizan puis revenez sur l\'application.');
+        }
+      } catch (_) {
+        showToast('Activez « Démarrage automatique » dans Paramètres → Applications → Mizan.');
+      }
+      return;
+    }
+
+    if (step === 'ready') {
+      markAndroidAdhanSetupDone();
+      if (dom.androidAdhanOnboardingModal) {
+        dom.androidAdhanOnboardingModal.hidden = true;
+      }
+      await syncNativeAlarms(true);
+      triggerVibration(25);
+      showToast('Réveil Adhan prêt ! Vos 5 prières sonneront même écran verrouillé.');
+    }
+  }
+
+  async function maybeOpenAndroidAdhanSetup() {
+    if (!isNativeCapacitor() || !getNativeAdhanAlarmPlugin() || !dom.androidAdhanOnboardingModal) return;
+    if (isAndroidAdhanSetupDone() || nativeNotifState.setupModalDismissedThisSession) return;
+    if (dom.cloudAuthModal && !dom.cloudAuthModal.hidden) return;
+    if (dom.pinLockOverlay && !dom.pinLockOverlay.hidden) return;
+
+    await refreshNativeAdhanStatus();
+    renderAndroidAdhanSetupModal();
+    dom.androidAdhanOnboardingModal.hidden = false;
+  }
 
   function isNativeCapacitor() {
     return Boolean(
@@ -2316,9 +2462,6 @@
         nativeNotifState.permission = 'granted';
       }
 
-      if (dom.btnAndroidBatteryOpt) {
-        dom.btnAndroidBatteryOpt.hidden = nativeNotifState.batteryIgnored;
-      }
       if (dom.nativeAdhanStatusHint) {
         if (!state?.prayers?.remindersEnabled) {
           dom.nativeAdhanStatusHint.textContent = 'Réveil Adhan écran éteint en pause (activez les rappels ci-dessus).';
@@ -2333,6 +2476,9 @@
           dom.nativeAdhanStatusHint.textContent = 'Réveil Adhan natif prêt (sonne même en veille ou mode vibreur).';
         }
       }
+      if (dom.androidAdhanOnboardingModal && !dom.androidAdhanOnboardingModal.hidden) {
+        renderAndroidAdhanSetupModal();
+      }
       updateNotificationUI();
       return st;
     } catch (err) {
@@ -2346,6 +2492,8 @@
     if (!isNativeCapacitor() || nativeNotifState.autoPrompted) return;
     if (nativeNotifState.permission !== 'default') return;
     if (dom.cloudAuthModal && !dom.cloudAuthModal.hidden) return;
+    if (dom.androidAdhanOnboardingModal && !dom.androidAdhanOnboardingModal.hidden) return;
+    if (getNativeAdhanAlarmPlugin() && !isAndroidAdhanSetupDone() && !nativeNotifState.setupModalDismissedThisSession) return;
     if (dom.pinLockOverlay && !dom.pinLockOverlay.hidden) return;
 
     const ln = getNativeLocalNotifications();
@@ -2647,7 +2795,10 @@
 
     // Programme immédiatement les 14 jours d'Adhan natifs (AlarmClock + USAGE_ALARM)
     await syncNativeAlarms(true);
-    setTimeout(() => maybePromptNativeNotificationPermission(), 1400);
+    setTimeout(() => {
+      maybeOpenAndroidAdhanSetup();
+      maybePromptNativeNotificationPermission();
+    }, 350);
 
     const capApp = window.Capacitor.Plugins?.App;
     if (capApp) {
@@ -2668,6 +2819,7 @@
             } catch (_) {}
           }
         }
+        await refreshNativeAdhanStatus();
         await syncNativeAlarms(false);
         checkNativeApkUpdate(false);
       });
@@ -2676,7 +2828,10 @@
       capApp.addListener('backButton', () => {
         const openModal = document.querySelector('.modal-backdrop:not([hidden])');
         if (openModal) {
-          if (openModal === dom.cloudAuthModal && cloudAuthMandatory) {
+          if (
+            (openModal === dom.cloudAuthModal && cloudAuthMandatory) ||
+            openModal === dom.androidAdhanOnboardingModal
+          ) {
             capApp.exitApp();
             return;
           }
@@ -6439,7 +6594,10 @@
     dom.cloudAuthModal.hidden = true;
     if (dom.cloudPasswordInput) dom.cloudPasswordInput.value = '';
     if (isNativeCapacitor()) {
-      setTimeout(() => maybePromptNativeNotificationPermission(), 700);
+      setTimeout(() => {
+        maybeOpenAndroidAdhanSetup();
+        maybePromptNativeNotificationPermission();
+      }, 250);
     }
   }
 
@@ -9818,6 +9976,9 @@
     pinState.firstEntry = '';
     pinState.busy = false;
     renderPinSettingsUI();
+    if (isNativeCapacitor()) {
+      setTimeout(() => maybeOpenAndroidAdhanSetup(), 250);
+    }
   }
 
   function showPinError(msg) {
@@ -10422,7 +10583,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v54)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v55)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10431,7 +10592,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 54;
+  const APP_BUILD_VERSION = 55;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -11039,36 +11200,34 @@
       });
     }
 
-    if (dom.btnAndroidBatteryOpt) {
-      dom.btnAndroidBatteryOpt.addEventListener('click', async () => {
-        const adhanPlugin = getNativeAdhanAlarmPlugin();
-        if (!adhanPlugin || typeof adhanPlugin.openBatterySettings !== 'function') return;
-        try {
-          await adhanPlugin.openBatterySettings();
-          showToast('Choisissez Mizan → « Sans restriction » / « Non optimisée » pour le Fajr.');
-        } catch (_) {
-          showToast('Ouvrez Paramètres Android → Batterie → Mizan → Sans restriction.');
+    // Écran guidé 1er pas Android : autorisations Réveil Adhan (notifications, batterie, démarrage auto)
+    if (dom.adhanStepNotif) {
+      dom.adhanStepNotif.addEventListener('click', () => runAndroidAdhanSetupStep('notif'));
+    }
+    if (dom.adhanStepBattery) {
+      dom.adhanStepBattery.addEventListener('click', () => runAndroidAdhanSetupStep('battery'));
+    }
+    if (dom.adhanStepAutostart) {
+      dom.adhanStepAutostart.addEventListener('click', () => runAndroidAdhanSetupStep('autostart'));
+    }
+    if (dom.btnAdhanSetupPrimary) {
+      dom.btnAdhanSetupPrimary.addEventListener('click', () => {
+        if (nativeNotifState.permission !== 'granted') {
+          runAndroidAdhanSetupStep('notif');
+        } else if (!nativeNotifState.batteryIgnored) {
+          runAndroidAdhanSetupStep('battery');
+        } else if (!nativeNotifState.autostartVisited) {
+          runAndroidAdhanSetupStep('autostart');
+        } else {
+          runAndroidAdhanSetupStep('ready');
         }
       });
     }
-
-    if (dom.btnAndroidAutostart) {
-      dom.btnAndroidAutostart.addEventListener('click', async () => {
-        const adhanPlugin = getNativeAdhanAlarmPlugin();
-        if (!adhanPlugin || typeof adhanPlugin.openAutoStartSettings !== 'function') return;
-        try {
-          const res = await adhanPlugin.openAutoStartSettings();
-          const brand = String(res?.manufacturer || nativeNotifState.manufacturer || '').toLowerCase();
-          if (brand.includes('samsung')) {
-            showToast('Samsung : choisissez Batterie → « Non restreinte » et retirez Mizan de Veille profonde.');
-          } else if (brand.includes('tecno') || brand.includes('infinix') || brand.includes('itel')) {
-            showToast('Activez « Démarrage auto » pour Mizan dans Phone Master pour que le Fajr sonne fenêtre fermée.');
-          } else {
-            showToast('Activez « Démarrage automatique » / « Activité en arrière-plan » pour Mizan.');
-          }
-        } catch (_) {
-          showToast('Ouvrez Paramètres Android → Applications → Mizan → Démarrage automatique.');
-        }
+    if (dom.btnAdhanSetupSkip && dom.androidAdhanOnboardingModal) {
+      dom.btnAdhanSetupSkip.addEventListener('click', () => {
+        nativeNotifState.setupModalDismissedThisSession = true;
+        dom.androidAdhanOnboardingModal.hidden = true;
+        showToast('Vous pourrez activer le Réveil Adhan complet au prochain lancement.');
       });
     }
 
@@ -11820,6 +11979,9 @@
     window.addEventListener('pagehide', flushPendingCloudSyncKeepalive);
     window.addEventListener('focus', () => {
       if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
+      if (isNativeCapacitor() && dom.androidAdhanOnboardingModal && !dom.androidAdhanOnboardingModal.hidden) {
+        refreshNativeAdhanStatus();
+      }
       checkDueReminders();
       tickActiveTimer();
       renderHeaderAndProgress();

@@ -1332,7 +1332,7 @@
             </button>
           </div>
 
-          <!-- Outils Android natifs : Réveil Adhan écran éteint & batterie (masqués sur Web/iPhone) -->
+          <!-- Outils Android natifs : statut & test Adhan écran éteint (masqués sur Web/iPhone) -->
           <div class="native-adhan-tools" id="native-adhan-tools" hidden>
             <p class="prayer-coords-meta" id="native-adhan-status-hint"></p>
             <button type="button" class="btn-secondary btn-full" id="btn-test-native-adhan-10s">
@@ -1342,21 +1342,6 @@
                 <path d="M5 3 2 6M22 6l-3-3"></path>
               </svg>
               <span>Tester l'Adhan écran éteint (dans 10 s)</span>
-            </button>
-            <button type="button" class="btn-secondary btn-full" id="btn-android-battery-opt" hidden>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2" y="7" width="18" height="10" rx="2"></rect>
-                <path d="M22 11v2"></path>
-                <path d="M11 9.5 8.5 13h3l-1 2.5 3.5-3.5h-3l0-2.5z"></path>
-              </svg>
-              <span>Autoriser en arrière-plan (batterie)</span>
-            </button>
-            <button type="button" class="btn-secondary btn-full" id="btn-android-autostart">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2v6"></path>
-                <path d="M16.24 7.76a6 6 0 1 1-8.48 0"></path>
-              </svg>
-              <span>Démarrage automatique (fenêtre fermée)</span>
             </button>
           </div>
         </section>
@@ -1762,6 +1747,78 @@
             Continuer sans compte (mode hors ligne)
           </button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ÉTAPE 1ER PAS ANDROID : AUTORISATIONS RÉVEIL ADHAN ==================== -->
+  <div class="modal-backdrop modal-center is-onboarding" id="android-adhan-onboarding-modal" role="dialog" aria-modal="true" aria-labelledby="adhan-setup-title" hidden>
+    <div class="auth-welcome-card adhan-setup-card">
+      <div class="auth-hero-banner adhan-setup-hero">
+        <svg class="auth-hero-ornament" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(229,191,106,0.18)" stroke-width="1"></circle>
+          <path d="M68 28 A26 26 0 1 0 92 72 A21 21 0 1 1 68 28 Z" fill="rgba(229,191,106,0.18)"></path>
+          <path d="M84 36 L86.5 43 L93.5 45.5 L86.5 48 L84 55 L81.5 48 L74.5 45.5 L81.5 43 Z" fill="rgba(253,247,230,0.32)"></path>
+        </svg>
+
+        <div class="adhan-setup-badge-pill">Étape essentielle · 30 secondes</div>
+        <h3 id="adhan-setup-title">Activez votre Réveil Adhan</h3>
+        <p id="adhan-setup-desc">Avant de commencer, autorisez Mizan afin que le Fajr et les 5 prières sonnent même écran verrouillé ou fenêtre fermée.</p>
+      </div>
+
+      <div class="auth-form-body adhan-setup-body">
+        <div class="adhan-setup-steps">
+          <button type="button" class="adhan-setup-step" id="adhan-step-notif">
+            <span class="adhan-step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </span>
+            <span class="adhan-step-text">
+              <strong>Notifications (écran verrouillé)</strong>
+              <span>Affiche le bouton « Arrêter l'Adhan »</span>
+            </span>
+            <span class="adhan-step-pill" id="adhan-step-notif-badge">Autoriser</span>
+          </button>
+
+          <button type="button" class="adhan-setup-step" id="adhan-step-battery">
+            <span class="adhan-step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="18" height="10" rx="2"></rect>
+                <path d="M22 11v2"></path>
+                <path d="M11 9.5 8.5 13h3l-1 2.5 3.5-3.5h-3l0-2.5z"></path>
+              </svg>
+            </span>
+            <span class="adhan-step-text">
+              <strong>Adhan en arrière-plan (Batterie)</strong>
+              <span>Empêche Android de couper le Fajr la nuit</span>
+            </span>
+            <span class="adhan-step-pill" id="adhan-step-battery-badge">Autoriser</span>
+          </button>
+
+          <button type="button" class="adhan-setup-step" id="adhan-step-autostart">
+            <span class="adhan-step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v6"></path>
+                <path d="M16.24 7.76a6 6 0 1 1-8.48 0"></path>
+              </svg>
+            </span>
+            <span class="adhan-step-text">
+              <strong>Démarrage automatique</strong>
+              <span id="adhan-step-autostart-desc">Sonne même quand la fenêtre est fermée</span>
+            </span>
+            <span class="adhan-step-pill" id="adhan-step-autostart-badge">Activer</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-primary auth-submit-btn" id="btn-adhan-setup-primary">
+          Commencer l'activation →
+        </button>
+
+        <button type="button" class="auth-offline-skip-btn" id="btn-adhan-setup-skip">
+          Configurer plus tard
+        </button>
       </div>
     </div>
   </div>
