@@ -50,8 +50,8 @@
   let currentAdhkarPeriod = new Date().getHours() < 15 ? 'morning' : 'evening';
   let currentDuaCategory = 'all';
   let currentDuaSearch = '';
-  const DUAS_INITIAL_VISIBLE = 3;
-  const DUAS_PAGE_STEP = 5;
+  const DUAS_INITIAL_VISIBLE = 4;
+  const DUAS_PAGE_STEP = 6;
   let duasVisibleLimit = DUAS_INITIAL_VISIBLE;
   let modalReminderMode = 'fixed';   // 'fixed' | 'prayer'
   let currentView = 'today';             // 'today' | 'prayers' | 'quran' | 'spiritual' | 'settings'
@@ -221,36 +221,94 @@
     }
   ];
 
-  // Bibliothèque complète de Duas / Invocations 100 % hors ligne (Arabe + Phonétique + Français + Effet)
+  // Bibliothèque complète de 41 Duas / Invocations 100 % hors ligne (Voix humaines douces · Arabe + Phonétique + Français + Effet)
   const DUAS_LIBRARY = [
+    /* --- PRIÈRE & ADHAN (6) --- */
     {
       id: 'after-adhan',
       category: 'priere',
       categoryLabel: 'Prière & Adhan',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Invocation juste après l\'Adhan',
-      arabic: 'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-      phonetic: 'Allâhumma Rabba hâdhihi d-da\'wati t-tâmmah, wa s-salâti l-qâ\'imah, âti Muhammadani l-wasîlata wa l-fadîlah, wab\'ath-hu maqâman mahmûdani lladhî wa\'adtah.',
-      french: 'Ô Allah, Seigneur de cet appel parfait et de la prière qui va être accomplie, accorde à Muhammad la Wasîla (le plus haut degré du Paradis) et l\'excellence, et élève-le au rang louable que Tu lui as promis.',
+      arabic: 'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ، إِنَّكَ لَا تُخْلِفُ الْمِيعَادَ',
+      phonetic: 'Allâhumma Rabba hâdhihi d-da\'wati t-tâmmah, wa s-salâti l-qâ\'imah, âti Muhammadani l-wasîlata wa l-fadîlah, wab\'ath-hu maqâman mahmûdani lladhî wa\'adtah, innaka lâ tukhlifu l-mî\'âd.',
+      french: 'Ô Allah, Seigneur de cet appel parfait et de la prière qui va être accomplie, accorde à Muhammad la Wasîla (le plus haut degré du Paradis) et l\'excellence, et élève-le au rang louable que Tu lui as promis ; certes Tu ne manques jamais à Ta promesse.',
       effect: 'Selon la tradition prophétique authentique, celui qui récite cette invocation après avoir écouté l\'Adhan bénéficiera de l\'intercession du Prophète ﷺ le Jour de la Résurrection.',
-      source: 'Sahîh al-Bukhârî (n° 614)',
+      source: 'Sahîh al-Bukhârî (n° 614) & al-Bayhaqî',
       keywords: 'adhan appel priere intercession'
     },
     {
       id: 'constance-coeur',
       category: 'priere',
       categoryLabel: 'Prière & Adhan',
-      title: 'Pour la fermeté du cœur et de la foi',
-      arabic: 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ',
-      phonetic: 'Yâ Muqalliba l-qulûb, thabbit qalbî \'alâ dînik.',
-      french: 'Ô Toi qui retournes les cœurs, raffermis mon cœur sur Ta religion.',
-      effect: 'C\'était l\'invocation la plus fréquente du Prophète ﷺ. Elle protège contre le doute, la paresse spirituelle et aide à rester constant dans les prières et les bonnes habitudes.',
-      source: 'Sunan at-Tirmidhî (n° 2140)',
-      keywords: 'foi constance coeur assiduite priere'
+      reciter: 'Cheikh Al-Minshawi',
+      title: 'Pour la fermeté du cœur et de la guidée',
+      arabic: 'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً إِنَّكَ أَنتَ الْوَهَّابُ',
+      phonetic: 'Rabbanâ lâ tuzigh qulûbanâ ba\'da idh hadaytanâ, wa hab lanâ min ladunka rahmah, innaka Anta l-Wahhâb.',
+      french: 'Seigneur ! Ne laisse pas dévier nos cœurs après que Tu nous aies guidés, et accorde-nous Ta miséricorde ; c\'est Toi, certes, le Grand Donateur.',
+      effect: 'Protège le cœur contre le doute, l\'égarement et la paresse spirituelle, tout en renforçant la constance dans les prières et la proximité d\'Allah.',
+      source: 'Coran — Sourate Âl-\'Imrân (3:8)',
+      keywords: 'foi constance coeur assiduite priere guidee misericorde'
     },
+    {
+      id: 'apres-wudu',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Après les ablutions (Wudu)',
+      arabic: 'اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ',
+      phonetic: 'Allâhumma j\'alnî mina t-tawwâbîna waj\'alnî mina l-mutatahhirîn.',
+      french: 'Ô Allah, fais que je sois parmi ceux qui se repentent constamment et parmi ceux qui se purifient.',
+      effect: 'Complète la purification physique des ablutions par la purification intérieure du cœur, en préparant une prière concentrée et apaisée.',
+      source: 'Sunan at-Tirmidhî (n° 55)',
+      keywords: 'ablutions wudu purete repentir priere proprete'
+    },
+    {
+      id: 'entre-prosternations',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Entre les deux prosternations (Sujud)',
+      arabic: 'اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَاجْبُرْنِي، وَعَافِنِي، وَارْزُقْنِي، وَارْفَعْنِي',
+      phonetic: 'Allâhumma ghfir lî, warhamnî, wahdinî, wajburnî, wa \'âfinî, warzuqnî, warfa\'nî.',
+      french: 'Ô Allah, pardonne-moi, fais-moi miséricorde, guide-moi, panse mes blessures, préserve ma santé, accorde-moi ma subsistance et élève mon rang.',
+      effect: 'En sept demandes brèves, cette invocation prophétique rassemble tout le bien spirituel et matériel dont un croyant a besoin chaque jour.',
+      source: 'Sunan Abî Dâwûd (n° 850) & Ibn Mâjah',
+      keywords: 'prosternation sujud priere pardon sante rizq elevation'
+    },
+    {
+      id: 'apres-salam',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Juste après le salut final de la prière',
+      arabic: 'اللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+      phonetic: 'Allâhumma Anta s-Salâm, wa minka s-salâm, tabârakta yâ Dha l-Jalâli wa l-Ikrâm.',
+      french: 'Ô Allah, Tu es la Paix et de Toi vient la paix ; béni sois-Tu, ô Détenteur de la Majesté et de la Générosité.',
+      effect: 'Le Prophète ﷺ récitait cette formule juste après les trois « Astaghfirullâh » à la fin de chaque prière obligatoire pour prolonger la paix dans le cœur.',
+      source: 'Sahîh Muslim (n° 591)',
+      keywords: 'salam fin priere paix serenite dhikr'
+    },
+    {
+      id: 'apres-priere-gloire',
+      category: 'priere',
+      categoryLabel: 'Prière & Adhan',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Louange et confiance après la prière',
+      arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ',
+      phonetic: 'Lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr. Allâhumma lâ mâni\'a limâ a\'tayt, wa lâ mu\'tiya limâ mana\'t, wa lâ yanfa\'u dha l-jaddi minka l-jadd.',
+      french: 'Nulle divinité sauf Allah Seul sans associé ; à Lui la royauté et la louange et Il est Omnipotent. Ô Allah, nul ne peut empêcher ce que Tu donnes, nul ne peut donner ce que Tu retiens, et la richesse du fortuné ne lui profite en rien auprès de Toi.',
+      effect: 'Enracine la certitude que tout bienfait vient uniquement d\'Allah, libérant ainsi le cœur de la peur des créatures et de la jalousie.',
+      source: 'Sahîh al-Bukhârî (n° 844) & Muslim',
+      keywords: 'apres priere unicite confiance tawakkul subsistance'
+    },
+
+    /* --- ÉTUDES & TRAVAIL (5) --- */
     {
       id: 'science-revision',
       category: 'etudes',
       categoryLabel: 'Études & Travail',
+      reciter: 'Cheikh Al-Minshawi',
       title: 'Pour augmenter sa science et sa mémoire',
       arabic: 'رَبِّ زِدْنِي عِلْمًا',
       phonetic: 'Rabbi zidnî \'ilmâ.',
@@ -263,8 +321,9 @@
       id: 'facilite-moussa',
       category: 'etudes',
       categoryLabel: 'Études & Travail',
+      reciter: 'Cheikh Al-Minshawi',
       title: 'Avant un examen, un oral ou une mission importante',
-      arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي، يَفْقَهُوا قَوْلِي',
+      arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي، يَفْقَهُوا قَوْلِي',
       phonetic: 'Rabbi shrah lî sadrî, wa yassir lî amrî, wahlul \'uqdatan min lisânî, yafqahû qawlî.',
       french: 'Seigneur, ouvre-moi ma poitrine, facilite ma mission, et dénoue le nœud de ma langue afin qu\'ils comprennent mes paroles.',
       effect: 'L\'invocation du prophète Moussa (Moïse) : elle apaise le trac, libère la parole lors d\'un oral ou entretien d\'embauche et ouvre l\'esprit face à une grande responsabilité.',
@@ -275,6 +334,7 @@
       id: 'tache-difficile',
       category: 'etudes',
       categoryLabel: 'Études & Travail',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Face à une tâche ou une épreuve difficile',
       arabic: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا',
       phonetic: 'Allâhumma lâ sahla illâ mâ ja\'altahu sahlâ, wa Anta taj\'alu l-hazna idhâ shi\'ta sahlâ.',
@@ -284,9 +344,38 @@
       keywords: 'facilite difficile blocage travail projet reussite'
     },
     {
+      id: 'secours-gestion',
+      category: 'etudes',
+      categoryLabel: 'Études & Travail',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Pour bien gérer toutes ses affaires (Yâ Hayyu Yâ Qayyûm)',
+      arabic: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ',
+      phonetic: 'Yâ Hayyu yâ Qayyûm, birahmatika astaghîth, aslih lî sha\'nî kullah, wa lâ takilnî ilâ nafsî tarfata \'ayn.',
+      french: 'Ô Vivant, ô Subsistant par Toi-même ! Par Ta miséricorde j\'implore Ton secours : réforme toutes mes affaires et ne m\'abandonne pas à moi-même ne serait-ce qu\'un clin d\'œil.',
+      effect: 'Recommandée par le Prophète ﷺ à sa fille Fâtima matin et soir : elle confie l\'organisation, le travail et chaque décision du jour au secours parfait d\'Allah.',
+      source: 'As-Sunan al-Kubrâ d\'an-Nasâ\'î (n° 10405)',
+      keywords: 'organisation affaires secours travail reussite gestion fatigue'
+    },
+    {
+      id: 'dette-suffisance',
+      category: 'etudes',
+      categoryLabel: 'Études & Travail',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Pour la suffisance licite et rembourser ses dettes',
+      arabic: 'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ',
+      phonetic: 'Allâhumma kfinî bihalâlika \'an harâmik, wa aghninî bifadlika \'amman siwâk.',
+      french: 'Ô Allah, accorde-moi par ce que Tu as rendu licite de quoi me passer de ce que Tu as interdit, et enrichis-moi par Ta grâce afin que je n\'aie besoin de nul autre que Toi.',
+      effect: 'Le Prophète ﷺ enseigna cette invocation en assurant que même si l\'on avait une dette aussi lourde qu\'une montagne, Allah aiderait à s\'en acquitter.',
+      source: 'Sunan at-Tirmidhî (n° 3563)',
+      keywords: 'dette argent halal licite rizq finance travail independance'
+    },
+
+    /* --- MATIN & SOIR (7) --- */
+    {
       id: 'matin-confiance',
       category: 'matin-soir',
       categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Invocation du matin (début de journée)',
       arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
       phonetic: 'Allâhumma bika asbahnâ, wa bika amsaynâ, wa bika nahyâ, wa bika namûtu, wa ilayka n-nushûr.',
@@ -299,18 +388,87 @@
       id: 'soir-serenite',
       category: 'matin-soir',
       categoryLabel: 'Matin & Soir',
-      title: 'Invocation du soir (bilan & apaisement)',
-      arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
-      phonetic: 'Amsaynâ wa amsa l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
-      french: 'Nous voici entrés dans le soir et la royauté appartient à Allah. Louange à Allah, nulle divinité n\'est digne d\'adoration sauf Allah Seul sans associé ; à Lui la royauté et la louange et Il est Omnipotent.',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Invocation du soir (apaisement & retour)',
+      arabic: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ',
+      phonetic: 'Allâhumma bika amsaynâ, wa bika asbahnâ, wa bika nahyâ, wa bika namûtu, wa ilayka l-masîr.',
+      french: 'Ô Allah, c\'est par Toi que nous entrons dans le soir, par Toi que nous entrons dans le matin, par Toi que nous vivons, par Toi que nous mourons et c\'est vers Toi qu\'est la destination finale.',
       effect: 'Clôture la journée dans la gratitude, libère le mental des soucis accumulés et invite à la protection divine pour toute la nuit.',
-      source: 'Sahîh Muslim (n° 2723)',
-      keywords: 'soir nuit gratitude protection calme'
+      source: 'Sunan at-Tirmidhî (n° 3391)',
+      keywords: 'soir nuit gratitude protection calme apaisement'
     },
+    {
+      id: 'matin-royaute',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'La royauté appartient à Allah (Matin)',
+      arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+      phonetic: 'Asbahnâ wa asbaha l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
+      french: 'Nous voici entrés dans le matin et la royauté appartient à Allah. Louange à Allah, nulle divinité n\'est digne d\'adoration sauf Allah Seul sans associé ; à Lui la royauté et la louange et Il est Omnipotent.',
+      effect: 'Ouvre la journée par la reconnaissance de la souveraineté absolue d\'Allah, source de calme intérieur et de bénédiction dans toutes les entreprises.',
+      source: 'Sahîh Muslim (n° 2723)',
+      keywords: 'matin royaute louange gratitude protection journee'
+    },
+    {
+      id: 'sante-corps',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Pour la santé du corps, de l\'ouïe et de la vue',
+      arabic: 'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ',
+      phonetic: 'Allâhumma \'âfinî fî badanî, Allâhumma \'âfinî fî sam\'î, Allâhumma \'âfinî fî basarî, lâ ilâha illâ Ant. Allâhumma innî a\'ûdhu bika mina l-kufri wa l-faqr, wa a\'ûdhu bika min \'adhâbi l-qabr, lâ ilâha illâ Ant.',
+      french: 'Ô Allah, préserve mon corps en bonne santé, préserve mon ouïe, préserve ma vue, nulle divinité sauf Toi. Ô Allah, je cherche refuge auprès de Toi contre la mécréance et la pauvreté, et contre le châtiment de la tombe, nulle divinité sauf Toi.',
+      effect: 'Récitée 3 fois le matin et 3 fois le soir, elle demande à Allah la préservation de la santé physique, des sens, de la foi et de la dignité.',
+      source: 'Sunan Abî Dâwûd (n° 5090)',
+      keywords: 'sante corps vue ouie pauvrete protection matin soir'
+    },
+    {
+      id: 'satisfaction-allah',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Satisfaction par Allah, l\'Islam et le Prophète ﷺ',
+      arabic: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',
+      phonetic: 'Radîtu billâhi Rabban, wa bil-islâmi dînan, wa bi-Muhammadin sallallâhu \'alayhi wa sallama nabiyyâ.',
+      french: 'Je suis pleinement satisfait d\'Allah comme Seigneur, de l\'Islam comme religion et de Muhammad ﷺ comme Prophète.',
+      effect: 'Selon le hadith authentique, celui qui la prononce 3 fois le matin et 3 fois le soir a pour promesse qu\'Allah le satisfera pleinement le Jour de la Résurrection.',
+      source: 'Musnad Ahmad & Sunan Abî Dâwûd (n° 5072)',
+      keywords: 'satisfaction islam foi paradis matin soir joie'
+    },
+    {
+      id: 'ayat-kursi',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Al-Minshawi',
+      title: 'Le Verset du Trône (Âyat al-Kursî)',
+      arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+      phonetic: 'Allâhu lâ ilâha illâ Huwa l-Hayyu l-Qayyûm, lâ ta\'khudhuhu sinatun wa lâ nawm, lahu mâ fi s-samâwâti wa mâ fi l-ard, man dha lladhî yashfa\'u \'indahu illâ bi-idhnih, ya\'lamu mâ bayna aydîhim wa mâ khalfahum, wa lâ yuhîtûna bishay\'in min \'ilmihi illâ bimâ shâ\', wasi\'a kursiyyuhu s-samâwâti wa l-ard, wa lâ ya\'ûduhu hifzuhumâ, wa Huwa l-\'Aliyyu l-\'Azîm.',
+      french: 'Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste par Lui-même. Ni somnolence ni sommeil ne Le saisissent. À Lui appartient tout ce qui est dans les cieux et sur la terre. Qui peut intercéder auprès de Lui sans Sa permission ? Il connaît leur passé et leur futur. Et de Sa science, ils n\'embrassent que ce qu\'Il veut. Son Trône déborde les cieux et la terre, dont la garde ne Lui coûte aucune peine. Et Il est le Très-Haut, le Très-Grand.',
+      effect: 'Le plus grand verset du Coran : récité après chaque prière, matin, soir et avant de dormir, il assure une garde angélique continue jusqu\'au lendemain.',
+      source: 'Coran — Sourate Al-Baqarah (2:255) & Sahîh al-Bukhârî',
+      keywords: 'ayat kursi verset trone protection sommeil nuit priere matin soir'
+    },
+    {
+      id: 'nuit-reveil',
+      category: 'matin-soir',
+      categoryLabel: 'Matin & Soir',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'En se retournant ou en se réveillant la nuit',
+      arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ الْوَاحِدُ الْقَهَّارُ، رَبُّ السَّمَاوَاتِ وَالْأَرْضِ وَمَا بَيْنَهُمَا الْعَزِيزُ الْغَفَّارُ',
+      phonetic: 'Lâ ilâha illa-llâhu l-Wâhidu l-Qahhâr, Rabbu s-samâwâti wa l-ardi wa mâ baynahuma l-\'Azîzu l-Ghaffâr.',
+      french: 'Nulle divinité sauf Allah, l\'Unique, le Dominateur suprême, Seigneur des cieux et de la terre et de tout ce qui se trouve entre eux, le Tout-Puissant, le Grand Pardonneur.',
+      effect: 'Apaise immédiatement les insomnies, les pensées nocturnes et les réveils agités en ramenant le cœur dans le rappel d\'Allah.',
+      source: 'Sunan an-Nasâ\'î al-Kubrâ & al-Hâkim',
+      keywords: 'nuit insomnie reveil sommeil calme paix'
+    },
+
+    /* --- PROTECTION & PAIX (7) --- */
     {
       id: 'protection-matin-soir',
       category: 'protection',
       categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Protection complète contre tout mal (3 fois)',
       arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
       phonetic: 'Bismillâhi lladhî lâ yadurru ma\'a smihi shay\'un fi l-ardi wa lâ fi s-samâ\'i wa Huwa s-Samî\'u l-\'Alîm.',
@@ -323,10 +481,11 @@
       id: 'contre-anxiete',
       category: 'protection',
       categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Contre le stress, la tristesse et la paresse',
-      arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',
-      phonetic: 'Allâhumma innî a\'ûdhu bika mina l-hammi wa l-hazan, wa l-\'ajzi wa l-kasal, wa l-jubni wa l-bukhl, wa dala\'i d-dayni wa ghalabati r-rijâl.',
-      french: 'Ô Allah, je cherche refuge auprès de Toi contre l\'angoisse et la tristesse, l\'incapacité et la paresse, la lâcheté et l\'avarice, le fardeau des dettes et la domination des hommes.',
+      arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',
+      phonetic: 'Allâhumma innî a\'ûdhu bika mina l-hammi wa l-hazan, wa l-\'ajzi wa l-kasal, wa l-bukhli wa l-jubn, wa dala\'i d-dayni wa ghalabati r-rijâl.',
+      french: 'Ô Allah, je cherche refuge auprès de Toi contre l\'angoisse et la tristesse, l\'incapacité et la paresse, l\'avarice et la lâcheté, le fardeau des dettes et la domination des hommes.',
       effect: 'Remède complet du cœur et de la volonté : chasse l\'anxiété, combat la procrastination (la paresse), redonne courage et soulage la pression financière ou morale.',
       source: 'Sahîh al-Bukhârî (n° 6369)',
       keywords: 'stress angoisse tristesse paresse procrastination dette courage'
@@ -335,6 +494,7 @@
       id: 'detresse-younous',
       category: 'protection',
       categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Invocation de la délivrance (Prophète Younous)',
       arabic: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
       phonetic: 'Lâ ilâha illâ Anta subhânaka innî kuntu mina z-zâlimîn.',
@@ -344,9 +504,64 @@
       keywords: 'detresse urgence souci delivrance younous exaucement'
     },
     {
+      id: 'esperance-misericorde',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Espérance en la miséricorde d\'Allah (contre l\'accablement)',
+      arabic: 'اللَّهُمَّ رَحْمَتَكَ أَرْجُو فَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لَا إِلَٰهَ إِلَّا أَنْتَ',
+      phonetic: 'Allâhumma rahmataka arjû falâ takilnî ilâ nafsî tarfata \'ayn, wa aslih lî sha\'nî kullah, lâ ilâha illâ Ant.',
+      french: 'Ô Allah, c\'est Ta miséricorde que j\'espère : ne m\'abandonne pas à moi-même ne serait-ce qu\'un clin d\'œil, et réforme toutes mes affaires ; nulle divinité sauf Toi.',
+      effect: 'L\'invocation des moments d\'accablement : elle remplace le découragement par une espérance douce et remet toute la situation entre les mains d\'Allah.',
+      source: 'Sunan Abî Dâwûd (n° 5090) & Ahmad',
+      keywords: 'accablement espoir misericorde detresse fatigue paix'
+    },
+    {
+      id: 'grande-detresse',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Dans la grande détresse ou l\'épreuve intense',
+      arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ',
+      phonetic: 'Lâ ilâha illa-llâhu l-\'Azîmu l-Halîm, lâ ilâha illa-llâhu Rabbu l-\'Arshi l-\'Azîm, lâ ilâha illa-llâhu Rabbu s-samâwâti wa Rabbu l-ardi wa Rabbu l-\'Arshi l-Karîm.',
+      french: 'Nulle divinité sauf Allah, le Très-Grand, le Longanime. Nulle divinité sauf Allah, Seigneur du Trône immense. Nulle divinité sauf Allah, Seigneur des cieux, Seigneur de la terre et Seigneur du Trône noble.',
+      effect: 'Le Prophète ﷺ récitait cette magnifique glorification lors des épreuves les plus éprouvantes : elle rappelle la grandeur d\'Allah face à toute difficulté.',
+      source: 'Sahîh al-Bukhârî (n° 6346) & Muslim',
+      keywords: 'grande detresse epreuve peur angoisse secours force'
+    },
+    {
+      id: 'hasbiyallah',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Allah me suffit (Hasbiyallâh — 7 fois)',
+      arabic: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+      phonetic: 'Hasbiyallâhu lâ ilâha illâ Huwa, \'alayhi tawakkaltu wa Huwa Rabbu l-\'Arshi l-\'Azîm.',
+      french: 'Allah me suffit, nulle divinité sauf Lui ; en Lui je place ma confiance et Il est le Seigneur du Trône immense.',
+      effect: 'Celui qui la récite 7 fois le matin et 7 fois le soir, Allah lui suffit contre tout ce qui le préoccupe dans cette vie et dans l\'au-delà.',
+      source: 'Coran (9:129) & Sunan Abî Dâwûd (n° 5081)',
+      keywords: 'hasbiyallah confiance souci protection paix matin soir'
+    },
+    {
+      id: 'protection-lieu',
+      category: 'protection',
+      categoryLabel: 'Protection & Paix',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'En arrivant dans un lieu nouveau ou la nuit',
+      arabic: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+      phonetic: 'A\'ûdhu bikalimâti llâhi t-tâmmâti min sharri mâ khalaq.',
+      french: 'Je cherche refuge auprès des paroles parfaites d\'Allah contre le mal de tout ce qu\'Il a créé.',
+      effect: 'Selon le hadith authentique, celui qui la récite en arrivant dans un endroit ou le soir est protégé contre toute nuisance jusqu\'à son départ.',
+      source: 'Sahîh Muslim (n° 2708)',
+      keywords: 'lieu voyage hotel maison nuit protection mal'
+    },
+
+    /* --- PARDON & RIZQ (5) --- */
+    {
       id: 'sayyid-istighfar',
       category: 'pardon',
       categoryLabel: 'Pardon & Rizq',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Maîtresse des demandes de pardon (Sayyid al-Istighfâr)',
       arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
       phonetic: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
@@ -359,6 +574,7 @@
       id: 'rizq-fajr',
       category: 'pardon',
       categoryLabel: 'Pardon & Rizq',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Pour la subsistance licite et la réussite (après Fajr)',
       arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
       phonetic: 'Allâhumma innî as\'aluka \'ilman nâfi\'â, wa rizqan tayyibâ, wa \'amalan mutaqabbalâ.',
@@ -368,9 +584,51 @@
       keywords: 'rizq argent travail subsistance fajr reussite baraka'
     },
     {
+      id: 'pardon-assemblee',
+      category: 'pardon',
+      categoryLabel: 'Pardon & Rizq',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Clôture d\'une réunion ou discussion (Kaffârat al-Majlis)',
+      arabic: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ',
+      phonetic: 'Subhânaka Allâhumma wa bihamdik, ash-hadu an lâ ilâha illâ Ant, astaghfiruka wa atûbu ilayk.',
+      french: 'Gloire et louange à Toi, ô Allah ! J\'atteste qu\'il n\'y a de divinité que Toi ; je Te demande pardon et je me repens à Toi.',
+      effect: 'Récitée à la fin d\'une discussion, d\'une réunion ou d\'une journée, elle expie les paroles futiles ou maladroites qui ont pu être prononcées.',
+      source: 'Sunan at-Tirmidhî (n° 3433) & Abî Dâwûd',
+      keywords: 'reunion discussion parole pardon expiation repentir assemblee'
+    },
+    {
+      id: 'protection-ame',
+      category: 'pardon',
+      categoryLabel: 'Pardon & Rizq',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Protection de l\'âme contre soi-même et Satan',
+      arabic: 'اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءًا أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ',
+      phonetic: 'Allâhumma \'âlima l-ghaybi wa sh-shahâdah, fâtira s-samâwâti wa l-ard, Rabba kulli shay\'in wa malîkah, ash-hadu an lâ ilâha illâ Ant, a\'ûdhu bika min sharri nafsî, wa min sharri sh-shaytâni wa shirkih, wa an aqtarifa \'alâ nafsî sû\'an aw ajurrahu ilâ muslim.',
+      french: 'Ô Allah, Connaisseur de l\'invisible et du visible, Créateur des cieux et de la terre, Seigneur et Souverain de toute chose ! J\'atteste qu\'il n\'y a de divinité que Toi. Je cherche refuge auprès de Toi contre le mal de mon propre ego, contre le mal de Satan et ses pièges, et contre le fait de me nuire à moi-même ou d\'attirer un mal sur un musulman.',
+      effect: 'Enseignée par le Prophète ﷺ à Abû Bakr pour le matin, le soir et le coucher : elle protège des tentations, des mauvaises habitudes et purifie le comportement.',
+      source: 'Sunan at-Tirmidhî (n° 3392) & Abî Dâwûd',
+      keywords: 'ame nafs satan tentation protection coeur pardon matin soir'
+    },
+    {
+      id: 'pardon-allegement',
+      category: 'pardon',
+      categoryLabel: 'Pardon & Rizq',
+      reciter: 'Cheikh Al-Minshawi',
+      title: 'Pour le pardon et l\'allègement des épreuves (Fin d\'Al-Baqarah)',
+      arabic: 'رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا، رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا، رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ، وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا، أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ',
+      phonetic: 'Rabbanâ lâ tu\'âkhidhnâ in nasînâ aw akhta\'nâ, Rabbanâ wa lâ tahmil \'alaynâ isran kamâ hamaltahu \'ala lladhîna min qablinâ, Rabbanâ wa lâ tuhammilnâ mâ lâ tâqata lanâ bih, wa\'fu \'annâ waghfir lanâ warhamnâ, Anta Mawlânâ fansurnâ \'ala l-qawmi l-kâfirîn.',
+      french: 'Seigneur ! Ne nous châtie pas s\'il nous arrive d\'oublier ou de commettre une erreur. Seigneur ! Ne nous charge pas d\'un fardeau lourd comme celui que Tu as imposé à ceux qui vécurent avant nous. Seigneur ! Ne nous impose pas ce que nous ne pouvons supporter ; efface nos fautes, pardonne-nous et fais-nous miséricorde. Tu es notre Maître : accorde-nous la victoire.',
+      effect: 'Selon Sahîh Muslim, à chaque phrase de cette immense invocation coranique, Allah a répondu : « Je l\'ai exaucé ! » Elle soulage profondément les cœurs lourds.',
+      source: 'Coran — Sourate Al-Baqarah (2:286) & Sahîh Muslim',
+      keywords: 'pardon baqarah epreuve fardeau misericorde erreur oubli force'
+    },
+
+    /* --- QUOTIDIEN (11) --- */
+    {
       id: 'bien-ici-au-dela',
       category: 'quotidien',
       categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Le bien ici-bas et dans l\'au-delà',
       arabic: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
       phonetic: 'Rabbanâ âtinâ fi d-dunyâ hasanatan wa fi l-âkhirati hasanatan wa qinâ \'adhâba n-nâr.',
@@ -383,6 +641,7 @@
       id: 'sortie-maison',
       category: 'quotidien',
       categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'En sortant de chez soi',
       arabic: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
       phonetic: 'Bismillâh, tawakkaltu \'ala-llâh, wa lâ hawla wa lâ quwwata illâ billâh.',
@@ -392,9 +651,23 @@
       keywords: 'sortie maison voyage trajet route protection confiance'
     },
     {
+      id: 'protection-sortie',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Protection contre l\'erreur et l\'injustice dehors',
+      arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ أَنْ أَضِلَّ أَوْ أُضَلَّ، أَوْ أَزِلَّ أَوْ أُزَلَّ، أَوْ أَظْلِمَ أَوْ أُظْلَمَ، أَوْ أَجْهَلَ أَوْ يُجْهَلَ عَلَيَّ',
+      phonetic: 'Allâhumma innî a\'ûdhu bika an adilla aw udall, aw azilla aw uzall, aw azlima aw uzlam, aw ajhala aw yujhala \'alayy.',
+      french: 'Ô Allah, je cherche refuge auprès de Toi contre le fait de m\'égarer ou d\'être égaré, de glisser ou d\'être poussé à la faute, d\'être injuste ou de subir l\'injustice, d\'agir avec ignorance ou d\'en être victime.',
+      effect: 'Le Prophète ﷺ ne quittait jamais sa maison sans lever le regard vers le ciel et prononcer cette invocation qui protège des conflits et mauvais choix.',
+      source: 'Sunan Abî Dâwûd (n° 5094) & at-Tirmidhî',
+      keywords: 'sortie maison injustice conflit travail protection erreur'
+    },
+    {
       id: 'avant-dormir',
       category: 'quotidien',
       categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Avant de s\'endormir',
       arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
       phonetic: 'Bismika Allâhumma amûtu wa ahyâ.',
@@ -404,9 +677,23 @@
       keywords: 'dormir sommeil nuit repos coucher'
     },
     {
+      id: 'au-reveil',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Au réveil le matin',
+      arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
+      phonetic: 'Al-hamdu lillâhi lladhî ahyânâ ba\'da mâ amâtanâ wa ilayhi n-nushûr.',
+      french: 'Louange à Allah qui nous a rendu la vie après nous avoir fait mourir (par le sommeil), et c\'est vers Lui que se fera la résurrection.',
+      effect: 'Premier mot de gratitude dès l\'ouverture des yeux : transforme chaque nouveau jour en un cadeau conscient et béni.',
+      source: 'Sahîh al-Bukhârî (n° 6312)',
+      keywords: 'reveil matin gratitude sommeil journee fajr'
+    },
+    {
       id: 'pour-parents',
       category: 'quotidien',
       categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Al-Minshawi',
       title: 'Invocation pour ses parents',
       arabic: 'رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
       phonetic: 'Rabbi rhamhumâ kamâ rabbayânî saghîrâ.',
@@ -414,6 +701,71 @@
       effect: 'Honorer ses parents par l\'invocation (qu\'ils soient vivants ou décédés) est l\'une des causes majeures de bénédiction, d\'apaisement familial et de réussite dans la vie.',
       source: 'Coran — Sourate Al-Isrâ\' (17:24)',
       keywords: 'parents mere pere famille misericorde benediction'
+    },
+    {
+      id: 'pour-famille',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Al-Minshawi',
+      title: 'Pour son foyer, son conjoint et ses enfants',
+      arabic: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+      phonetic: 'Rabbanâ hab lanâ min azwâjinâ wa dhurriyyâtinâ qurrata a\'yunin waj\'alnâ lil-muttaqîna imâmâ.',
+      french: 'Seigneur ! Donne-nous, en nos épouses (et époux) et nos descendants, la joie des yeux, et fais de nous un modèle pour les pieux.',
+      effect: 'Attire l\'harmonie, l\'affection, la piété et la baraka au sein du foyer, du mariage et dans l\'éducation des enfants.',
+      source: 'Coran — Sourate Al-Furqân (25:74)',
+      keywords: 'famille mariage conjoint femme mari enfants foyer bonheur'
+    },
+    {
+      id: 'apres-repas',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Après le repas (gratitude & pardon)',
+      arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَٰذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ',
+      phonetic: 'Al-hamdu lillâhi lladhî at\'amanî hâdhâ wa razaqanîhi min ghayri hawlin minnî wa lâ quwwah.',
+      french: 'Louange à Allah qui m\'a nourri de ceci et me l\'a accordé sans aucune force ni puissance de ma part.',
+      effect: 'Selon le hadith authentique, celui qui la prononce après avoir mangé voit ses péchés mineurs passés pardonnés et attire la baraka dans sa subsistance.',
+      source: 'Sunan at-Tirmidhî (n° 3458) & Abî Dâwûd',
+      keywords: 'repas manger nourriture gratitude pardon baraka'
+    },
+    {
+      id: 'en-voiture',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'En voiture, transport ou départ en voyage',
+      arabic: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَكَ اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      phonetic: 'Subhâna lladhî sakh-khara lanâ hâdhâ wa mâ kunnâ lahu muqrinîn, wa innâ ilâ Rabbinâ lamunqalibûn. Al-hamdu lillâh, al-hamdu lillâh, al-hamdu lillâh. Allâhu Akbar, Allâhu Akbar, Allâhu Akbar. Subhânaka Allâhumma innî zalamtu nafsî faghfir lî, fa-innahu lâ yaghfiru dh-dhunûba illâ Ant.',
+      french: 'Gloire à Celui qui a mis ceci à notre service alors que nous n\'étions pas capables de le dominer, et c\'est vers notre Seigneur que nous retournerons. Louange à Allah (3 fois). Allah est le Plus Grand (3 fois). Gloire à Toi ô Allah, j\'ai été injuste envers moi-même, pardonne-moi car nul autre que Toi ne pardonne les péchés.',
+      effect: 'Place chaque trajet en voiture, avion ou transport sous la sauvegarde d\'Allah et transforme le déplacement en moment de sérénité et de pardon.',
+      source: 'Sunan Abî Dâwûd (n° 2602) & at-Tirmidhî',
+      keywords: 'voiture trajet route voyage avion transport securite accident'
+    },
+    {
+      id: 'pluie-benefique',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Lorsqu\'il pleut (moment d\'exaucement)',
+      arabic: 'اللَّهُمَّ صَيِّبًا نَافِعًا',
+      phonetic: 'Allâhumma sayyiban nâfi\'â.',
+      french: 'Ô Allah, fais que ce soit une pluie bénéfique !',
+      effect: 'La chute de la pluie est un moment béni où les invocations sont particulièrement exaucées : cette formule demande que la pluie soit source de vie et de miséricorde.',
+      source: 'Sahîh al-Bukhârî (n° 1032)',
+      keywords: 'pluie meteo benediction exaucement misericorde'
+    },
+    {
+      id: 'visite-malade',
+      category: 'quotidien',
+      categoryLabel: 'Quotidien',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      title: 'Pour la guérison d\'un malade (7 fois)',
+      arabic: 'أَسْأَلُ اللَّهَ الْعَظِيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفِيَكَ',
+      phonetic: 'As\'alu llâha l-\'Azîm, Rabba l-\'Arshi l-\'Azîm, an yashfiyak.',
+      french: 'Je demande à Allah le Très-Grand, Seigneur du Trône immense, qu\'Il te guérisse.',
+      effect: 'Récitée 7 fois auprès d\'une personne malade (ou en pensant à un proche souffrant), cette invocation prophétique implore la guérison rapide et complète par la grâce d\'Allah.',
+      source: 'Sunan at-Tirmidhî (n° 2083) & Abî Dâwûd',
+      keywords: 'malade guerison sante hopital proche visite shifa'
     }
   ];
 
@@ -7848,7 +8200,7 @@
       if (typeof MediaMetadata !== 'undefined') {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: dua.title,
-          artist: 'Mizan · Dua (Arabe)',
+          artist: dua.reciter ? `Mizan · ${dua.reciter}` : 'Mizan · Dua (Arabe)',
           album: dua.categoryLabel,
           artwork: [
             { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -7862,24 +8214,49 @@
     } catch (_) {}
   }
 
-  // Bornes vocales exactes [débutMs, finMs] mesurées sur les 16 fichiers MP3 locaux duas-audio/*.mp3
+  // Bornes vocales exactes [débutMs, finMs] mesurées sur les 41 fichiers MP3 locaux (voix humaines) duas-audio/*.mp3
   const DUA_AUDIO_BOUNDS = {
-    'after-adhan': [210, 12965],
-    'avant-dormir': [211, 2947],
-    'bien-ici-au-dela': [210, 6907],
-    'constance-coeur': [210, 4094],
-    'contre-anxiete': [209, 11370],
-    'detresse-younous': [209, 4888],
-    'facilite-moussa': [210, 9247],
-    'matin-confiance': [209, 9984],
-    'pour-parents': [208, 3671],
-    'protection-matin-soir': [215, 7598],
-    'rizq-fajr': [209, 8094],
-    'sayyid-istighfar': [210, 21670],
-    'science-revision': [209, 1864],
-    'soir-serenite': [209, 13730],
-    'sortie-maison': [211, 6977],
-    'tache-difficile': [210, 7751]
+    'after-adhan': [35, 14545],
+    'apres-wudu': [35, 5613],
+    'entre-prosternations': [35, 9617],
+    'apres-salam': [35, 6031],
+    'apres-priere-gloire': [35, 17102],
+    'constance-coeur': [35, 15311],
+    'science-revision': [35, 3078],
+    'facilite-moussa': [35, 13205],
+    'tache-difficile': [35, 8221],
+    'secours-gestion': [35, 10976],
+    'dette-suffisance': [35, 6260],
+    'matin-confiance': [35, 7985],
+    'soir-serenite': [35, 7220],
+    'matin-royaute': [35, 12518],
+    'sante-corps': [35, 18659],
+    'satisfaction-allah': [35, 8519],
+    'ayat-kursi': [35, 60902],
+    'nuit-reveil': [35, 10712],
+    'protection-matin-soir': [35, 7651],
+    'contre-anxiete': [35, 11613],
+    'detresse-younous': [35, 6295],
+    'esperance-misericorde': [35, 10397],
+    'grande-detresse': [35, 16997],
+    'hasbiyallah': [35, 6850],
+    'protection-lieu': [35, 5509],
+    'sayyid-istighfar': [35, 19591],
+    'rizq-fajr': [35, 7113],
+    'pardon-assemblee': [35, 8937],
+    'protection-ame': [35, 21749],
+    'pardon-allegement': [93, 45379],
+    'bien-ici-au-dela': [35, 8984],
+    'sortie-maison': [35, 7295],
+    'protection-sortie': [35, 11722],
+    'avant-dormir': [35, 2993],
+    'au-reveil': [35, 6747],
+    'pour-parents': [35, 5681],
+    'pour-famille': [35, 12750],
+    'apres-repas': [35, 8741],
+    'en-voiture': [35, 27302],
+    'pluie-benefique': [35, 3009],
+    'visite-malade': [35, 4945]
   };
   const DUA_SYNC_LOOKAHEAD_MS = 170;
 
@@ -11464,7 +11841,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 50 audio · v62)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 75 audio · v63)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11473,7 +11850,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 62;
+  const APP_BUILD_VERSION = 63;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';

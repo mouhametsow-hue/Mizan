@@ -1,14 +1,14 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v62) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
- *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v2) : 50 fichiers audio locaux (~7,9 Mo : Adhan, sourates synchronisées, Duas & voix coach)
+ *   1. CORE_CACHE (mizan-core-v63) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v3) : 75 fichiers audio locaux (~10,3 Mo : Adhan, sourates synchronisées, 41 Duas voix humaines & voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v62';
-const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v2';
+const CACHE_NAME = 'mizan-core-v63';
+const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v3';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v2';
 const QURAN_TIMINGS_CACHE = 'mizan-quran-timings-v1';
@@ -59,20 +59,45 @@ const AUDIO_BUNDLE_ASSETS = [
   './quran-audio/maher-001.mp3',
   './duas-audio/after-adhan.mp3',
   './duas-audio/constance-coeur.mp3',
+  './duas-audio/apres-wudu.mp3',
+  './duas-audio/entre-prosternations.mp3',
+  './duas-audio/apres-salam.mp3',
+  './duas-audio/apres-priere-gloire.mp3',
   './duas-audio/science-revision.mp3',
   './duas-audio/facilite-moussa.mp3',
   './duas-audio/tache-difficile.mp3',
+  './duas-audio/secours-gestion.mp3',
+  './duas-audio/dette-suffisance.mp3',
   './duas-audio/matin-confiance.mp3',
   './duas-audio/soir-serenite.mp3',
+  './duas-audio/matin-royaute.mp3',
+  './duas-audio/sante-corps.mp3',
+  './duas-audio/satisfaction-allah.mp3',
+  './duas-audio/ayat-kursi.mp3',
+  './duas-audio/nuit-reveil.mp3',
   './duas-audio/protection-matin-soir.mp3',
   './duas-audio/contre-anxiete.mp3',
   './duas-audio/detresse-younous.mp3',
+  './duas-audio/esperance-misericorde.mp3',
+  './duas-audio/grande-detresse.mp3',
+  './duas-audio/hasbiyallah.mp3',
+  './duas-audio/protection-lieu.mp3',
   './duas-audio/sayyid-istighfar.mp3',
   './duas-audio/rizq-fajr.mp3',
+  './duas-audio/pardon-assemblee.mp3',
+  './duas-audio/protection-ame.mp3',
+  './duas-audio/pardon-allegement.mp3',
   './duas-audio/bien-ici-au-dela.mp3',
   './duas-audio/sortie-maison.mp3',
+  './duas-audio/protection-sortie.mp3',
   './duas-audio/avant-dormir.mp3',
+  './duas-audio/au-reveil.mp3',
   './duas-audio/pour-parents.mp3',
+  './duas-audio/pour-famille.mp3',
+  './duas-audio/apres-repas.mp3',
+  './duas-audio/en-voiture.mp3',
+  './duas-audio/pluie-benefique.mp3',
+  './duas-audio/visite-malade.mp3',
   './coach-audio/task-1.mp3',
   './coach-audio/task-2.mp3',
   './coach-audio/task-3.mp3',
