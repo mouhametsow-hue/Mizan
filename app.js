@@ -1542,6 +1542,8 @@
     fontScaleBtns: document.querySelectorAll('#font-scale-picker .font-scale-btn'),
     toggleSound: document.getElementById('toggle-sound'),
     toggleVoiceCheers: document.getElementById('toggle-voice-cheers'),
+    coachStyleRow: document.getElementById('coach-style-row'),
+    selectCoachStyle: document.getElementById('select-coach-style'),
     toggleVibration: document.getElementById('toggle-vibration'),
     toggleWakelock: document.getElementById('toggle-wakelock'),
     notifStatusText: document.getElementById('notif-status-text'),
@@ -1927,6 +1929,7 @@
         fontScale: 'normal', // 'normal' | 'comfortable' | 'large'
         soundEnabled: true,
         voiceCheersEnabled: true,
+        coachSoundStyle: 'voice', // 'voice' | 'chime'
         coachVoiceURI: 'auto',
         vibrationEnabled: true,
         wakeLockEnabled: true,
@@ -2069,6 +2072,9 @@
           : 'normal',
         soundEnabled: parsed.settings?.soundEnabled !== false,
         voiceCheersEnabled: parsed.settings?.voiceCheersEnabled !== false,
+        coachSoundStyle: ['voice', 'chime'].includes(parsed.settings?.coachSoundStyle)
+          ? parsed.settings.coachSoundStyle
+          : 'voice',
         coachVoiceURI: typeof parsed.settings?.coachVoiceURI === 'string' && parsed.settings.coachVoiceURI
           ? parsed.settings.coachVoiceURI
           : 'auto',
@@ -5341,9 +5347,39 @@
     restoreCoachDuckedQuran();
   }
 
-  /** Lit un clip vocal humain naturel (MP3 studio local), avec repli automatique TTS si indisponible. */
+  /** Carillon zen cristallin (2 harmoniques douces) pour le mode "Carillon zen seul". */
+  function playZenCoachChime() {
+    if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 528, delay: 0, dur: 0.55, peak: 0.085 },
+      { freq: 659.25, delay: 0.14, dur: 0.68, peak: 0.075 },
+      { freq: 783.99, delay: 0.28, dur: 0.85, peak: 0.065 }
+    ];
+    for (const n of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.delay);
+      gain.gain.setValueAtTime(0.0001, now + n.delay);
+      gain.gain.exponentialRampToValueAtTime(n.peak, now + n.delay + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.delay + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.delay);
+      osc.stop(now + n.delay + n.dur + 0.03);
+    }
+  }
+
+  /** Lit un clip vocal humain naturel (MP3 studio local) ou carillon zen seul, avec repli TTS si indisponible. */
   async function playCoachClip(clipId, { withPing = false, fallbackText = '' } = {}) {
     if (!state.settings.soundEnabled || adhanPlayer.playing) return;
+    if (state.settings.coachSoundStyle === 'chime') {
+      playZenCoachChime();
+      return;
+    }
     const clip = COACH_AUDIO_CLIPS[clipId];
     if (!clip) {
       if (fallbackText) speakFrenchTimer(fallbackText, withPing, true);
@@ -6619,6 +6655,9 @@
         }
         if (typeof source.settings.voiceCheersEnabled === 'boolean') {
           state.settings.voiceCheersEnabled = source.settings.voiceCheersEnabled;
+        }
+        if (['voice', 'chime'].includes(source.settings.coachSoundStyle)) {
+          state.settings.coachSoundStyle = source.settings.coachSoundStyle;
         }
         if (typeof source.settings.coachVoiceURI === 'string' && source.settings.coachVoiceURI) {
           state.settings.coachVoiceURI = source.settings.coachVoiceURI;
@@ -8279,6 +8318,12 @@
     applyFontScale();
     dom.toggleSound.checked = state.settings.soundEnabled;
     dom.toggleVoiceCheers.checked = state.settings.voiceCheersEnabled;
+    if (dom.selectCoachStyle) {
+      dom.selectCoachStyle.value = state.settings.coachSoundStyle === 'chime' ? 'chime' : 'voice';
+    }
+    if (dom.coachStyleRow) {
+      dom.coachStyleRow.hidden = !state.settings.voiceCheersEnabled;
+    }
     dom.toggleVibration.checked = state.settings.vibrationEnabled;
     dom.toggleWakelock.checked = state.settings.wakeLockEnabled;
     if (dom.togglePrivateNotifs) dom.togglePrivateNotifs.checked = Boolean(state.settings.privateNotifications);
@@ -8506,6 +8551,270 @@
       }
     } catch (_) {}
     showToast('Copie non disponible sur ce navigateur.');
+  }
+
+  /** Génère une carte HD Émeraude & Or (1080×1350 PNG, 100 % hors ligne) et ouvre le partage natif ou télécharge l'image. */
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (const w of words) {
+      const test = current ? `${current} ${w}` : w;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  async function generateAndShareSpiritualCard({ badge, title, arabic, phonetic, french, source, filename = 'mizan-carte.png' }) {
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+    } catch (_) {}
+
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      showToast('Partage image non supporté sur cet appareil.');
+      return;
+    }
+
+    // 1. Fond dégradé nocturne Émeraude & Or
+    const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    bg.addColorStop(0, '#07221D');
+    bg.addColorStop(0.5, '#0D4339');
+    bg.addColorStop(1, '#061B17');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const topGlow = ctx.createRadialGradient(W / 2, 230, 30, W / 2, 230, 480);
+    topGlow.addColorStop(0, 'rgba(229, 191, 106, 0.22)');
+    topGlow.addColorStop(1, 'rgba(229, 191, 106, 0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    const botGlow = ctx.createRadialGradient(W * 0.2, H - 180, 20, W * 0.2, H - 180, 420);
+    botGlow.addColorStop(0, 'rgba(44, 200, 155, 0.14)');
+    botGlow.addColorStop(1, 'rgba(44, 200, 155, 0)');
+    ctx.fillStyle = botGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Double cadre doré raffiné
+    drawRoundedRectPath(ctx, 44, 44, W - 88, H - 88, 42);
+    ctx.strokeStyle = 'rgba(229, 191, 106, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    drawRoundedRectPath(ctx, 60, 60, W - 120, H - 120, 32);
+    ctx.strokeStyle = 'rgba(229, 191, 106, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 3. Emblème croissant de lune & étoile en haut
+    ctx.save();
+    ctx.translate(W / 2, 128);
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0.35 * Math.PI, 1.85 * Math.PI, false);
+    ctx.arc(10, -4, 20, 1.82 * Math.PI, 0.42 * Math.PI, true);
+    ctx.closePath();
+    ctx.fillStyle = '#E5BF6A';
+    ctx.fill();
+    ctx.fillStyle = '#F7DF9B';
+    ctx.beginPath();
+    ctx.arc(18, -9, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Pastille catégorie / sourate
+    const badgeText = String(badge || 'Mizan').toUpperCase();
+    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+    const badgeW = Math.min(W - 180, ctx.measureText(badgeText).width + 58);
+    drawRoundedRectPath(ctx, (W - badgeW) / 2, 178, badgeW, 48, 24);
+    ctx.fillStyle = 'rgba(229, 191, 106, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(229, 191, 106, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#F4D58D';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, W / 2, 203);
+
+    // 5. Titre (optionnel)
+    let topContentY = 258;
+    if (title) {
+      ctx.font = '700 32px "Playfair Display", Georgia, serif';
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
+      const titleLines = wrapCanvasText(ctx, title, W - 200).slice(0, 2);
+      for (const tl of titleLines) {
+        ctx.fillText(tl, W / 2, topContentY);
+        topContentY += 42;
+      }
+      topContentY += 16;
+    }
+
+    // 6. Mise en page adaptative (Arabe + Phonétique + Traduction) pour tenir sans jamais déborder
+    const maxTextW = W - 184;
+    const availH = (H - 220) - topContentY;
+    const cleanAr = String(arabic || '').trim();
+    const cleanPh = String(phonetic || '').trim();
+    const cleanFr = String(french || '').trim();
+
+    let scale = 1.0;
+    let arLines = [];
+    let phLines = [];
+    let frLines = [];
+    let arSize = 54, phSize = 27, frSize = 29;
+    let arLH = 88, phLH = 42, frLH = 44;
+    let totalBlockH = 0;
+
+    for (let attempt = 0; attempt < 9; attempt++) {
+      arSize = Math.round(54 * scale);
+      phSize = Math.round(27 * scale);
+      frSize = Math.round(29 * scale);
+      arLH = Math.round(arSize * 1.66);
+      phLH = Math.round(phSize * 1.52);
+      frLH = Math.round(frSize * 1.52);
+
+      ctx.direction = 'rtl';
+      ctx.font = `700 ${arSize}px "Amiri", serif`;
+      arLines = wrapCanvasText(ctx, cleanAr, maxTextW);
+
+      ctx.direction = 'ltr';
+      ctx.font = `italic 500 ${phSize}px "Plus Jakarta Sans", sans-serif`;
+      phLines = cleanPh ? wrapCanvasText(ctx, cleanPh, maxTextW) : [];
+
+      ctx.font = `500 ${frSize}px "Plus Jakarta Sans", sans-serif`;
+      frLines = cleanFr ? wrapCanvasText(ctx, `« ${cleanFr} »`, maxTextW) : [];
+
+      const gap1 = phLines.length ? Math.round(28 * scale) : 0;
+      const gap2 = frLines.length ? Math.round(26 * scale) : 0;
+      totalBlockH = arLines.length * arLH + gap1 + phLines.length * phLH + gap2 + frLines.length * frLH;
+      if (totalBlockH <= availH || scale <= 0.56) break;
+      scale *= 0.90;
+    }
+
+    let y = topContentY + Math.max(8, Math.round((availH - totalBlockH) / 2)) + Math.round(arLH * 0.45);
+
+    // Arabe calligraphié
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${arSize}px "Amiri", serif`;
+    ctx.fillStyle = '#FFFDF7';
+    ctx.shadowColor = 'rgba(229, 191, 106, 0.25)';
+    ctx.shadowBlur = 14;
+    for (const ln of arLines) {
+      ctx.fillText(ln, W / 2, y);
+      y += arLH;
+    }
+    ctx.restore();
+
+    // Lecture phonétique française
+    if (phLines.length) {
+      y += Math.round(14 * scale);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'center';
+      ctx.font = `italic 500 ${phSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = '#9CE5CD';
+      for (const ln of phLines) {
+        ctx.fillText(ln, W / 2, y);
+        y += phLH;
+      }
+    }
+
+    // Traduction française
+    if (frLines.length) {
+      y += Math.round(18 * scale);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'center';
+      ctx.font = `500 ${frSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = 'rgba(241, 247, 244, 0.94)';
+      for (const ln of frLines) {
+        ctx.fillText(ln, W / 2, y);
+        y += frLH;
+      }
+    }
+
+    // 7. Pied de carte doré : Source + Signature Mizan
+    const footY = H - 172;
+    const divGrad = ctx.createLinearGradient(220, footY, W - 220, footY);
+    divGrad.addColorStop(0, 'rgba(229, 191, 106, 0)');
+    divGrad.addColorStop(0.5, 'rgba(229, 191, 106, 0.65)');
+    divGrad.addColorStop(1, 'rgba(229, 191, 106, 0)');
+    ctx.strokeStyle = divGrad;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(220, footY);
+    ctx.lineTo(W - 220, footY);
+    ctx.stroke();
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    if (source) {
+      ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = 'rgba(244, 213, 141, 0.88)';
+      ctx.fillText(String(source), W / 2, footY + 38);
+    }
+
+    ctx.font = '700 26px "Playfair Display", Georgia, serif';
+    ctx.fillStyle = '#E5BF6A';
+    ctx.fillText('Mizan · Équilibre & Sérénité', W / 2, H - 96);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      showToast('Impossible de créer la carte image.');
+      return;
+    }
+
+    const safeName = String(filename || 'mizan-carte.png').replace(/[^a-z0-9._-]/gi, '-');
+    try {
+      const file = new File([blob], safeName, { type: 'image/png' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        triggerVibration(14);
+        await navigator.share({
+          files: [file],
+          title: title || badge || 'Mizan',
+          text: `${arabic}\n\n« ${french} »\n— ${source || 'Mizan'}`
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+
+    // Repli universel : téléchargement direct du PNG HD dans la galerie / Téléchargements
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    triggerVibration(14);
+    showToast('Carte image enregistrée ! Prête à partager sur WhatsApp.');
   }
 
   /* ---------- Lecteur vocal arabe doux & calme unifié (Duas, Tasbih & Adhkar · 100 % hors ligne) ---------- */
@@ -9392,6 +9701,24 @@
       const headActions = document.createElement('div');
       headActions.className = 'dua-head-actions';
 
+      const shareImgBtn = document.createElement('button');
+      shareImgBtn.type = 'button';
+      shareImgBtn.className = 'dua-icon-btn';
+      shareImgBtn.setAttribute('aria-label', `Partager « ${dua.title} » en carte image`);
+      shareImgBtn.title = 'Partager en belle carte image (WhatsApp)';
+      shareImgBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>';
+      shareImgBtn.addEventListener('click', () => {
+        generateAndShareSpiritualCard({
+          badge: dua.categoryLabel,
+          title: dua.title,
+          arabic: dua.arabic,
+          phonetic: adaptTransliterationToFrench(dua.phonetic),
+          french: dua.french,
+          source: dua.source,
+          filename: `mizan-dua-${dua.id}.png`
+        });
+      });
+
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'dua-icon-btn';
@@ -9408,7 +9735,7 @@
       favBtn.textContent = isFav ? '★' : '☆';
       favBtn.addEventListener('click', () => toggleDuaFavorite(dua.id));
 
-      headActions.append(copyBtn, favBtn);
+      headActions.append(shareImgBtn, copyBtn, favBtn);
       head.append(catBadge, headActions);
 
       const titleEl = document.createElement('h3');
@@ -9614,6 +9941,7 @@
     {
       id: 'maher',
       qdcId: null,
+      mp3quranReadId: 102,
       name: 'Cheikh Maher Al-Muaiqly',
       shortName: 'Al-Muaiqly',
       style: 'Apaisante & fluide',
@@ -9626,6 +9954,7 @@
     {
       id: 'ghamdi',
       qdcId: null,
+      mp3quranReadId: 30,
       name: 'Cheikh Saad Al-Ghamdi',
       shortName: 'Al-Ghamdi',
       style: 'Douce & sereine',
@@ -9638,6 +9967,7 @@
     {
       id: 'dosari',
       qdcId: null,
+      mp3quranReadId: 92,
       name: 'Cheikh Yasser Al-Dosari',
       shortName: 'Al-Dosari',
       style: 'Imam de La Mecque',
@@ -9650,6 +9980,7 @@
     {
       id: 'kurdi',
       qdcId: null,
+      mp3quranReadId: 221,
       name: 'Cheikh Raad Al-Kurdi',
       shortName: 'Raad Al-Kurdi',
       style: 'Profonde & apaisante',
@@ -9662,6 +9993,7 @@
     {
       id: 'ajmi',
       qdcId: null,
+      mp3quranReadId: 5,
       name: 'Cheikh Ahmed Al-Ajmi',
       shortName: 'Al-Ajmi',
       style: 'Puissante & émouvante',
@@ -10442,6 +10774,15 @@
     });
   }
 
+  function compactMp3QuranTimestamps(rows) {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const valid = rows
+      .filter((r) => r && Number(r.ayah) >= 1 && Number.isFinite(Number(r.start_time)) && Number.isFinite(Number(r.end_time)))
+      .sort((a, b) => Number(a.ayah) - Number(b.ayah));
+    if (!valid.length) return null;
+    return valid.map((r) => [Math.round(Number(r.start_time)), Math.round(Number(r.end_time)), []]);
+  }
+
   async function ensureBundledQuranTimings() {
     if (quranSync.bundledTimings) return quranSync.bundledTimings;
     try {
@@ -10467,8 +10808,13 @@
       return bundled[key];
     }
 
-    if (!rec.qdcId) return null;
-    const apiUrl = `${QURAN_TIMINGS_API_BASE}${rec.qdcId}/${clean}?segments=true`;
+    const isQdc = Boolean(rec.qdcId);
+    const isMp3Q = !isQdc && Boolean(rec.mp3quranReadId);
+    if (!isQdc && !isMp3Q) return null;
+
+    const apiUrl = isQdc
+      ? `${QURAN_TIMINGS_API_BASE}${rec.qdcId}/${clean}?segments=true`
+      : `https://www.mp3quran.net/api/v3/ayat_timing?surah=${clean}&read=${rec.mp3quranReadId}`;
 
     if (typeof caches !== 'undefined') {
       try {
@@ -10476,7 +10822,9 @@
         const cached = await cache.match(apiUrl);
         if (cached) {
           const parsed = await cached.json();
-          const compact = Array.isArray(parsed) ? parsed : compactQdcTimestamps(parsed?.audio_file?.timestamps);
+          const compact = Array.isArray(parsed)
+            ? (Array.isArray(parsed[0]) ? parsed : compactMp3QuranTimestamps(parsed))
+            : compactQdcTimestamps(parsed?.audio_file?.timestamps);
           if (compact && compact.length) {
             quranSync.timingsMem.set(key, compact);
             return compact;
@@ -10494,7 +10842,9 @@
       if (timeoutId) clearTimeout(timeoutId);
       if (!resp.ok) return null;
       const parsed = await resp.json();
-      const compact = compactQdcTimestamps(parsed?.audio_file?.timestamps);
+      const compact = isQdc
+        ? compactQdcTimestamps(parsed?.audio_file?.timestamps)
+        : compactMp3QuranTimestamps(parsed);
       if (!compact || !compact.length) return null;
       quranSync.timingsMem.set(key, compact);
       if (typeof caches !== 'undefined') {
@@ -11191,12 +11541,36 @@
         });
       }
 
+      const footerRow = document.createElement('div');
+      footerRow.className = 'quran-verse-footer';
+
       const frP = document.createElement('p');
       frP.className = 'quran-verse-fr';
       frP.textContent = `${v.n}. ${v.fr}`;
 
-      if (phP) item.append(arP, phP, frP);
-      else item.append(arP, frP);
+      const shareVerseBtn = document.createElement('button');
+      shareVerseBtn.type = 'button';
+      shareVerseBtn.className = 'quran-verse-share-btn';
+      shareVerseBtn.setAttribute('aria-label', `Partager le verset ${v.n} de Sourate ${fr} en image`);
+      shareVerseBtn.title = 'Partager ce verset en belle carte image';
+      shareVerseBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>';
+      shareVerseBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const cleanVerseAr = tokenizeQuranVerseArabic(v.ar, surahNum, v.n).join(' ');
+        generateAndShareSpiritualCard({
+          badge: `Sourate ${fr} · Verset ${v.n}`,
+          title: '',
+          arabic: cleanVerseAr,
+          phonetic: phText,
+          french: v.fr,
+          source: `Le Saint Coran — Sourate ${fr} (${surahNum}:${v.n})`,
+          filename: `mizan-coran-${surahNum}-${v.n}.png`
+        });
+      });
+
+      footerRow.append(frP, shareVerseBtn);
+      if (phP) item.append(arP, phP, footerRow);
+      else item.append(arP, footerRow);
 
       frag.appendChild(item);
       quranSync.verseNodes.push({ el: item, words: wordSpans, phWords: phWordSpans });
@@ -12759,7 +13133,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v68)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v69)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -12768,7 +13142,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 68;
+  const APP_BUILD_VERSION = 69;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -13959,10 +14333,24 @@
     dom.toggleVoiceCheers.addEventListener('change', () => {
       state.settings.voiceCheersEnabled = dom.toggleVoiceCheers.checked;
       saveState();
+      if (dom.coachStyleRow) dom.coachStyleRow.hidden = !state.settings.voiceCheersEnabled;
       if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
         playCoachClip('cheers-on');
       }
     });
+
+    if (dom.selectCoachStyle) {
+      dom.selectCoachStyle.addEventListener('change', () => {
+        const val = dom.selectCoachStyle.value === 'chime' ? 'chime' : 'voice';
+        state.settings.coachSoundStyle = val;
+        saveState();
+        if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
+          if (val === 'chime') playZenCoachChime();
+          else playCoachClip('cheers-on');
+        }
+        showToast(val === 'chime' ? 'Carillon zen activé pour les encouragements.' : 'Voix douce activée pour les encouragements.');
+      });
+    }
 
     dom.toggleVibration.addEventListener('change', () => {
       state.settings.vibrationEnabled = dom.toggleVibration.checked;
