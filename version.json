@@ -1,7 +1,7 @@
 {
-  "versionCode": 69,
-  "versionName": "1.0.69",
+  "versionCode": 70,
+  "versionName": "1.0.70",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Synchro dorée exacte sur les 10 récitateurs (114 sourates), partage en belle carte image Émeraude & Or (Duas & Versets), voix coach adoucies + option Carillon zen seul."
+  "notes": "Fluidité mobile 60 ips : défilement et changement d'onglets ultra-rapides, illumination dorée sans ralentissement GPU, Tasbih et Adhkar instantanés au toucher."
 }

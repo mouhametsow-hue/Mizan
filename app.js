@@ -2159,17 +2159,52 @@
     }
   }
 
-  function saveState(opts = {}) {
+  let lastPrunedDateKey = '';
+  let pendingDiskSaveTimer = null;
+
+  function cancelPendingStateSave() {
+    if (pendingDiskSaveTimer) {
+      clearTimeout(pendingDiskSaveTimer);
+      pendingDiskSaveTimer = null;
+    }
+  }
+
+  function writeStateToLocalStorageNow() {
+    cancelPendingStateSave();
     try {
-      pruneOldHistory();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      scheduleNativeAlarmsDebounced();
-      if (!opts.skipCloudSync) {
-        markCloudStateDirty();
+      const todayKey = formatDateKey();
+      if (lastPrunedDateKey !== todayKey) {
+        pruneOldHistory();
+        lastPrunedDateKey = todayKey;
       }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
       console.error('Erreur lors de la sauvegarde locale :', error);
       showToast('Stockage local saturé ou indisponible.');
+    }
+  }
+
+  function flushPendingStateSave() {
+    if (pendingDiskSaveTimer) {
+      writeStateToLocalStorageNow();
+    }
+  }
+
+  function saveState(opts = {}) {
+    if (opts.deferDisk) {
+      if (pendingDiskSaveTimer) clearTimeout(pendingDiskSaveTimer);
+      pendingDiskSaveTimer = setTimeout(() => {
+        pendingDiskSaveTimer = null;
+        writeStateToLocalStorageNow();
+      }, 240);
+    } else {
+      writeStateToLocalStorageNow();
+    }
+    if (!opts.skipAlarms) {
+      scheduleNativeAlarmsDebounced();
+    }
+    if (!opts.skipCloudSync) {
+      markCloudStateDirty();
     }
   }
 
@@ -2251,7 +2286,7 @@
 
   function setTheme(themeName) {
     state.settings.theme = themeName;
-    saveState();
+    saveState({ skipAlarms: true });
     applyTheme();
   }
 
@@ -2885,6 +2920,7 @@
       stopAmbientSound();
     }
     prayerCache.signature = '';
+    invalidateSpiritualRenderCaches();
     activeReminderIds.clear();
     dom.reminderStack.innerHTML = '';
     saveState();
@@ -6562,6 +6598,7 @@
       } catch (_) {}
     }
 
+    cancelPendingStateSave();
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
     try { localStorage.removeItem(CLOUD_SESSION_KEY); } catch (_) {}
@@ -6587,6 +6624,7 @@
     quranReciter.cacheLoaded = false;
     state = createDefaultState();
     prayerCache.signature = '';
+    invalidateSpiritualRenderCaches();
     saveState({ skipCloudSync: true });
     applyTheme();
     closePinOverlay();
@@ -6754,6 +6792,7 @@
     }
 
     state.meta.lastActiveDate = formatDateKey();
+    invalidateSpiritualRenderCaches();
     if (!opts.skipSave) {
       saveState();
     }
@@ -6983,10 +7022,12 @@
     stopDuaSpeech(true);
     stopCoachAudio();
     stopQuranRecitation(true);
+    cancelPendingStateSave();
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     try { localStorage.removeItem(PIN_GUARD_KEY); } catch (_) {}
     state = createDefaultState();
     prayerCache.signature = '';
+    invalidateSpiritualRenderCaches();
     saveState({ skipCloudSync: true });
     closePinOverlay();
     if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
@@ -7015,6 +7056,7 @@
     cloudMeta.dirty = false;
     cloudMeta.guestDismissed = false;
     persistCloudMeta();
+    invalidateSpiritualRenderCaches();
     saveState({ skipCloudSync: true });
     applyTheme();
     renderAll();
@@ -8371,6 +8413,16 @@
   }
 
   let renderedTasbihPhraseId = null;
+  let lastDuasRenderSig = '';
+  let lastAdhkarRenderSig = '';
+  let lastQuranQuickSurahsSig = '';
+
+  function invalidateSpiritualRenderCaches() {
+    renderedTasbihPhraseId = null;
+    lastDuasRenderSig = '';
+    lastAdhkarRenderSig = '';
+    lastQuranQuickSurahsSig = '';
+  }
 
   function renderTasbih() {
     if (!dom.tasbihDhikrStrip || !state.tasbih) return;
@@ -8462,7 +8514,7 @@
           }
           state.tasbih.dhikrId = item.id;
           state.tasbih.count = 0;
-          saveState();
+          saveState({ skipAlarms: true });
           renderTasbih();
           triggerVibration(12);
         });
@@ -8500,7 +8552,7 @@
     }
     t.totalToday = (t.totalToday || 0) + 1;
 
-    saveState();
+    saveState({ deferDisk: true, skipAlarms: true });
     renderTasbih();
 
     const preset = getActiveTasbihPreset();
@@ -8522,7 +8574,7 @@
 
   function resetTasbih() {
     state.tasbih.count = 0;
-    saveState();
+    saveState({ skipAlarms: true });
     renderTasbih();
     triggerVibration(12);
     showToast('Compteur Tasbih remis à zéro (total du jour conservé).');
@@ -8534,7 +8586,7 @@
     if (added) favs.add(duaId);
     else favs.delete(duaId);
     state.duas.favorites = Array.from(favs);
-    saveState();
+    saveState({ skipAlarms: true });
     renderDuas();
     triggerVibration(14);
     showToast(added ? 'Ajouté aux duas favoris.' : 'Retiré des favoris.');
@@ -9648,11 +9700,18 @@
     speakAdhkarList(ADHKAR_ITEMS, true);
   }
 
-  function renderDuas() {
+  function renderDuas(force = false) {
     if (!dom.duasList) return;
     applyDuaA11ySettingsUI();
-    const favSet = new Set(state.duas?.favorites || []);
+    const favArr = Array.isArray(state.duas?.favorites) ? state.duas.favorites : [];
+    const favSet = new Set(favArr);
     const q = normalizeSearchText(currentDuaSearch.trim());
+    const renderSig = `${currentDuaCategory}|${q}|${duasVisibleLimit}|${favArr.join(',')}`;
+    if (!force && renderSig === lastDuasRenderSig && dom.duasList.childElementCount > 0) {
+      syncDuaSpeechHighlightUI();
+      return;
+    }
+    lastDuasRenderSig = renderSig;
     const filtered = getFilteredDuas();
 
     dom.duasList.innerHTML = '';
@@ -10493,7 +10552,7 @@
           const nextNum = cleanNum + 1;
           state.quran.surah = nextNum;
           state.quran.page = QURAN_SURAHS[nextNum - 1][4];
-          saveState();
+          saveState({ skipAlarms: true });
           renderQuranWird();
           setTimeout(() => {
             if (quranReciter.token === token && !adhanPlayer.playing) {
@@ -11299,7 +11358,7 @@
     state.quran.surah = clean;
     state.quran.page = QURAN_SURAHS[clean - 1][4];
     quranVerses.userClosedManually = false;
-    saveState();
+    saveState({ skipAlarms: true });
     renderQuranWird();
     triggerVibration(12);
     if (wasReciting) {
@@ -11322,7 +11381,7 @@
       state.quran.favorites = [...new Set(state.quran.favorites)].slice(0, 20);
       showToast(`Sourate ${fr} ajoutée aux favoris ★`);
     }
-    saveState();
+    saveState({ skipAlarms: true });
     triggerVibration(12);
     renderQuranQuickSurahs();
     syncQuranFavoriteBtn();
@@ -11343,6 +11402,22 @@
     const cur = Math.max(1, Math.min(114, state.quran.surah || 1));
     const favs = Array.isArray(state.quran.favorites) ? state.quran.favorites : [];
     const isFriday = new Date().getDay() === 5;
+    const listSig = `${isFriday ? 1 : 0}|${favs.join(',')}`;
+
+    if (listSig === lastQuranQuickSurahsSig && dom.quranQuickSurahsStrip.childElementCount > 0) {
+      const favSet = new Set(favs);
+      dom.quranQuickSurahsStrip.querySelectorAll('.quran-quick-chip').forEach((chip) => {
+        const num = Number(chip.dataset.surahNum);
+        const isActive = num === cur;
+        const isFridayKahf = isFriday && num === 18;
+        const isFav = favSet.has(num);
+        chip.classList.toggle('is-active', isActive);
+        chip.classList.toggle('is-friday-kahf', !isActive && isFridayKahf);
+        chip.classList.toggle('is-fav-chip', !isActive && !isFridayKahf && isFav);
+      });
+      return;
+    }
+    lastQuranQuickSurahsSig = listSig;
 
     const ordered = [];
     const seen = new Set();
@@ -11365,10 +11440,12 @@
     }
 
     dom.quranQuickSurahsStrip.innerHTML = '';
+    const frag = document.createDocumentFragment();
     for (const item of ordered) {
       const [fr] = QURAN_SURAHS[item.num - 1];
       const chip = document.createElement('button');
       chip.type = 'button';
+      chip.dataset.surahNum = String(item.num);
       chip.className = 'quran-quick-chip';
       if (item.num === cur) chip.classList.add('is-active');
       else if (item.fridayKahf) chip.classList.add('is-friday-kahf');
@@ -11377,8 +11454,9 @@
       const prefix = item.fridayKahf ? '☀ Vendredi · ' : (item.isFav ? '★ ' : '');
       chip.textContent = `${prefix}${fr}`;
       chip.addEventListener('click', () => jumpToQuranSurah(item.num));
-      dom.quranQuickSurahsStrip.appendChild(chip);
+      frag.appendChild(chip);
     }
+    dom.quranQuickSurahsStrip.appendChild(frag);
   }
 
   function normalizeQuranSearchText(str) {
@@ -11733,7 +11811,7 @@
     state.quran.surah = next;
     state.quran.page = QURAN_SURAHS[next - 1][4];
     quranVerses.userClosedManually = false;
-    saveState();
+    saveState({ skipAlarms: true });
     renderQuranWird();
     triggerVibration(14);
     if (wasReciting) {
@@ -11843,7 +11921,7 @@
       q.readDates = [...new Set(q.readDates)].sort().slice(-400);
     }
 
-    saveState();
+    saveState({ skipAlarms: true });
     renderQuranWird();
 
     if (completedKhatma) {
@@ -11910,7 +11988,7 @@
     if (cur >= item.target) return;
 
     map[item.id] = cur + 1;
-    saveState();
+    saveState({ deferDisk: true, skipAlarms: true });
     updateAdhkarRowCounterUI(item.id, period);
 
     const allDone = ADHKAR_ITEMS.every((it) => {
@@ -11929,7 +12007,7 @@
     }
   }
 
-  function renderAdhkar() {
+  function renderAdhkar(force = false) {
     if (!dom.adhkarList || !state.adhkar) return;
     const todayKey = formatDateKey();
     if (state.adhkar.lastDate !== todayKey) {
@@ -11942,6 +12020,32 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+
+    const renderSig = `${todayKey}|${currentAdhkarPeriod}`;
+    if (!force && renderSig === lastAdhkarRenderSig && dom.adhkarList.childElementCount === ADHKAR_ITEMS.length) {
+      let doneCount = 0;
+      for (const rawItem of ADHKAR_ITEMS) {
+        const item = resolveAdhkarEntry(rawItem, currentAdhkarPeriod);
+        const cur = Math.min(item.target, periodMap[item.id] || 0);
+        const isDone = cur >= item.target;
+        if (isDone) doneCount++;
+        const row = document.getElementById(`adhkar-item-${item.id}`);
+        if (row) {
+          row.classList.toggle('is-done', isDone);
+          const tapBtn = row.querySelector('.adhkar-tap-btn');
+          if (tapBtn) {
+            tapBtn.textContent = isDone ? `✓ ${item.target}/${item.target}` : `${cur} / ${item.target}`;
+            tapBtn.setAttribute('aria-label', `${item.title} : ${cur} sur ${item.target}`);
+          }
+        }
+      }
+      if (dom.adhkarProgressPill) {
+        dom.adhkarProgressPill.textContent = `${doneCount} / ${ADHKAR_ITEMS.length}`;
+      }
+      syncDuaSpeechHighlightUI();
+      return;
+    }
+    lastAdhkarRenderSig = renderSig;
 
     let doneCount = 0;
     dom.adhkarList.innerHTML = '';
@@ -12058,14 +12162,14 @@
     const cur = map[item.id] || 0;
     if (cur >= item.target) {
       map[item.id] = 0;
-      saveState();
+      saveState({ deferDisk: true, skipAlarms: true });
       updateAdhkarRowCounterUI(item.id, currentAdhkarPeriod);
       triggerVibration(10);
       return;
     }
 
     map[item.id] = cur + 1;
-    saveState();
+    saveState({ deferDisk: true, skipAlarms: true });
     updateAdhkarRowCounterUI(item.id, currentAdhkarPeriod);
 
     const allDone = ADHKAR_ITEMS.every((it) => {
@@ -12092,7 +12196,7 @@
       stopDuaSpeech(true);
     }
     state.adhkar[currentAdhkarPeriod] = {};
-    saveState();
+    saveState({ skipAlarms: true });
     renderAdhkar();
     triggerVibration(12);
     showToast(`Adhkar du ${currentAdhkarPeriod === 'morning' ? 'matin' : 'soir'} réinitialisés.`);
@@ -12746,9 +12850,7 @@
     } else if (currentView === 'quran') {
       renderQuranWird();
     } else if (currentView === 'spiritual') {
-      renderTasbih();
-      renderDuas();
-      renderAdhkar();
+      renderActiveSpiritualSubtab();
     } else if (currentView === 'settings') {
       renderSettingsAndStats();
     }
@@ -12798,6 +12900,12 @@
     syncFloatingQuranPill();
   }
 
+  function renderActiveSpiritualSubtab(force = false) {
+    if (currentSpiritualSubtab === 'tasbih') renderTasbih();
+    else if (currentSpiritualSubtab === 'adhkar') renderAdhkar(force);
+    else renderDuas(force);
+  }
+
   function switchSpiritualSubtab(tabName) {
     currentSpiritualSubtab = ['duas', 'tasbih', 'adhkar'].includes(tabName) ? tabName : 'duas';
     const isDuas = currentSpiritualSubtab === 'duas';
@@ -12811,9 +12919,7 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-    if (isTasbih) renderTasbih();
-    else if (isAdhkar) renderAdhkar();
-    else renderDuas();
+    renderActiveSpiritualSubtab();
   }
 
   function switchSettingsSubtab(tabName) {
@@ -12884,9 +12990,7 @@
     } else if (isQuran) {
       renderQuranWird();
     } else if (isSpiritual) {
-      renderTasbih();
-      renderDuas();
-      renderAdhkar();
+      renderActiveSpiritualSubtab();
     } else if (isSettings) {
       renderSettingsAndStats();
     }
@@ -13133,7 +13237,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v69)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v70)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -13142,7 +13246,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 69;
+  const APP_BUILD_VERSION = 70;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -13586,7 +13690,7 @@
         const nextNum = Math.max(1, Math.min(114, Number(dom.selectQuranSurah.value) || 1));
         state.quran.surah = nextNum;
         state.quran.page = QURAN_SURAHS[nextNum - 1][4];
-        saveState();
+        saveState({ skipAlarms: true });
         renderQuranWird();
         if (wasReciting) {
           playQuranRecitation(nextNum);
@@ -13601,7 +13705,7 @@
         const p = Math.max(1, Math.min(604, Math.floor(Number(dom.inputQuranPage.value) || 1)));
         state.quran.page = p;
         state.quran.surah = findSurahForPage(p);
-        saveState();
+        saveState({ skipAlarms: true });
         renderQuranWird();
       });
     }
@@ -13610,7 +13714,7 @@
         const g = Number(dom.selectQuranGoal.value);
         if ([2, 4, 10, 20].includes(g)) {
           state.quran.dailyGoal = g;
-          saveState();
+          saveState({ skipAlarms: true });
           renderQuranWird();
           showToast(`Objectif quotidien : ${g} pages / jour.`);
         }
@@ -13708,7 +13812,7 @@
     if (dom.btnDismissIosInstall) {
       dom.btnDismissIosInstall.addEventListener('click', () => {
         state.settings.iosInstallDismissed = true;
-        saveState();
+        saveState({ skipAlarms: true });
         if (dom.iosInstallBanner) dom.iosInstallBanner.hidden = true;
       });
     }
@@ -13949,7 +14053,7 @@
         const target = Number(btn.dataset.tasbihTarget);
         if (![0, 33, 99, 100].includes(target)) return;
         state.tasbih.target = target;
-        saveState();
+        saveState({ skipAlarms: true });
         renderTasbih();
         triggerVibration(12);
       });
@@ -13963,7 +14067,7 @@
     if (dom.btnTasbihVoiceTap) {
       dom.btnTasbihVoiceTap.addEventListener('click', () => {
         state.tasbih.voiceOnTap = !state.tasbih.voiceOnTap;
-        saveState();
+        saveState({ skipAlarms: true });
         renderTasbih();
         triggerVibration(12);
         showToast(state.tasbih.voiceOnTap
@@ -13985,7 +14089,7 @@
     if (dom.btnDuaLargeText) {
       dom.btnDuaLargeText.addEventListener('click', () => {
         state.settings.duaLargeText = !state.settings.duaLargeText;
-        saveState();
+        saveState({ skipAlarms: true });
         applyDuaA11ySettingsUI();
         triggerVibration(14);
         showToast(state.settings.duaLargeText ? 'Mode grand texte activé.' : 'Taille de texte standard rétablie.');
@@ -13996,17 +14100,22 @@
         const val = Number(dom.selectDuaSpeechRate.value);
         if (![0.85, 1, 1.15].includes(val)) return;
         state.settings.duaSpeechRate = val;
-        saveState();
+        saveState({ skipAlarms: true });
         if (duaSpeech.active && duaSpeech.audioEl) {
           duaSpeech.audioEl.playbackRate = val;
         }
       });
     }
     if (dom.duaSearch) {
+      let duaSearchTimer = null;
       dom.duaSearch.addEventListener('input', () => {
         currentDuaSearch = dom.duaSearch.value;
         if (dom.btnClearDuaSearch) dom.btnClearDuaSearch.hidden = !currentDuaSearch;
-        renderDuas();
+        if (duaSearchTimer) clearTimeout(duaSearchTimer);
+        duaSearchTimer = setTimeout(() => {
+          duaSearchTimer = null;
+          renderDuas();
+        }, 80);
       });
     }
     if (dom.btnClearDuaSearch) {
@@ -14296,7 +14405,7 @@
           const scale = btn.dataset.fontScale;
           if (!['normal', 'comfortable', 'large'].includes(scale)) return;
           state.settings.fontScale = scale;
-          saveState();
+          saveState({ skipAlarms: true });
           applyFontScale();
           triggerVibration(12);
         });
@@ -14332,7 +14441,7 @@
 
     dom.toggleVoiceCheers.addEventListener('change', () => {
       state.settings.voiceCheersEnabled = dom.toggleVoiceCheers.checked;
-      saveState();
+      saveState({ skipAlarms: true });
       if (dom.coachStyleRow) dom.coachStyleRow.hidden = !state.settings.voiceCheersEnabled;
       if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
         playCoachClip('cheers-on');
@@ -14343,7 +14452,7 @@
       dom.selectCoachStyle.addEventListener('change', () => {
         const val = dom.selectCoachStyle.value === 'chime' ? 'chime' : 'voice';
         state.settings.coachSoundStyle = val;
-        saveState();
+        saveState({ skipAlarms: true });
         if (state.settings.voiceCheersEnabled && state.settings.soundEnabled) {
           if (val === 'chime') playZenCoachChime();
           else playCoachClip('cheers-on');
@@ -14354,13 +14463,13 @@
 
     dom.toggleVibration.addEventListener('change', () => {
       state.settings.vibrationEnabled = dom.toggleVibration.checked;
-      saveState();
+      saveState({ skipAlarms: true });
       if (state.settings.vibrationEnabled) triggerVibration(20);
     });
 
     dom.toggleWakelock.addEventListener('change', () => {
       state.settings.wakeLockEnabled = dom.toggleWakelock.checked;
-      saveState();
+      saveState({ skipAlarms: true });
       syncWakeLock();
       showToast(
         state.settings.wakeLockEnabled
@@ -14412,7 +14521,7 @@
         quranReciter.cacheLoaded = false;
         syncQuranReciterUI();
         refreshAdminDiagnostics();
-        showToast('Cache audio Coran vidé (les 6 Al-Fâtiha intégrées restent disponibles).');
+        showToast('Cache audio Coran vidé (les 10 Al-Fâtiha intégrées restent disponibles).');
       });
     }
     if (dom.btnAdminUnlockUserPin) {
@@ -14594,6 +14703,7 @@
       syncWakeLock();
       if (document.hidden) {
         lastHiddenAt = Date.now();
+        flushPendingStateSave();
         flushPendingCloudSyncKeepalive();
         if (adminSessionUnlocked) closeAdminSession(true);
         if (state.settings.pinHash && dom.privacyCurtain && dom.pinLockOverlay?.hidden) {
@@ -14618,7 +14728,11 @@
         checkNativeApkUpdate(false);
       }
     });
-    window.addEventListener('pagehide', flushPendingCloudSyncKeepalive);
+    window.addEventListener('pagehide', () => {
+      flushPendingStateSave();
+      flushPendingCloudSyncKeepalive();
+    });
+    window.addEventListener('beforeunload', flushPendingStateSave);
     window.addEventListener('focus', () => {
       if (dom.privacyCurtain) dom.privacyCurtain.hidden = true;
       if (isNativeCapacitor() && dom.androidAdhanOnboardingModal && !dom.androidAdhanOnboardingModal.hidden) {
