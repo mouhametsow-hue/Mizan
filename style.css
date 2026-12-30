@@ -2096,20 +2096,6 @@ select:focus-visible {
 
 .adhan-play-controls .btn-primary { flex: 1; }
 
-.native-adhan-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border, rgba(13, 115, 98, 0.18));
-}
-.native-adhan-tools .prayer-coords-meta {
-  margin: 0 0 2px;
-  text-align: left;
-  line-height: 1.4;
-}
-
 /* ================= ÉCRAN D'ACTIVATION RÉVEIL ADHAN (1ER PAS ANDROID) ================= */
 .adhan-setup-card {
   max-width: 440px;

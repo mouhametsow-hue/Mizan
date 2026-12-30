@@ -1,7 +1,7 @@
 {
-  "versionCode": 57,
-  "versionName": "1.0.57",
+  "versionCode": 58,
+  "versionName": "1.0.58",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Mises à jour intégrées dans Mizan en 1 clic (téléchargement direct avec progression % + écran Android Mettre à jour, sans Chrome)."
+  "notes": "Retrait du texte technique « Réveil Adhan actif (prières · 14 j) » pour une interface encore plus épurée."
 }

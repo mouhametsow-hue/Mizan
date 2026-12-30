@@ -741,8 +741,6 @@
     adhanVolumeLabel: document.getElementById('adhan-volume-label'),
     btnTestPrayerReminder: document.getElementById('btn-test-prayer-reminder'),
     btnStopAdhan: document.getElementById('btn-stop-adhan'),
-    nativeAdhanTools: document.getElementById('native-adhan-tools'),
-    nativeAdhanStatusHint: document.getElementById('native-adhan-status-hint'),
     androidAdhanOnboardingModal: document.getElementById('android-adhan-onboarding-modal'),
     adhanStepNotif: document.getElementById('adhan-step-notif'),
     adhanStepNotifBadge: document.getElementById('adhan-step-notif-badge'),
@@ -2446,9 +2444,6 @@
 
   async function refreshNativeAdhanStatus() {
     const adhanPlugin = getNativeAdhanAlarmPlugin();
-    if (dom.nativeAdhanTools) {
-      dom.nativeAdhanTools.hidden = !adhanPlugin;
-    }
     if (!adhanPlugin || typeof adhanPlugin.checkStatus !== 'function') {
       updateNotificationUI();
       return null;
@@ -2465,20 +2460,6 @@
         nativeNotifState.permission = 'granted';
       }
 
-      if (dom.nativeAdhanStatusHint) {
-        if (!state?.prayers?.remindersEnabled) {
-          dom.nativeAdhanStatusHint.textContent = 'Réveil Adhan écran éteint en pause (activez les rappels ci-dessus).';
-        } else if (nativeNotifState.exactAlarm !== 'granted') {
-          dom.nativeAdhanStatusHint.textContent = 'Autorisez « Alarmes et rappels » dans Réglages pour un Fajr à la seconde près.';
-        } else if (nativeNotifState.adhanScheduledCount > 0) {
-          const nextPart = nativeNotifState.nextAdhanLabel
-            ? ` · Prochain : ${nativeNotifState.nextAdhanLabel.replace(/^Adhan\s*—\s*/i, '')}`
-            : '';
-          dom.nativeAdhanStatusHint.textContent = `Réveil Adhan actif (${nativeNotifState.adhanScheduledCount} prières · 14 j)${nextPart}`;
-        } else {
-          dom.nativeAdhanStatusHint.textContent = 'Réveil Adhan natif prêt (sonne même en veille ou mode vibreur).';
-        }
-      }
       if (dom.androidAdhanOnboardingModal && !dom.androidAdhanOnboardingModal.hidden) {
         renderAndroidAdhanSetupModal();
       }
@@ -3353,30 +3334,23 @@
     const hasNativeAdhanEngine = Boolean(getNativeAdhanAlarmPlugin());
     if (isNativeCapacitor() && hasNativeAdhanEngine) {
       const exactOk = nativeNotifState.exactAlarm === 'granted';
-      const adhanCount = nativeNotifState.adhanScheduledCount;
       if (!exactOk) {
         dom.notifStatusText.textContent = 'Autorisez « Alarmes exactes » pour que le Fajr sonne à la seconde près';
         dom.btnEnableNotif.textContent = 'Alarmes exactes';
         dom.btnEnableNotif.disabled = false;
         dom.btnEnableNotif.className = 'btn-small btn-primary';
       } else if (permission === 'granted') {
-        dom.notifStatusText.textContent = adhanCount > 0
-          ? `Réveil Adhan natif actif (${adhanCount} prières · 14 j)`
-          : 'Notifications & Réveil Adhan natif actifs';
+        dom.notifStatusText.textContent = 'Activées';
         dom.btnEnableNotif.textContent = 'Activées';
         dom.btnEnableNotif.disabled = true;
         dom.btnEnableNotif.className = 'btn-small btn-secondary';
       } else if (permission === 'denied') {
-        dom.notifStatusText.textContent = adhanCount > 0
-          ? `Réveil Adhan armé (${adhanCount} prières) — activez les notifications dans Paramètres Android pour le bouton Arrêter`
-          : 'Notifications bloquées — activez-les dans Paramètres Android → Applications → Mizan';
+        dom.notifStatusText.textContent = 'Notifications bloquées — activez-les dans Paramètres Android → Applications → Mizan';
         dom.btnEnableNotif.textContent = 'Bloquées';
         dom.btnEnableNotif.disabled = true;
         dom.btnEnableNotif.className = 'btn-small btn-secondary';
       } else {
-        dom.notifStatusText.textContent = adhanCount > 0
-          ? `Réveil Adhan armé (${adhanCount} prières) — touchez pour autoriser le contrôle écran verrouillé`
-          : 'Désactivées — touchez pour autoriser les notifications';
+        dom.notifStatusText.textContent = 'Désactivées — touchez pour autoriser les notifications';
         dom.btnEnableNotif.textContent = 'Activer';
         dom.btnEnableNotif.disabled = false;
         dom.btnEnableNotif.className = 'btn-small btn-primary';
@@ -10620,7 +10594,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v57)';
+        dom.swStatusText.textContent = 'Actif (15 cœur + 50 audio · v58)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -10629,7 +10603,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 57;
+  const APP_BUILD_VERSION = 58;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
