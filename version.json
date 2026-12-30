@@ -1,7 +1,7 @@
 {
-  "versionCode": 65,
-  "versionName": "1.0.65",
+  "versionCode": 66,
+  "versionName": "1.0.66",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Précision & fluidité : recalibrage exact par phrase sur les longues invocations (Âyat al-Kursî, 3 protectrices, Sayyid al-Istighfâr...), zéro latence Tasbih au clic et correctifs d'interface."
+  "notes": "Interface Adhkar encore plus épurée (le compteur +1 automatique reste actif en arrière-plan) + 41 Duas, 16 Tasbih et 20 Adhkar en vraies voix humaines."
 }

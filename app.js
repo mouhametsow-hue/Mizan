@@ -12677,7 +12677,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v65)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v66)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -12686,7 +12686,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 65;
+  const APP_BUILD_VERSION = 66;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';

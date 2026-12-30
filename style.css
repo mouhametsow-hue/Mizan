@@ -5425,12 +5425,6 @@ input[type="number"]:focus {
   box-shadow: 0 5px 14px rgba(217, 119, 6, 0.28);
 }
 
-.adhkar-auto-hint {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
 .adhkar-list {
   display: flex;
   flex-direction: column;

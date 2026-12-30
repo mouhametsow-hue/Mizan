@@ -1,13 +1,13 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v65) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   1. CORE_CACHE (mizan-core-v66) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
  *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v4) : 92 fichiers audio locaux (~11,4 Mo : Adhan, sourates, 41 Duas, 16 Tasbih & 20 Adhkar voix humaines, voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v65';
+const CACHE_NAME = 'mizan-core-v66';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v4';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v2';
