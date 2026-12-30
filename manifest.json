@@ -50,7 +50,7 @@
     {
       "name": "Écouter le Coran",
       "short_name": "Coran",
-      "description": "Ouvrir le lecteur des 6 grands récitateurs",
+      "description": "Ouvrir le lecteur des 10 grands récitateurs",
       "url": "./index.html?view=quran",
       "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

@@ -168,14 +168,23 @@
     },
     {
       id: 'royaute-allah',
-      title: 'La royauté appartient à Allah',
+      title: 'La royauté appartient à Allah (Matin)',
       ar: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
       ph: 'Asbahnâ wa asbaha l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
-      fr: 'Nous voici entrés dans cette journée et la royauté appartient à Allah Seul, l\'Omnipotent.',
+      fr: 'Nous voici entrés dans le matin et la royauté appartient à Allah Seul, l\'Omnipotent.',
       target: 1,
       reciter: 'Cheikh Hamad Al-Durayhim',
       audio: './duas-audio/matin-royaute.mp3',
-      bounds: [35, 12518]
+      bounds: [35, 12518],
+      evening: {
+        title: 'Fin de Sourate Al-Baqarah (Protection de la nuit)',
+        ar: 'رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا، رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا، رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ، وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا، أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ',
+        ph: 'Rabbanâ lâ tu\'âkhidhnâ in nasînâ aw akhta\'nâ, Rabbanâ wa lâ tahmil \'alaynâ isran kamâ hamaltahu \'ala lladhîna min qablinâ, Rabbanâ wa lâ tuhammilnâ mâ lâ tâqata lanâ bih, wa\'fu \'annâ waghfir lanâ warhamnâ, Anta Mawlânâ fansurnâ \'ala l-qawmi l-kâfirîn.',
+        fr: 'Celui qui récite la fin d\'Al-Baqarah le soir, elle lui suffit comme protection toute la nuit (Sahîh al-Bukhârî).',
+        reciter: 'Cheikh Al-Minshawi',
+        audio: './duas-audio/pardon-allegement.mp3',
+        bounds: [93, 45379]
+      }
     },
     {
       id: 'sayyid-istighfar',
@@ -190,14 +199,22 @@
     },
     {
       id: 'bienfaits-gratitude',
-      title: 'Gratitude pour tous les bienfaits',
+      title: 'Gratitude pour tous les bienfaits (Matin)',
       ar: 'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
       ph: 'Allâhumma mâ asbaha bî min ni\'matin aw bi-ahadin min khalqika faminka wahdaka lâ sharîka lak, falaka l-hamdu wa laka sh-shukr.',
-      fr: 'Acquitte la reconnaissance due à Allah pour tous les bienfaits reçus dans la journée ou la nuit.',
+      fr: 'Acquitte la reconnaissance due à Allah pour tous les bienfaits reçus ce matin.',
       target: 1,
       reciter: 'Cheikh Hamad Al-Durayhim',
       audio: './dhikr-audio/bienfaits-gratitude.mp3',
-      bounds: [35, 8364]
+      bounds: [35, 8364],
+      evening: {
+        title: 'Sérénité et rappel de la nuit',
+        ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ الْوَاحِدُ الْقَهَّارُ، رَبُّ السَّمَاوَاتِ وَالْأَرْضِ وَمَا بَيْنَهُمَا الْعَزِيزُ الْغَفَّارُ',
+        ph: 'Lâ ilâha illa-llâhu l-Wâhidu l-Qahhâr, Rabbu s-samâwâti wa l-ardi wa mâ baynahuma l-\'Azîzu l-Ghaffâr.',
+        fr: 'Nulle divinité sauf Allah l\'Unique, Seigneur des cieux et de la terre, le Tout-Puissant, le Grand Pardonneur.',
+        audio: './duas-audio/nuit-reveil.mp3',
+        bounds: [35, 10712]
+      }
     },
     {
       id: 'sante-corps',
@@ -278,14 +295,22 @@
     },
     {
       id: 'fitra-islam',
-      title: 'Sur la saine nature de l\'Islam (Al-Fitrah)',
+      title: 'Sur la saine nature de l\'Islam (Matin)',
       ar: 'أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ',
       ph: 'Asbahnâ \'alâ fitrati l-islâm, wa \'alâ kalimati l-ikhlâs, wa \'alâ dîni Nabiyyinâ Muhammadin sallallâhu \'alayhi wa sallam, wa \'alâ millati abînâ Ibrâhîma hanîfan musliman wa mâ kâna mina l-mushrikîn.',
-      fr: 'Renouvelle l\'attachement à la foi pure, à la sincérité et à la voie prophétique.',
+      fr: 'Renouvelle dès le matin l\'attachement à la foi pure, à la sincérité et à la voie prophétique.',
       target: 1,
       reciter: 'Cheikh Hamad Al-Durayhim',
       audio: './dhikr-audio/fitra-islam.mp3',
-      bounds: [35, 18092]
+      bounds: [35, 18092],
+      evening: {
+        title: 'Confiance avant le sommeil (Soir)',
+        ar: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
+        ph: 'Bismika Allâhumma amûtu wa ahyâ.',
+        fr: 'C\'est en Ton Nom, ô Allah, que je m\'endors et que je me réveille : place la nuit sous la garde d\'Allah.',
+        audio: './duas-audio/avant-dormir.mp3',
+        bounds: [35, 2993]
+      }
     },
     {
       id: 'subhanallah-adada',
@@ -9833,6 +9858,8 @@
     }
   }
 
+  let lastCenteredQuranReciterId = null;
+
   function syncQuranReciterUI() {
     const curSurah = Math.max(1, Math.min(114, state.quran?.surah || 1));
     const rec = getActiveQuranReciter();
@@ -9850,11 +9877,17 @@
       dom.quranReciterActiveName.textContent = rec.name;
     }
     if (dom.quranReciterChips && dom.quranReciterChips.length) {
+      let activeChip = null;
       dom.quranReciterChips.forEach((chip) => {
         const isSelected = chip.dataset.reciterId === rec.id;
         chip.classList.toggle('active', isSelected);
         chip.setAttribute('aria-checked', String(isSelected));
+        if (isSelected) activeChip = chip;
       });
+      if (activeChip && currentView === 'quran' && currentQuranSubtab === 'recite' && lastCenteredQuranReciterId !== rec.id) {
+        lastCenteredQuranReciterId = rec.id;
+        try { activeChip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+      }
     }
     if (dom.quranSurahSpotlight) {
       dom.quranSurahSpotlight.classList.toggle('is-reciting', quranReciter.playing);
@@ -10105,7 +10138,7 @@
     if (!chosenSrc) {
       if (!navigator.onLine) {
         stopQuranRecitation(true);
-        showToast(`Sourate ${cleanNum} (${fr}) par ${rec.shortName} non téléchargée hors ligne. Al-Fâtiha est déjà hors ligne pour les 6 récitateurs (et 108–114 pour Al-Husary).`);
+        showToast(`Sourate ${cleanNum} (${fr}) par ${rec.shortName} non téléchargée hors ligne. Al-Fâtiha est déjà hors ligne pour les 10 récitateurs (et 108–114 pour Al-Husary).`);
         return;
       }
       chosenSrc = remoteUrls[0];
@@ -12726,7 +12759,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v67)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v68)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -12735,7 +12768,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 67;
+  const APP_BUILD_VERSION = 68;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -13002,7 +13035,7 @@
       });
     }
 
-    // Marque-page Coran (Wird), Récitation 6 Grands Récitateurs & Guide vocal sourate par sourate
+    // Marque-page Coran (Wird), Récitation 10 Grands Récitateurs & Guide vocal sourate par sourate
     if (dom.quranReciterChips && dom.quranReciterChips.length) {
       dom.quranReciterChips.forEach((chip) => {
         chip.addEventListener('click', () => {
