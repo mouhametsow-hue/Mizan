@@ -1,14 +1,14 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v63) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
- *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v3) : 75 fichiers audio locaux (~10,3 Mo : Adhan, sourates synchronisées, 41 Duas voix humaines & voix coach)
+ *   1. CORE_CACHE (mizan-core-v64) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v4) : 92 fichiers audio locaux (~11,4 Mo : Adhan, sourates, 41 Duas, 16 Tasbih & 20 Adhkar voix humaines, voix coach)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v63';
-const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v3';
+const CACHE_NAME = 'mizan-core-v64';
+const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v4';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v2';
 const QURAN_TIMINGS_CACHE = 'mizan-quran-timings-v1';
@@ -98,6 +98,23 @@ const AUDIO_BUNDLE_ASSETS = [
   './duas-audio/en-voiture.mp3',
   './duas-audio/pluie-benefique.mp3',
   './duas-audio/visite-malade.mp3',
+  './dhikr-audio/subhanallah.mp3',
+  './dhikr-audio/alhamdulillah.mp3',
+  './dhikr-audio/allahuakbar.mp3',
+  './dhikr-audio/tahlil.mp3',
+  './dhikr-audio/istighfar.mp3',
+  './dhikr-audio/istighfar-azim.mp3',
+  './dhikr-audio/salawat.mp3',
+  './dhikr-audio/subhanallah-bihamdih.mp3',
+  './dhikr-audio/kalimatayn.mp3',
+  './dhikr-audio/hawqalah.mp3',
+  './dhikr-audio/baqiyat.mp3',
+  './dhikr-audio/tahlil-complet.mp3',
+  './dhikr-audio/subhanallah-adada.mp3',
+  './dhikr-audio/bienfaits-gratitude.mp3',
+  './dhikr-audio/pardon-securite.mp3',
+  './dhikr-audio/fitra-islam.mp3',
+  './dhikr-audio/muawwidhat.mp3',
   './coach-audio/task-1.mp3',
   './coach-audio/task-2.mp3',
   './coach-audio/task-3.mp3',

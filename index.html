@@ -844,9 +844,23 @@
 
             <div class="tasbih-dhikr-strip" id="tasbih-dhikr-strip" role="group" aria-label="Choisir une formule de Dhikr"></div>
 
-            <div class="tasbih-phrase-box">
-              <p class="tasbih-ar" id="tasbih-ar" dir="rtl">سُبْحَانَ اللَّهِ</p>
-              <p class="tasbih-phonetic" id="tasbih-phonetic">SubhânAllâh · Gloire à Allah</p>
+            <div class="tasbih-phrase-box" id="tasbih-phrase-box">
+              <p class="tasbih-ar" id="tasbih-ar" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</p>
+              <p class="tasbih-phonetic" id="tasbih-phonetic">Soubhâna Llâh</p>
+              <p class="tasbih-fr" id="tasbih-fr">Gloire à Allah</p>
+              <div class="tasbih-audio-bar">
+                <button type="button" class="tasbih-audio-btn" id="btn-tasbih-listen" aria-pressed="false" aria-label="Écouter la récitation de ce dhikr en arabe">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                  <span id="btn-tasbih-listen-label">Écouter</span>
+                </button>
+                <button type="button" class="tasbih-voice-toggle" id="btn-tasbih-voice-tap" aria-pressed="false" aria-label="Activer la voix du Cheikh à chaque appui sur le compteur">
+                  <span aria-hidden="true">🎙</span>
+                  <span>Voix au clic</span>
+                </button>
+              </div>
             </div>
 
             <div class="tasbih-stage">
@@ -879,12 +893,23 @@
           <section class="settings-card adhkar-card" id="adhkar-card">
             <div class="prayer-card-head">
               <h2 class="section-heading">Adhkar guidés</h2>
-              <span class="prayer-progress-pill" id="adhkar-progress-pill">0 / 6</span>
+              <span class="prayer-progress-pill" id="adhkar-progress-pill">0 / 20</span>
             </div>
 
-            <div class="segmented-control" role="tablist" aria-label="Choisir Adhkar du matin ou du soir" style="margin-bottom: 12px;">
+            <div class="segmented-control" role="tablist" aria-label="Choisir Adhkar du matin ou du soir" style="margin-bottom: 10px;">
               <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-adhkar-period="morning">☀ Matin</button>
               <button type="button" class="seg-btn" role="tab" aria-selected="false" data-adhkar-period="evening">🌙 Soir</button>
+            </div>
+
+            <div class="adhkar-audio-bar" role="region" aria-label="Écoute guidée des Adhkar">
+              <button type="button" class="btn-small btn-primary adhkar-playall-btn" id="btn-adhkar-play-all" aria-pressed="false" aria-label="Écouter toute la série d'Adhkar en arabe">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span id="btn-adhkar-play-all-label">Tout écouter</span>
+              </button>
+              <span class="adhkar-auto-hint">+1 auto à la fin de l'écoute</span>
             </div>
 
             <div class="adhkar-list" id="adhkar-list" role="list"></div>

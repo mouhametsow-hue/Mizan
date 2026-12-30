@@ -24,7 +24,7 @@ const ROOT_FILES = [
   'privacy.html'
 ];
 
-const ASSET_DIRS = ['fonts', 'quran-audio', 'duas-audio', 'coach-audio'];
+const ASSET_DIRS = ['fonts', 'quran-audio', 'duas-audio', 'dhikr-audio', 'coach-audio'];
 
 function copyDirRecursive(src, dest) {
   fs.mkdirSync(dest, { recursive: true });

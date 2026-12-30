@@ -123,54 +123,244 @@
   ];
 
   // Checklist Adhkar authentiques Matin & Soir avec compteurs intégrés (100 % hors ligne)
+  // 20 Adhkar authentiques Matin & Soir guidés (100 % voix humaines douces · Arabe + Phonétique + Traduction + Compteur auto)
   const ADHKAR_ITEMS = [
     {
       id: 'kursi',
       title: 'Âyat al-Kursî (Verset du Trône)',
-      ar: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ...',
-      ph: 'Allâhou lâ ilâha illâ Houwa l-Hayyou l-Qayyoûm, lâ ta\'khoudhouhou sinatoun wa lâ nawm…',
-      fr: 'Protection divine jusqu\'au soir (ou jusqu\'au matin).',
-      target: 1
+      ar: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+      ph: 'Allâhu lâ ilâha illâ Huwa l-Hayyu l-Qayyûm, lâ ta\'khudhuhu sinatun wa lâ nawm, lahu mâ fi s-samâwâti wa mâ fi l-ard, man dha lladhî yashfa\'u \'indahu illâ bi-idhnih, ya\'lamu mâ bayna aydîhim wa mâ khalfahum, wa lâ yuhîtûna bishay\'in min \'ilmihi illâ bimâ shâ\', wasi\'a kursiyyuhu s-samâwâti wa l-ard, wa lâ ya\'ûduhu hifzuhumâ, wa Huwa l-\'Aliyyu l-\'Azîm.',
+      fr: 'Protection divine continue jusqu\'au soir (ou jusqu\'au matin).',
+      target: 1,
+      reciter: 'Cheikh Al-Minshawi',
+      audio: './duas-audio/ayat-kursi.mp3',
+      bounds: [35, 60902]
     },
     {
       id: 'muawwidhat',
       title: 'Sourates Al-Ikhlâs, Al-Falaq & An-Nâs',
-      ar: 'قُلْ هُوَ اللَّهُ أَحَدٌ · قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ · قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
-      ph: 'Qoul houwa Llâhou Ahad · Qoul a\'oûdhou bi-Rabbi l-falaq · Qoul a\'oûdhou bi-Rabbi n-nâs',
-      fr: 'Réciter 3 fois chacune : suffit contre tout mal.',
-      target: 3
+      ar: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ، قُلْ هُوَ اللَّهُ أَحَدٌ، اللَّهُ الصَّمَدُ، لَمْ يَلِدْ وَلَمْ يُولَدْ، وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ. بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ، قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ، مِن شَرِّ مَا خَلَقَ، وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ، وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ، وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ. بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ، قُلْ أَعُوذُ بِرَبِّ النَّاسِ، مَلِكِ النَّاسِ، إِلَٰهِ النَّاسِ، مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ، الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ، مِنَ الْجِنَّةِ وَالنَّاسِ',
+      ph: 'Bismillâhi r-Rahmâni r-Rahîm, Qul Huwa Llâhu Ahad, Allâhu s-Samad, lam yalid wa lam yûlad, wa lam yakun lahu kufuwan ahad. Bismillâhi r-Rahmâni r-Rahîm, Qul a\'ûdhu bi-Rabbi l-falaq, min sharri mâ khalaq, wa min sharri ghâsiqin idhâ waqab, wa min sharri n-naffâthâti fi l-\'uqad, wa min sharri hâsidin idhâ hasad. Bismillâhi r-Rahmâni r-Rahîm, Qul a\'ûdhu bi-Rabbi n-nâs, Maliki n-nâs, Ilâhi n-nâs, min sharri l-waswâsi l-khannâs, alladhî yuwaswisu fî sudûri n-nâs, mina l-jinnati wa n-nâs.',
+      fr: 'Réciter 3 fois chacune : suffit comme protection contre tout mal.',
+      target: 3,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/muawwidhat.mp3',
+      bounds: [35, 79980]
+    },
+    {
+      id: 'matin-soir-entree',
+      title: 'Entrée dans le matin',
+      ar: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+      ph: 'Allâhumma bika asbahnâ, wa bika amsaynâ, wa bika nahyâ, wa bika namûtu, wa ilayka n-nushûr.',
+      fr: 'Ô Allah, c\'est par Toi que nous entrons dans le matin, que nous vivons et vers Toi est la résurrection.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/matin-confiance.mp3',
+      bounds: [35, 7985],
+      evening: {
+        title: 'Entrée dans le soir',
+        ar: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ',
+        ph: 'Allâhumma bika amsaynâ, wa bika asbahnâ, wa bika nahyâ, wa bika namûtu, wa ilayka l-masîr.',
+        fr: 'Ô Allah, c\'est par Toi que nous entrons dans le soir, que nous vivons et vers Toi est le retour.',
+        audio: './duas-audio/soir-serenite.mp3',
+        bounds: [35, 7220]
+      }
+    },
+    {
+      id: 'royaute-allah',
+      title: 'La royauté appartient à Allah',
+      ar: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+      ph: 'Asbahnâ wa asbaha l-mulku lillâh, wa l-hamdu lillâh, lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
+      fr: 'Nous voici entrés dans cette journée et la royauté appartient à Allah Seul, l\'Omnipotent.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/matin-royaute.mp3',
+      bounds: [35, 12518]
+    },
+    {
+      id: 'sayyid-istighfar',
+      title: 'Maîtresse du pardon (Sayyid al-Istighfâr)',
+      ar: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      ph: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
+      fr: 'La plus noble demande de pardon, promesse de miséricorde et du Paradis avec conviction.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/sayyid-istighfar.mp3',
+      bounds: [35, 19591]
+    },
+    {
+      id: 'bienfaits-gratitude',
+      title: 'Gratitude pour tous les bienfaits',
+      ar: 'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+      ph: 'Allâhumma mâ asbaha bî min ni\'matin aw bi-ahadin min khalqika faminka wahdaka lâ sharîka lak, falaka l-hamdu wa laka sh-shukr.',
+      fr: 'Acquitte la reconnaissance due à Allah pour tous les bienfaits reçus dans la journée ou la nuit.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/bienfaits-gratitude.mp3',
+      bounds: [35, 8364]
+    },
+    {
+      id: 'sante-corps',
+      title: 'Santé du corps, de l\'ouïe et de la vue',
+      ar: 'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ',
+      ph: 'Allâhumma \'âfinî fî badanî, Allâhumma \'âfinî fî sam\'î, Allâhumma \'âfinî fî basarî, lâ ilâha illâ Ant. Allâhumma innî a\'ûdhu bika mina l-kufri wa l-faqr, wa a\'ûdhu bika min \'adhâbi l-qabr, lâ ilâha illâ Ant.',
+      fr: 'Demande la préservation du corps, des sens, de la dignité et de la foi (3 fois).',
+      target: 3,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/sante-corps.mp3',
+      bounds: [35, 18659]
+    },
+    {
+      id: 'hasbiyallah',
+      title: 'Allah me suffit (Sérénité face aux soucis)',
+      ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+      ph: 'Hasbiyallâhu lâ ilâha illâ Huwa, \'alayhi tawakkaltu wa Huwa Rabbu l-\'Arshi l-\'Azîm.',
+      fr: 'Allah me suffit contre tout ce qui me préoccupe ici-bas et dans l\'au-delà (7 fois).',
+      target: 7,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/hasbiyallah.mp3',
+      bounds: [35, 6850]
+    },
+    {
+      id: 'pardon-securite',
+      title: 'Pardon et sauvegarde totale (Al-\'Afwa wa l-\'Âfiyah)',
+      ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي، وَعَنْ يَمِينِي وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي',
+      ph: 'Allâhumma innî as\'aluka l-\'afwa wa l-\'âfiyata fi d-dunyâ wa l-âkhirah, Allâhumma innî as\'aluka l-\'afwa wa l-\'âfiyata fî dînî wa dunyâya wa ahlî wa mâlî, Allâhumma stur \'awrâtî wa âmin raw\'âtî, Allâhumma hfaznî min bayni yadayya wa min khalfî, wa \'an yamînî wa \'an shimâlî, wa min fawqî, wa a\'ûdhu bi-\'azamatika an ughtâla min tahtî.',
+      fr: 'Le Prophète ﷺ ne délaissait jamais cette invocation matin et soir : protection de la foi, de la famille, des biens et sécurité de toutes parts.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/pardon-securite.mp3',
+      bounds: [35, 26897]
+    },
+    {
+      id: 'protection-ame',
+      title: 'Protection de l\'âme contre soi-même et Satan',
+      ar: 'اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءًا أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ',
+      ph: 'Allâhumma \'âlima l-ghaybi wa sh-shahâdah, fâtira s-samâwâti wa l-ard, Rabba kulli shay\'in wa malîkah, ash-hadu an lâ ilâha illâ Ant, a\'ûdhu bika min sharri nafsî, wa min sharri sh-shaytâni wa shirkih, wa an aqtarifa \'alâ nafsî sû\'an aw ajurrahu ilâ muslim.',
+      fr: 'Préserve des tentations, des mauvaises impulsions et des pièges de Satan.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/protection-ame.mp3',
+      bounds: [35, 21749]
     },
     {
       id: 'bismillah-shield',
       title: 'Bouclier contre tout mal',
       ar: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
-      ph: 'Bismi Llâhi lladhî lâ yadourrou ma\'a smihi chay\'oun fî l-ardi wa lâ fî s-samâ\'i wa Houwa s-Samî\'ou l-\'Alîm',
-      fr: 'Au nom d\'Allah avec Lequel rien sur terre ni au ciel ne nuit.',
-      target: 3
+      ph: 'Bismillâhi lladhî lâ yadurru ma\'a smihi shay\'un fi l-ardi wa lâ fi s-samâ\'i wa Huwa s-Samî\'u l-\'Alîm.',
+      fr: 'Au nom d\'Allah avec Lequel rien sur terre ni au ciel ne peut nuire (3 fois).',
+      target: 3,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/protection-matin-soir.mp3',
+      bounds: [35, 7651]
     },
     {
       id: 'raditu',
-      title: 'Satisfaction envers Allah',
-      ar: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا',
-      ph: 'Radîtou bi-Llâhi Rabban, wa bi-l-islâmi dînan, wa bi-Mouhammadin ﷺ nabiyyâ',
-      fr: 'J\'agrée Allah comme Seigneur, l\'Islam comme religion et Muhammad ﷺ comme Prophète.',
-      target: 3
+      title: 'Satisfaction envers Allah et l\'Islam',
+      ar: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',
+      ph: 'Radîtu billâhi Rabban, wa bil-islâmi dînan, wa bi-Muhammadin sallallâhu \'alayhi wa sallama nabiyyâ.',
+      fr: 'J\'agrée Allah comme Seigneur, l\'Islam comme religion et Muhammad ﷺ comme Prophète (3 fois).',
+      target: 3,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/satisfaction-allah.mp3',
+      bounds: [35, 8519]
     },
     {
-      id: 'hasbiyallah',
-      title: 'Sérénité face aux soucis',
-      ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
-      ph: 'Hasbiya Llâhou lâ ilâha illâ Houwa, \'alayhi tawakkaltou wa Houwa Rabbou l-\'archi l-\'azîm',
-      fr: 'Allah me suffit ; c\'est en Lui que je place ma confiance (7 fois).',
-      target: 7
+      id: 'secours-affaires',
+      title: 'Secours pour toutes ses affaires (Yâ Hayyu Yâ Qayyûm)',
+      ar: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ',
+      ph: 'Yâ Hayyu yâ Qayyûm, birahmatika astaghîth, aslih lî sha\'nî kullah, wa lâ takilnî ilâ nafsî tarfata \'ayn.',
+      fr: 'Confie l\'organisation, le travail et chaque décision du jour au secours parfait d\'Allah.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/secours-gestion.mp3',
+      bounds: [35, 10976]
+    },
+    {
+      id: 'fitra-islam',
+      title: 'Sur la saine nature de l\'Islam (Al-Fitrah)',
+      ar: 'أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ',
+      ph: 'Asbahnâ \'alâ fitrati l-islâm, wa \'alâ kalimati l-ikhlâs, wa \'alâ dîni Nabiyyinâ Muhammadin sallallâhu \'alayhi wa sallam, wa \'alâ millati abînâ Ibrâhîma hanîfan musliman wa mâ kâna mina l-mushrikîn.',
+      fr: 'Renouvelle l\'attachement à la foi pure, à la sincérité et à la voie prophétique.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/fitra-islam.mp3',
+      bounds: [35, 18092]
+    },
+    {
+      id: 'subhanallah-adada',
+      title: 'Glorification multipliée (3 fois)',
+      ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ',
+      ph: 'Subhânallâhi wa bihamdih, \'adada khalqih, wa ridâ nafsih, wa zinata \'arshih, wa midâda kalimâtih.',
+      fr: 'Gloire et louange à Allah autant de fois qu\'Il a de créatures, selon Sa satisfaction, le poids de Son Trône et l\'encre de Ses paroles.',
+      target: 3,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/subhanallah-adada.mp3',
+      bounds: [35, 9321]
+    },
+    {
+      id: 'tahlil-10',
+      title: 'Unicité d\'Allah (Tahlîl complet)',
+      ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+      ph: 'Lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr.',
+      fr: 'Rempart spirituel et récompense immense lorsqu\'il est récité 10 fois.',
+      target: 10,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/tahlil-complet.mp3',
+      bounds: [35, 9664]
+    },
+    {
+      id: 'matin-rizq-soir-protection',
+      title: 'Science utile & Subsistance licite (Matin)',
+      ar: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+      ph: 'Allâhumma innî as\'aluka \'ilman nâfi\'â, wa rizqan tayyibâ, wa \'amalan mutaqabbalâ.',
+      fr: 'Ô Allah, je Te demande une science utile, une subsistance licite et des œuvres agréées.',
+      target: 1,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/rizq-fajr.mp3',
+      bounds: [35, 7113],
+      evening: {
+        title: 'Refuge par les paroles parfaites d\'Allah (Soir)',
+        ar: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+        ph: 'A\'ûdhu bikalimâti llâhi t-tâmmâti min sharri mâ khalaq.',
+        fr: 'Je cherche refuge auprès des paroles parfaites d\'Allah contre le mal de tout ce qu\'Il a créé (3 fois le soir).',
+        target: 3,
+        audio: './duas-audio/protection-lieu.mp3',
+        bounds: [35, 5509]
+      }
     },
     {
       id: 'subhanallah-bihamdih',
       title: 'Louange & Purification',
       ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
-      ph: 'Soubhâna Llâhi wa bi-hamdih',
-      fr: 'Gloire et louange à Allah (efface les fautes et apaise le cœur).',
-      target: 33
+      ph: 'Subhânallâhi wa bihamdih.',
+      fr: 'Gloire et louange à Allah : efface les fautes et apaise profondément le cœur.',
+      target: 33,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/subhanallah-bihamdih.mp3',
+      bounds: [35, 2737]
+    },
+    {
+      id: 'istighfar-jour',
+      title: 'Demande de pardon & Repentir',
+      ar: 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
+      ph: 'Astaghfirullâha wa atûbu ilayh.',
+      fr: 'Je demande pardon à Allah et je me repens à Lui : allège le cœur et ouvre les portes de la baraka.',
+      target: 10,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/istighfar.mp3',
+      bounds: [35, 3295]
+    },
+    {
+      id: 'salawat-10',
+      title: 'Prière sur le Prophète ﷺ (10 fois)',
+      ar: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+      ph: 'Allâhumma salli wa sallim \'alâ Nabiyyinâ Muhammad.',
+      fr: 'Qu\'Allah prie et accorde la paix sur notre Prophète Muhammad ﷺ : attire Son intercession et dix bénédictions par récitation.',
+      target: 10,
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/salawat.mp3',
+      bounds: [35, 3698]
     }
   ];
   let modalSubtasks = [];            // Sous-tâches en cours d'édition dans la modale
@@ -181,43 +371,167 @@
   let undoPayload = null;      // Sauvegarde temporaire pour annuler une suppression
   let activeReminderIds = new Set();
 
-  // Formules de Dhikr pour le compteur Tasbih tactile (100 % hors ligne)
+  // 16 Formules authentiques de Dhikr pour le compteur Tasbih tactile (100 % hors ligne · vraies voix humaines)
   const TASBIH_PRESETS = [
     {
       id: 'subhanallah',
       short: 'SubhânAllâh',
       ar: 'سُبْحَانَ اللَّهِ',
-      phonetic: 'SubhânAllâh · Gloire à Allah'
+      ph: 'Subhânallâh',
+      fr: 'Gloire à Allah',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/subhanallah.mp3',
+      bounds: [35, 1573]
     },
     {
       id: 'alhamdulillah',
       short: 'Al-Hamdulillâh',
       ar: 'الْحَمْدُ لِلَّهِ',
-      phonetic: 'Al-Hamdulillâh · Louange à Allah'
+      ph: 'Al-hamdu lillâh',
+      fr: 'Louange à Allah',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/alhamdulillah.mp3',
+      bounds: [35, 1350]
     },
     {
       id: 'allahuakbar',
       short: 'Allâhu Akbar',
       ar: 'اللَّهُ أَكْبَرُ',
-      phonetic: 'Allâhu Akbar · Allah est le Plus Grand'
+      ph: 'Allâhu Akbar',
+      fr: 'Allah est le Plus Grand',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/allahuakbar.mp3',
+      bounds: [35, 1472]
     },
     {
       id: 'tahlil',
       short: 'Tahlîl',
       ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ',
-      phonetic: 'Lâ ilâha illa-llâh · Nulle divinité digne d\'adoration sauf Allah'
+      ph: 'Lâ ilâha illa-llâh',
+      fr: 'Nulle divinité digne d\'adoration sauf Allah',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/tahlil.mp3',
+      bounds: [35, 2352]
     },
     {
       id: 'istighfar',
       short: 'Istighfâr',
-      ar: 'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ',
-      phonetic: 'Astaghfirullâha l-\'Azîm · Je demande pardon à Allah l\'Immense'
+      ar: 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
+      ph: 'Astaghfirullâha wa atûbu ilayh',
+      fr: 'Je demande pardon à Allah et je me repens à Lui',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/istighfar.mp3',
+      bounds: [35, 3295]
     },
     {
       id: 'salawat',
       short: 'Salawât',
       ar: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
-      phonetic: 'Allâhumma salli wa sallim \'alâ Nabiyyinâ Muhammad · Paix et bénédictions sur le Prophète ﷺ'
+      ph: 'Allâhumma salli wa sallim \'alâ Nabiyyinâ Muhammad',
+      fr: 'Paix et bénédictions sur notre Prophète Muhammad ﷺ',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/salawat.mp3',
+      bounds: [35, 3698]
+    },
+    {
+      id: 'subhanallah-bihamdih',
+      short: 'SubhânAllâh wa bihamdih',
+      ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+      ph: 'Subhânallâhi wa bihamdih',
+      fr: 'Gloire et louange à Allah',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/subhanallah-bihamdih.mp3',
+      bounds: [35, 2737]
+    },
+    {
+      id: 'kalimatayn',
+      short: 'Les 2 paroles (Mizan)',
+      ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',
+      ph: 'Subhânallâhi wa bihamdih, Subhânallâhi l-\'Azîm',
+      fr: 'Légères sur la langue, lourdes sur la Balance (Al-Mîzân)',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/kalimatayn.mp3',
+      bounds: [35, 5410]
+    },
+    {
+      id: 'hawqalah',
+      short: 'Hawqalah',
+      ar: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+      ph: 'Lâ hawla wa lâ quwwata illâ billâh',
+      fr: 'Il n\'y a de force ni de puissance qu\'en Allah (Trésor du Paradis)',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/hawqalah.mp3',
+      bounds: [35, 3891]
+    },
+    {
+      id: 'baqiyat',
+      short: 'Al-Bâqiyât as-Sâlihât',
+      ar: 'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+      ph: 'Subhânallâh, wa l-hamdu lillâh, wa lâ ilâha illa-llâh, wa-llâhu Akbar, wa lâ hawla wa lâ quwwata illâ billâh',
+      fr: 'Les bonnes œuvres durables les plus aimées d\'Allah',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/baqiyat.mp3',
+      bounds: [35, 10802]
+    },
+    {
+      id: 'istighfar-azim',
+      short: 'Grand Istighfâr',
+      ar: 'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ',
+      ph: 'Astaghfirullâha l-\'Azîma lladhî lâ ilâha illâ Huwa l-Hayya l-Qayyûma wa atûbu ilayh',
+      fr: 'Je demande pardon à Allah l\'Immense, le Vivant, le Subsistant, et je me repens à Lui',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/istighfar-azim.mp3',
+      bounds: [35, 7629]
+    },
+    {
+      id: 'tahlil-complet',
+      short: 'Tahlîl complet',
+      ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+      ph: 'Lâ ilâha illa-llâhu wahdahu lâ sharîka lah, lahu l-mulku wa lahu l-hamdu wa Huwa \'alâ kulli shay\'in qadîr',
+      fr: 'Unicité parfaite : à Lui la royauté, la louange et Il est Omnipotent',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/tahlil-complet.mp3',
+      bounds: [35, 9664]
+    },
+    {
+      id: 'subhanallah-adada',
+      short: 'Louange multipliée',
+      ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ',
+      ph: 'Subhânallâhi wa bihamdih, \'adada khalqih, wa ridâ nafsih, wa zinata \'arshih, wa midâda kalimâtih',
+      fr: 'Gloire et louange à Allah autant que Ses créatures, Sa satisfaction et Son Trône',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './dhikr-audio/subhanallah-adada.mp3',
+      bounds: [35, 9321]
+    },
+    {
+      id: 'younous',
+      short: 'Dhikr de Younous',
+      ar: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+      ph: 'Lâ ilâha illâ Anta subhânaka innî kuntu mina z-zâlimîn',
+      fr: 'Nulle divinité sauf Toi, Gloire à Toi ! J\'ai été parmi les injustes',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/detresse-younous.mp3',
+      bounds: [35, 6295]
+    },
+    {
+      id: 'hasbiyallah',
+      short: 'Hasbiyallâh',
+      ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+      ph: 'Hasbiyallâhu lâ ilâha illâ Huwa, \'alayhi tawakkaltu wa Huwa Rabbu l-\'Arshi l-\'Azîm',
+      fr: 'Allah me suffit, en Lui je place ma confiance',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/hasbiyallah.mp3',
+      bounds: [35, 6850]
+    },
+    {
+      id: 'kaffarat',
+      short: 'Kaffârat al-Majlis',
+      ar: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ',
+      ph: 'Subhânaka Allâhumma wa bihamdik, ash-hadu an lâ ilâha illâ Ant, astaghfiruka wa atûbu ilayk',
+      fr: 'Gloire et louange à Toi ô Allah, je Te demande pardon et je me repens à Toi',
+      reciter: 'Cheikh Hamad Al-Durayhim',
+      audio: './duas-audio/pardon-assemblee.mp3',
+      bounds: [35, 8937]
     }
   ];
 
@@ -977,6 +1291,8 @@
 
     adhkarProgressPill: document.getElementById('adhkar-progress-pill'),
     adhkarPeriodBtns: document.querySelectorAll('[data-adhkar-period]'),
+    btnAdhkarPlayAll: document.getElementById('btn-adhkar-play-all'),
+    btnAdhkarPlayAllLabel: document.getElementById('btn-adhkar-play-all-label'),
     adhkarList: document.getElementById('adhkar-list'),
     btnAdhkarReset: document.getElementById('btn-adhkar-reset'),
 
@@ -1068,8 +1384,13 @@
 
     tasbihTotalToday: document.getElementById('tasbih-total-today'),
     tasbihDhikrStrip: document.getElementById('tasbih-dhikr-strip'),
+    tasbihPhraseBox: document.getElementById('tasbih-phrase-box'),
     tasbihAr: document.getElementById('tasbih-ar'),
     tasbihPhonetic: document.getElementById('tasbih-phonetic'),
+    tasbihFr: document.getElementById('tasbih-fr'),
+    btnTasbihListen: document.getElementById('btn-tasbih-listen'),
+    btnTasbihListenLabel: document.getElementById('btn-tasbih-listen-label'),
+    btnTasbihVoiceTap: document.getElementById('btn-tasbih-voice-tap'),
     btnTasbihTap: document.getElementById('btn-tasbih-tap'),
     tasbihRingFill: document.getElementById('tasbih-ring-fill'),
     tasbihCount: document.getElementById('tasbih-count'),
@@ -1453,6 +1774,7 @@
       count: 0,
       target: 33,
       totalToday: 0,
+      voiceOnTap: false,
       lastDate: formatDateKey()
     };
   }
@@ -1473,6 +1795,7 @@
       count,
       target,
       totalToday,
+      voiceOnTap: Boolean(raw.voiceOnTap),
       lastDate: todayKey
     };
   }
@@ -7977,16 +8300,59 @@
     return TASBIH_PRESETS.find((p) => p.id === state.tasbih?.dhikrId) || TASBIH_PRESETS[0];
   }
 
+  let renderedTasbihPhraseId = null;
+
   function renderTasbih() {
     if (!dom.tasbihDhikrStrip || !state.tasbih) return;
     const t = state.tasbih;
     const preset = getActiveTasbihPreset();
 
     dom.tasbihTotalToday.textContent = `Aujourd'hui : ${t.totalToday || 0}`;
-    dom.tasbihAr.textContent = preset.ar;
-    dom.tasbihPhonetic.textContent = preset.phonetic;
+
+    // Ne reconstruit les spans dorés que lorsqu'on change de formule (évite de couper l'illumination pendant les appuis rapides)
+    if (renderedTasbihPhraseId !== preset.id || !duaSync.nodesByScope.tasbih.has(preset.id)) {
+      renderedTasbihPhraseId = preset.id;
+      const arWordSpans = [];
+      dom.tasbihAr.innerHTML = '';
+      const arTokens = String(preset.ar || '').trim().split(/\s+/).filter(Boolean);
+      arTokens.forEach((tok, idx) => {
+        const sp = document.createElement('span');
+        sp.className = 'quran-word dua-word';
+        sp.textContent = tok;
+        dom.tasbihAr.appendChild(sp);
+        if (idx < arTokens.length - 1) dom.tasbihAr.appendChild(document.createTextNode(' '));
+        arWordSpans.push(sp);
+      });
+
+      const phWordSpans = [];
+      dom.tasbihPhonetic.innerHTML = '';
+      const phText = adaptTransliterationToFrench(preset.ph || preset.phonetic || '');
+      const phTokens = phText.split(/\s+/).filter(Boolean);
+      phTokens.forEach((ptok, idx) => {
+        const sp = document.createElement('span');
+        sp.className = 'quran-ph-word dua-ph-word';
+        sp.textContent = ptok;
+        dom.tasbihPhonetic.appendChild(sp);
+        if (idx < phTokens.length - 1) dom.tasbihPhonetic.appendChild(document.createTextNode(' '));
+        phWordSpans.push(sp);
+      });
+
+      if (dom.tasbihFr) {
+        dom.tasbihFr.textContent = preset.fr || '';
+      }
+
+      duaSync.nodesByScope.tasbih.clear();
+      duaSync.nodesByScope.tasbih.set(preset.id, { arWords: arWordSpans, phWords: phWordSpans });
+    }
+
     dom.tasbihCount.textContent = String(t.count || 0);
     dom.tasbihTargetLabel.textContent = t.target > 0 ? `/ ${t.target}` : 'Libre';
+
+    if (dom.btnTasbihVoiceTap) {
+      const voiceOn = Boolean(t.voiceOnTap);
+      dom.btnTasbihVoiceTap.classList.toggle('is-active', voiceOn);
+      dom.btnTasbihVoiceTap.setAttribute('aria-pressed', String(voiceOn));
+    }
 
     const circumference = 2 * Math.PI * 62; // 389.56
     const ratio = t.target > 0
@@ -8013,6 +8379,9 @@
       chip.textContent = item.short;
       chip.addEventListener('click', () => {
         if (state.tasbih.dhikrId === item.id) return;
+        if (duaSpeech.active && duaSpeech.mode === 'tasbih') {
+          stopDuaSpeech(true);
+        }
         state.tasbih.dhikrId = item.id;
         state.tasbih.count = 0;
         saveState();
@@ -8021,6 +8390,8 @@
       });
       dom.tasbihDhikrStrip.appendChild(chip);
     }
+
+    syncDuaSpeechHighlightUI();
   }
 
   function tapTasbih(fxOrigin = null) {
@@ -8044,13 +8415,17 @@
 
     const preset = getActiveTasbihPreset();
     const isMilestone = t.target > 0 && t.count === t.target;
+    const speakOnTap = Boolean(t.voiceOnTap && state.settings.soundEnabled && !adhanPlayer.playing);
+
     if (isMilestone) {
-      playCompletionSparkle();
+      if (speakOnTap) speakActiveTasbih(true);
+      else playCompletionSparkle();
       triggerVibration([24, 45, 34]);
       if (fxOrigin) launchParticles(fxOrigin.x, fxOrigin.y, true);
       showToast(`Ma sha Allah ! ${t.target} × ${preset.short} accomplis.`);
     } else {
-      playTasbihBeadClick();
+      if (speakOnTap) speakActiveTasbih(true);
+      else playTasbihBeadClick();
       triggerVibration(14);
     }
   }
@@ -8088,13 +8463,15 @@
     showToast('Copie non disponible sur ce navigateur.');
   }
 
-  /* ---------- Lecteur vocal arabe doux & calme pour les Duas (malvoyants, 100 % hors ligne) ---------- */
+  /* ---------- Lecteur vocal arabe doux & calme unifié (Duas, Tasbih & Adhkar · 100 % hors ligne) ---------- */
   const duaSpeech = {
     active: false,
+    mode: 'dua', // 'dua' | 'tasbih' | 'adhkar'
     token: 0,
     audioEl: null,
     blobCache: {},
     currentDuaId: null,
+    currentAudioBounds: null,
     currentPart: null,
     isPlayAll: false,
     statusText: ''
@@ -8160,38 +8537,82 @@
   }
 
   function syncDuaSpeechHighlightUI() {
-    if (dom.btnDuaStop) dom.btnDuaStop.hidden = !duaSpeech.active;
+    const isDuaMode = duaSpeech.active && duaSpeech.mode === 'dua';
+    const isTasbihMode = duaSpeech.active && duaSpeech.mode === 'tasbih';
+    const isAdhkarMode = duaSpeech.active && duaSpeech.mode === 'adhkar';
+
+    if (dom.btnDuaStop) dom.btnDuaStop.hidden = !isDuaMode;
     if (dom.btnDuaPlayAllLabel) {
-      dom.btnDuaPlayAllLabel.textContent = duaSpeech.active && duaSpeech.isPlayAll
+      dom.btnDuaPlayAllLabel.textContent = isDuaMode && duaSpeech.isPlayAll
         ? 'Récitation en cours...'
         : 'Tout écouter (Arabe)';
     }
     if (dom.duaSpeechStatus) {
-      dom.duaSpeechStatus.hidden = !duaSpeech.active || !duaSpeech.statusText;
-      dom.duaSpeechStatus.textContent = duaSpeech.statusText;
+      dom.duaSpeechStatus.hidden = !isDuaMode || !duaSpeech.statusText;
+      dom.duaSpeechStatus.textContent = isDuaMode ? duaSpeech.statusText : '';
     }
 
-    if (!dom.duasList) return;
-    dom.duasList.querySelectorAll('.dua-card').forEach((card) => {
-      const duaId = card.dataset.duaId;
-      const isCurrent = duaSpeech.active && duaSpeech.currentDuaId === duaId;
-      card.classList.toggle('is-reading', isCurrent);
+    if (dom.duasList) {
+      dom.duasList.querySelectorAll('.dua-card').forEach((card) => {
+        const duaId = card.dataset.duaId;
+        const isCurrent = isDuaMode && duaSpeech.currentDuaId === duaId;
+        card.classList.toggle('is-reading', isCurrent);
 
-      card.querySelectorAll('[data-speech-part]').forEach((seg) => {
-        seg.classList.toggle('is-speaking-segment', isCurrent && seg.dataset.speechPart === 'arabic');
+        card.querySelectorAll('[data-speech-part]').forEach((seg) => {
+          seg.classList.toggle('is-speaking-segment', isCurrent && seg.dataset.speechPart === 'arabic');
+        });
+
+        const btn = card.querySelector('.btn-dua-listen');
+        if (btn) {
+          btn.classList.toggle('is-speaking', isCurrent);
+          btn.setAttribute('aria-pressed', String(isCurrent));
+          const label = btn.dataset.duaTitle || 'ce dua';
+          btn.setAttribute('aria-label', isCurrent ? `Arrêter la récitation de « ${label} »` : `Écouter « ${label} » en arabe`);
+          btn.innerHTML = isCurrent
+            ? '<span class="adhan-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Arrêter la récitation</span>'
+            : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Écouter en arabe</span>';
+        }
       });
+    }
 
-      const btn = card.querySelector('.btn-dua-listen');
-      if (btn) {
-        btn.classList.toggle('is-speaking', isCurrent);
-        btn.setAttribute('aria-pressed', String(isCurrent));
-        const label = btn.dataset.duaTitle || 'ce dua';
-        btn.setAttribute('aria-label', isCurrent ? `Arrêter la récitation de « ${label} »` : `Écouter « ${label} » en arabe`);
-        btn.innerHTML = isCurrent
-          ? '<span class="adhan-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Arrêter la récitation</span>'
-          : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Écouter en arabe</span>';
+    // Tasbih UI sync
+    const activeTasbihId = state?.tasbih?.dhikrId;
+    const isTasbihPlaying = Boolean(isTasbihMode && activeTasbihId && duaSpeech.currentDuaId === activeTasbihId);
+    if (dom.tasbihPhraseBox) {
+      dom.tasbihPhraseBox.classList.toggle('is-reading', isTasbihPlaying);
+    }
+    if (dom.btnTasbihListen) {
+      dom.btnTasbihListen.classList.toggle('is-speaking', isTasbihPlaying);
+      dom.btnTasbihListen.setAttribute('aria-pressed', String(isTasbihPlaying));
+      if (dom.btnTasbihListenLabel) {
+        dom.btnTasbihListenLabel.textContent = isTasbihPlaying ? 'Arrêter' : 'Écouter';
       }
-    });
+    }
+
+    // Adhkar UI sync
+    if (dom.btnAdhkarPlayAll) {
+      const playAllAdhkar = Boolean(isAdhkarMode && duaSpeech.isPlayAll);
+      dom.btnAdhkarPlayAll.classList.toggle('is-speaking', playAllAdhkar);
+      dom.btnAdhkarPlayAll.setAttribute('aria-pressed', String(playAllAdhkar));
+      if (dom.btnAdhkarPlayAllLabel) {
+        dom.btnAdhkarPlayAllLabel.textContent = playAllAdhkar ? 'Arrêter la série' : 'Tout écouter';
+      }
+    }
+    if (dom.adhkarList) {
+      dom.adhkarList.querySelectorAll('.adhkar-item').forEach((row) => {
+        const aId = row.dataset.adhkarId;
+        const isCurrent = isAdhkarMode && duaSpeech.currentDuaId === aId;
+        row.classList.toggle('is-reading', isCurrent);
+        const btn = row.querySelector('.adhkar-listen-btn');
+        if (btn) {
+          btn.classList.toggle('is-speaking', isCurrent);
+          btn.setAttribute('aria-pressed', String(isCurrent));
+          btn.innerHTML = isCurrent
+            ? '<span class="adhan-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Stop</span>'
+            : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg><span>Écouter</span>';
+        }
+      });
+    }
   }
 
   function updateDuaMediaSession(dua) {
@@ -8262,8 +8683,12 @@
 
   const duaSync = {
     rafId: null,
-    activeDuaId: null,
-    nodesById: new Map(), // duaId -> { arWords: [], phWords: [] }
+    activeKey: null,
+    nodesByScope: {
+      dua: new Map(),
+      tasbih: new Map(),
+      adhkar: new Map()
+    },
     arTimeline: null,
     phTimeline: null,
     lastArIdx: -1,
@@ -8300,7 +8725,7 @@
     });
   }
 
-  function clearDuaWordHighlight(duaId = null) {
+  function clearDuaWordHighlight(scope = null, itemId = null) {
     const clearEntry = (entry) => {
       if (!entry) return;
       for (const sp of entry.arWords) {
@@ -8312,10 +8737,12 @@
         sp.style.removeProperty('--word-prog');
       }
     };
-    if (duaId) {
-      clearEntry(duaSync.nodesById.get(duaId));
+    if (scope && itemId && duaSync.nodesByScope[scope]) {
+      clearEntry(duaSync.nodesByScope[scope].get(itemId));
+    } else if (scope && duaSync.nodesByScope[scope]) {
+      duaSync.nodesByScope[scope].forEach(clearEntry);
     } else {
-      duaSync.nodesById.forEach(clearEntry);
+      Object.values(duaSync.nodesByScope).forEach((map) => map.forEach(clearEntry));
     }
     duaSync.lastArIdx = -1;
     duaSync.lastArProg = -1;
@@ -8328,7 +8755,7 @@
       cancelAnimationFrame(duaSync.rafId);
       duaSync.rafId = null;
     }
-    duaSync.activeDuaId = null;
+    duaSync.activeKey = null;
     duaSync.arTimeline = null;
     duaSync.phTimeline = null;
   }
@@ -8370,19 +8797,22 @@
   }
 
   function updateDuaWordHighlight() {
-    const duaId = duaSpeech.currentDuaId;
+    const scope = duaSpeech.mode || 'dua';
+    const itemId = duaSpeech.currentDuaId;
     const audio = duaSpeech.audioEl;
-    if (!duaSpeech.active || !duaId || !audio) return;
-    const entry = duaSync.nodesById.get(duaId);
+    if (!duaSpeech.active || !itemId || !audio) return;
+    const scopeMap = duaSync.nodesByScope[scope];
+    const entry = scopeMap ? scopeMap.get(itemId) : null;
     if (!entry) return;
 
-    if (duaSync.activeDuaId !== duaId || !duaSync.arTimeline) {
+    const activeKey = `${scope}:${itemId}`;
+    if (duaSync.activeKey !== activeKey || !duaSync.arTimeline) {
       const durMs = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
-      const bounds = DUA_AUDIO_BOUNDS[duaId];
-      const startMs = bounds ? bounds[0] : 180;
-      const endMs = bounds ? bounds[1] : (durMs > 600 ? durMs - 300 : 4000);
+      const bounds = duaSpeech.currentAudioBounds || (scope === 'dua' ? DUA_AUDIO_BOUNDS[itemId] : null);
+      const startMs = bounds ? bounds[0] : 35;
+      const endMs = bounds ? bounds[1] : (durMs > 500 ? durMs - 100 : 3000);
       if (!bounds && durMs <= 0) return;
-      duaSync.activeDuaId = duaId;
+      duaSync.activeKey = activeKey;
       duaSync.arTimeline = buildDuaWordTimeline(entry.arWords, startMs, endMs, true);
       duaSync.phTimeline = buildDuaWordTimeline(entry.phWords, startMs, endMs, false);
       duaSync.lastArIdx = -1;
@@ -8404,7 +8834,11 @@
         duaSync.rafId = null;
         return;
       }
-      if (!document.hidden && currentView === 'spiritual' && currentSpiritualSubtab === 'duas') {
+      const modeMatchesTab =
+        (duaSpeech.mode === 'dua' && currentSpiritualSubtab === 'duas') ||
+        (duaSpeech.mode === 'tasbih' && currentSpiritualSubtab === 'tasbih') ||
+        (duaSpeech.mode === 'adhkar' && currentSpiritualSubtab === 'adhkar');
+      if (!document.hidden && currentView === 'spiritual' && modeMatchesTab) {
         updateDuaWordHighlight();
       }
       duaSync.rafId = requestAnimationFrame(tick);
@@ -8417,6 +8851,7 @@
     duaSpeech.token += 1;
     duaSpeech.active = false;
     duaSpeech.currentDuaId = null;
+    duaSpeech.currentAudioBounds = null;
     duaSpeech.currentPart = null;
     duaSpeech.isPlayAll = false;
     duaSpeech.statusText = '';
@@ -8443,21 +8878,25 @@
     }
   }
 
-  async function resolveDuaAudioUrl(duaId) {
-    const src = `./duas-audio/${duaId}.mp3`;
-    if (duaSpeech.blobCache[duaId]) return duaSpeech.blobCache[duaId];
+  async function resolveSpiritualAudioUrl(srcPath) {
+    if (!srcPath) return '';
+    if (duaSpeech.blobCache[srcPath]) return duaSpeech.blobCache[srcPath];
     try {
-      const resp = await fetch(src);
+      const resp = await fetch(srcPath);
       if (resp.ok) {
         const blob = await resp.blob();
         const url = URL.createObjectURL(blob);
-        duaSpeech.blobCache[duaId] = url;
+        duaSpeech.blobCache[srcPath] = url;
         return url;
       }
     } catch (_) {
       // Secours direct par chemin relatif si ouvert en file://
     }
-    return src;
+    return srcPath;
+  }
+
+  async function resolveDuaAudioUrl(duaId) {
+    return resolveSpiritualAudioUrl(`./duas-audio/${duaId}.mp3`);
   }
 
   /** Secours synthèse vocale arabe uniquement si le fichier MP3 local ne peut pas être lu. */
@@ -8467,7 +8906,7 @@
       return;
     }
     const arVoice = findArabicSpeechVoice(false);
-    const utter = new SpeechSynthesisUtterance(arVoice ? dua.arabic : dua.phonetic);
+    const utter = new SpeechSynthesisUtterance(arVoice ? (dua.arabic || dua.ar || '') : (dua.phonetic || dua.ph || ''));
     if (arVoice) {
       utter.voice = arVoice;
       utter.lang = arVoice.lang || 'ar-EG';
@@ -8508,6 +8947,7 @@
       : 1;
 
     duaSpeech.active = true;
+    duaSpeech.mode = 'dua';
     duaSpeech.isPlayAll = isPlayAll;
     triggerVibration(16);
 
@@ -8524,6 +8964,7 @@
       stopDuaSyncLoop();
       clearDuaWordHighlight();
       duaSpeech.currentDuaId = dua.id;
+      duaSpeech.currentAudioBounds = DUA_AUDIO_BOUNDS[dua.id] || null;
       duaSpeech.currentPart = 'arabic';
       duaSpeech.statusText = `${prefixLabel}Récitation en arabe · ${dua.title}`;
       syncDuaSpeechHighlightUI();
@@ -8585,7 +9026,7 @@
   }
 
   function speakSingleDua(dua) {
-    if (duaSpeech.active && !duaSpeech.isPlayAll && duaSpeech.currentDuaId === dua.id) {
+    if (duaSpeech.active && duaSpeech.mode === 'dua' && !duaSpeech.isPlayAll && duaSpeech.currentDuaId === dua.id) {
       stopDuaSpeech();
       return;
     }
@@ -8593,12 +9034,202 @@
   }
 
   function speakAllFilteredDuas() {
-    if (duaSpeech.active && duaSpeech.isPlayAll) {
+    if (duaSpeech.active && duaSpeech.mode === 'dua' && duaSpeech.isPlayAll) {
       stopDuaSpeech();
       return;
     }
     const list = getFilteredDuas();
     speakDuaList(list, true);
+  }
+
+  /** Récite la formule Tasbih active par la vraie voix du Cheikh avec illumination dorée mot par mot. */
+  async function speakActiveTasbih(forceRestart = false) {
+    const preset = getActiveTasbihPreset();
+    if (!preset || !preset.audio) return;
+    if (!forceRestart && duaSpeech.active && duaSpeech.mode === 'tasbih' && duaSpeech.currentDuaId === preset.id) {
+      stopDuaSpeech();
+      return;
+    }
+    if (adhanPlayer.playing) {
+      if (!forceRestart) showToast('L\'Adhan est en cours de lecture.');
+      return;
+    }
+    if (!state.settings.soundEnabled) {
+      if (!forceRestart) showToast('Activez « Son des rappels » dans Réglages pour écouter le Tasbih.');
+      return;
+    }
+
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranRecitation(true);
+    ensureAudioContext();
+
+    const token = duaSpeech.token;
+    const baseRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+      ? Number(state.settings.duaSpeechRate)
+      : 1;
+
+    duaSpeech.active = true;
+    duaSpeech.mode = 'tasbih';
+    duaSpeech.isPlayAll = false;
+    duaSpeech.currentDuaId = preset.id;
+    duaSpeech.currentAudioBounds = preset.bounds || null;
+    duaSpeech.currentPart = 'arabic';
+    syncDuaSpeechHighlightUI();
+    if (!forceRestart) triggerVibration(14);
+
+    const audioUrl = await resolveSpiritualAudioUrl(preset.audio);
+    if (duaSpeech.token !== token || adhanPlayer.playing) return;
+
+    const audio = new Audio(audioUrl);
+    audio.preload = 'auto';
+    audio.playbackRate = baseRate;
+    if ('preservesPitch' in audio) audio.preservesPitch = true;
+    else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+    duaSpeech.audioEl = audio;
+
+    let finished = false;
+    const onDone = () => {
+      if (finished || duaSpeech.token !== token) return;
+      finished = true;
+      stopDuaSpeech(true);
+    };
+
+    audio.addEventListener('ended', onDone);
+    audio.addEventListener('error', () => {
+      if (finished || duaSpeech.token !== token) return;
+      finished = true;
+      playDuaFallbackTTS(preset, baseRate, token, onDone);
+    });
+
+    try {
+      await audio.play();
+      updateDuaMediaSession({ title: preset.short, reciter: preset.reciter, categoryLabel: 'Tasbih & Dhikr' });
+      startDuaSyncLoop();
+    } catch (_) {
+      if (!finished && duaSpeech.token === token) {
+        finished = true;
+        stopDuaSpeech(true);
+      }
+    }
+  }
+
+  /** Récite un ou plusieurs Adhkar Matin/Soir par la vraie voix du Cheikh et valide automatiquement +1 sur le compteur à la fin. */
+  function speakAdhkarList(items, isPlayAll = false) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    if (adhanPlayer.playing) {
+      showToast('L\'Adhan est en cours de lecture.');
+      return;
+    }
+    if (!state.settings.soundEnabled) {
+      showToast('Activez « Son des rappels » dans Réglages pour écouter les Adhkar.');
+      return;
+    }
+
+    stopAmbientSound();
+    stopDuaSpeech(true);
+    stopQuranRecitation(true);
+    ensureAudioContext();
+
+    const token = duaSpeech.token;
+    const periodAtStart = currentAdhkarPeriod;
+    const baseRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+      ? Number(state.settings.duaSpeechRate)
+      : 1;
+
+    duaSpeech.active = true;
+    duaSpeech.mode = 'adhkar';
+    duaSpeech.isPlayAll = isPlayAll;
+    triggerVibration(16);
+
+    const playAt = async (idx) => {
+      if (duaSpeech.token !== token || adhanPlayer.playing) return;
+      if (idx >= items.length) {
+        stopDuaSpeech(true);
+        if (isPlayAll) showToast(`Écoute des Adhkar du ${periodAtStart === 'morning' ? 'matin' : 'soir'} terminée.`);
+        return;
+      }
+
+      const rawItem = items[idx];
+      const item = resolveAdhkarEntry(rawItem, periodAtStart);
+      stopDuaSyncLoop();
+      clearDuaWordHighlight();
+      duaSpeech.currentDuaId = item.id;
+      duaSpeech.currentAudioBounds = item.bounds || null;
+      duaSpeech.currentPart = 'arabic';
+      syncDuaSpeechHighlightUI();
+
+      if (isPlayAll) {
+        const rowEl = document.getElementById(`adhkar-item-${item.id}`);
+        if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      const advanceNext = (completedNaturally) => {
+        if (duaSpeech.token !== token) return;
+        if (completedNaturally) {
+          incrementAdhkarCountAfterAudio(rawItem, periodAtStart);
+        }
+        setTimeout(() => playAt(idx + 1), isPlayAll ? 950 : 90);
+      };
+
+      const audioUrl = await resolveSpiritualAudioUrl(item.audio);
+      if (duaSpeech.token !== token || adhanPlayer.playing) return;
+
+      const audio = new Audio(audioUrl);
+      audio.preload = 'auto';
+      audio.playbackRate = baseRate;
+      if ('preservesPitch' in audio) audio.preservesPitch = true;
+      else if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+      duaSpeech.audioEl = audio;
+
+      let finishedThis = false;
+      const finishTrack = () => {
+        if (finishedThis || duaSpeech.token !== token) return;
+        finishedThis = true;
+        try { audio.pause(); } catch (_) {}
+        advanceNext(true);
+      };
+
+      audio.addEventListener('ended', finishTrack);
+      audio.addEventListener('error', () => {
+        if (duaSpeech.token !== token || finishedThis) return;
+        finishedThis = true;
+        playDuaFallbackTTS(item, baseRate, token, () => advanceNext(true));
+      });
+
+      try {
+        await audio.play();
+        updateDuaMediaSession({
+          title: item.title,
+          reciter: item.reciter,
+          categoryLabel: periodAtStart === 'morning' ? 'Adhkar du matin' : 'Adhkar du soir'
+        });
+        startDuaSyncLoop();
+      } catch (_) {
+        if (duaSpeech.token === token && !finishedThis) {
+          finishedThis = true;
+          playDuaFallbackTTS(item, baseRate, token, () => advanceNext(true));
+        }
+      }
+    };
+
+    playAt(0);
+  }
+
+  function speakSingleAdhkar(item) {
+    if (duaSpeech.active && duaSpeech.mode === 'adhkar' && !duaSpeech.isPlayAll && duaSpeech.currentDuaId === item.id) {
+      stopDuaSpeech();
+      return;
+    }
+    speakAdhkarList([item], false);
+  }
+
+  function speakAllAdhkar() {
+    if (duaSpeech.active && duaSpeech.mode === 'adhkar' && duaSpeech.isPlayAll) {
+      stopDuaSpeech();
+      return;
+    }
+    speakAdhkarList(ADHKAR_ITEMS, true);
   }
 
   function renderDuas() {
@@ -8609,14 +9240,16 @@
     const filtered = getFilteredDuas();
 
     dom.duasList.innerHTML = '';
-    duaSync.nodesById.clear();
-    duaSync.activeDuaId = null;
-    duaSync.arTimeline = null;
-    duaSync.phTimeline = null;
-    duaSync.lastArIdx = -1;
-    duaSync.lastArProg = -1;
-    duaSync.lastPhIdx = -1;
-    duaSync.lastPhProg = -1;
+    duaSync.nodesByScope.dua.clear();
+    if (duaSpeech.mode === 'dua') {
+      duaSync.activeKey = null;
+      duaSync.arTimeline = null;
+      duaSync.phTimeline = null;
+      duaSync.lastArIdx = -1;
+      duaSync.lastArProg = -1;
+      duaSync.lastPhIdx = -1;
+      duaSync.lastPhProg = -1;
+    }
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'duas-empty';
@@ -8714,7 +9347,7 @@
         phWordSpans.push(sp);
       });
 
-      duaSync.nodesById.set(dua.id, { arWords: arWordSpans, phWords: phWordSpans });
+      duaSync.nodesByScope.dua.set(dua.id, { arWords: arWordSpans, phWords: phWordSpans });
 
       const frenchEl = document.createElement('p');
       frenchEl.className = 'dua-french';
@@ -10692,6 +11325,72 @@
     }
   }
 
+  function resolveAdhkarEntry(rawItem, period = currentAdhkarPeriod) {
+    if (period === 'evening' && rawItem && rawItem.evening) {
+      return { ...rawItem, ...rawItem.evening, id: rawItem.id };
+    }
+    return rawItem;
+  }
+
+  function updateAdhkarRowCounterUI(itemId, period = currentAdhkarPeriod) {
+    if (period !== currentAdhkarPeriod || !dom.adhkarList) return;
+    const rawItem = ADHKAR_ITEMS.find((it) => it.id === itemId);
+    if (!rawItem) return;
+    const item = resolveAdhkarEntry(rawItem, period);
+    const periodMap = state.adhkar[period] || {};
+    const cur = Math.min(item.target, periodMap[item.id] || 0);
+    const isDone = cur >= item.target;
+
+    const row = document.getElementById(`adhkar-item-${item.id}`);
+    if (row) {
+      row.classList.toggle('is-done', isDone);
+      const tapBtn = row.querySelector('.adhkar-tap-btn');
+      if (tapBtn) {
+        tapBtn.textContent = isDone ? `✓ ${item.target}/${item.target}` : `${cur} / ${item.target}`;
+        tapBtn.setAttribute('aria-label', `${item.title} : ${cur} sur ${item.target}`);
+      }
+    }
+
+    if (dom.adhkarProgressPill) {
+      let doneCount = 0;
+      for (const raw of ADHKAR_ITEMS) {
+        const res = resolveAdhkarEntry(raw, period);
+        if ((periodMap[raw.id] || 0) >= res.target) doneCount++;
+      }
+      dom.adhkarProgressPill.textContent = `${doneCount} / ${ADHKAR_ITEMS.length}`;
+    }
+  }
+
+  function incrementAdhkarCountAfterAudio(rawItem, period = currentAdhkarPeriod) {
+    const todayKey = formatDateKey();
+    if (state.adhkar.lastDate !== todayKey) {
+      state.adhkar = createDefaultAdhkarState();
+    }
+    const item = resolveAdhkarEntry(rawItem, period);
+    const map = state.adhkar[period];
+    const cur = map[item.id] || 0;
+    if (cur >= item.target) return;
+
+    map[item.id] = cur + 1;
+    saveState();
+    updateAdhkarRowCounterUI(item.id, period);
+
+    const allDone = ADHKAR_ITEMS.every((it) => {
+      const r = resolveAdhkarEntry(it, period);
+      return (map[it.id] || 0) >= r.target;
+    });
+    if (allDone && map[item.id] === item.target) {
+      playCompletionSparkle();
+      triggerVibration([24, 45, 34]);
+      showToast(`Ma sha Allah ! Tous les Adhkar du ${period === 'morning' ? 'matin' : 'soir'} sont terminés.`);
+    } else if (map[item.id] === item.target) {
+      playCompletionSparkle();
+      triggerVibration(18);
+    } else {
+      triggerVibration(10);
+    }
+  }
+
   function renderAdhkar() {
     if (!dom.adhkarList || !state.adhkar) return;
     const todayKey = formatDateKey();
@@ -10708,26 +11407,61 @@
 
     let doneCount = 0;
     dom.adhkarList.innerHTML = '';
+    duaSync.nodesByScope.adhkar.clear();
+    if (duaSpeech.mode === 'adhkar') {
+      duaSync.activeKey = null;
+      duaSync.arTimeline = null;
+      duaSync.phTimeline = null;
+      duaSync.lastArIdx = -1;
+      duaSync.lastArProg = -1;
+      duaSync.lastPhIdx = -1;
+      duaSync.lastPhProg = -1;
+    }
+
     const fragment = document.createDocumentFragment();
 
-    for (const item of ADHKAR_ITEMS) {
+    for (const rawItem of ADHKAR_ITEMS) {
+      const item = resolveAdhkarEntry(rawItem, currentAdhkarPeriod);
       const cur = Math.min(item.target, periodMap[item.id] || 0);
       const isDone = cur >= item.target;
       if (isDone) doneCount++;
 
       const row = document.createElement('article');
       row.className = `adhkar-item${isDone ? ' is-done' : ''}`;
+      row.id = `adhkar-item-${item.id}`;
+      row.dataset.adhkarId = item.id;
       row.setAttribute('role', 'listitem');
 
       const arEl = document.createElement('p');
       arEl.className = 'adhkar-ar';
       arEl.setAttribute('dir', 'rtl');
       arEl.setAttribute('lang', 'ar');
-      arEl.textContent = item.ar;
+      const arWordSpans = [];
+      const arTokens = String(item.ar || '').trim().split(/\s+/).filter(Boolean);
+      arTokens.forEach((tok, idx) => {
+        const sp = document.createElement('span');
+        sp.className = 'quran-word dua-word';
+        sp.textContent = tok;
+        arEl.appendChild(sp);
+        if (idx < arTokens.length - 1) arEl.appendChild(document.createTextNode(' '));
+        arWordSpans.push(sp);
+      });
 
       const phEl = document.createElement('p');
       phEl.className = 'adhkar-ph';
-      phEl.textContent = item.ph || '';
+      const phWordSpans = [];
+      const phText = adaptTransliterationToFrench(item.ph || '');
+      const phTokens = phText.split(/\s+/).filter(Boolean);
+      phTokens.forEach((ptok, idx) => {
+        const sp = document.createElement('span');
+        sp.className = 'quran-ph-word dua-ph-word';
+        sp.textContent = ptok;
+        phEl.appendChild(sp);
+        if (idx < phTokens.length - 1) phEl.appendChild(document.createTextNode(' '));
+        phWordSpans.push(sp);
+      });
+
+      duaSync.nodesByScope.adhkar.set(item.id, { arWords: arWordSpans, phWords: phWordSpans });
 
       const frEl = document.createElement('p');
       frEl.className = 'adhkar-fr';
@@ -10740,6 +11474,17 @@
       titleEl.className = 'adhkar-title';
       titleEl.textContent = item.title;
 
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'adhkar-row-actions';
+
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.className = 'adhkar-listen-btn';
+      listenBtn.setAttribute('aria-pressed', 'false');
+      listenBtn.setAttribute('aria-label', `Écouter « ${item.title} » en arabe`);
+      listenBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg><span>Écouter</span>';
+      listenBtn.addEventListener('click', () => speakSingleAdhkar(rawItem));
+
       const tapBtn = document.createElement('button');
       tapBtn.type = 'button';
       tapBtn.className = 'adhkar-tap-btn';
@@ -10747,10 +11492,11 @@
       tapBtn.setAttribute('aria-label', `${item.title} : ${cur} sur ${item.target}`);
       tapBtn.addEventListener('click', () => {
         const rect = tapBtn.getBoundingClientRect();
-        tapAdhkarItem(item, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+        tapAdhkarItem(rawItem, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       });
 
-      bottom.append(titleEl, tapBtn);
+      actionsWrap.append(listenBtn, tapBtn);
+      bottom.append(titleEl, actionsWrap);
       if (item.ph) row.append(arEl, phEl, frEl, bottom);
       else row.append(arEl, frEl, bottom);
       fragment.appendChild(row);
@@ -10760,29 +11506,34 @@
     if (dom.adhkarProgressPill) {
       dom.adhkarProgressPill.textContent = `${doneCount} / ${ADHKAR_ITEMS.length}`;
     }
+    syncDuaSpeechHighlightUI();
   }
 
-  function tapAdhkarItem(item, fxOrigin = null) {
+  function tapAdhkarItem(rawItem, fxOrigin = null) {
     ensureAudioContext();
     const todayKey = formatDateKey();
     if (state.adhkar.lastDate !== todayKey) {
       state.adhkar = createDefaultAdhkarState();
     }
+    const item = resolveAdhkarEntry(rawItem, currentAdhkarPeriod);
     const map = state.adhkar[currentAdhkarPeriod];
     const cur = map[item.id] || 0;
     if (cur >= item.target) {
       map[item.id] = 0;
       saveState();
-      renderAdhkar();
+      updateAdhkarRowCounterUI(item.id, currentAdhkarPeriod);
       triggerVibration(10);
       return;
     }
 
     map[item.id] = cur + 1;
     saveState();
-    renderAdhkar();
+    updateAdhkarRowCounterUI(item.id, currentAdhkarPeriod);
 
-    const allDone = ADHKAR_ITEMS.every((it) => (map[it.id] || 0) >= it.target);
+    const allDone = ADHKAR_ITEMS.every((it) => {
+      const r = resolveAdhkarEntry(it, currentAdhkarPeriod);
+      return (map[it.id] || 0) >= r.target;
+    });
     if (allDone && map[item.id] === item.target) {
       playCompletionSparkle();
       triggerVibration([24, 45, 34]);
@@ -11841,7 +12592,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 75 audio · v63)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v64)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -11850,7 +12601,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 63;
+  const APP_BUILD_VERSION = 64;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -12326,10 +13077,18 @@
     }
     dom.adhkarPeriodBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        currentAdhkarPeriod = btn.dataset.adhkarPeriod === 'evening' ? 'evening' : 'morning';
+        const nextPeriod = btn.dataset.adhkarPeriod === 'evening' ? 'evening' : 'morning';
+        if (nextPeriod === currentAdhkarPeriod) return;
+        if (duaSpeech.active && duaSpeech.mode === 'adhkar') {
+          stopDuaSpeech(true);
+        }
+        currentAdhkarPeriod = nextPeriod;
         renderAdhkar();
       });
     });
+    if (dom.btnAdhkarPlayAll) {
+      dom.btnAdhkarPlayAll.addEventListener('click', speakAllAdhkar);
+    }
     if (dom.btnAdhkarReset) {
       dom.btnAdhkarReset.addEventListener('click', resetAdhkarPeriod);
     }
@@ -12656,6 +13415,20 @@
     });
     if (dom.btnTasbihReset) {
       dom.btnTasbihReset.addEventListener('click', resetTasbih);
+    }
+    if (dom.btnTasbihListen) {
+      dom.btnTasbihListen.addEventListener('click', () => speakActiveTasbih(false));
+    }
+    if (dom.btnTasbihVoiceTap) {
+      dom.btnTasbihVoiceTap.addEventListener('click', () => {
+        state.tasbih.voiceOnTap = !state.tasbih.voiceOnTap;
+        saveState();
+        renderTasbih();
+        triggerVibration(12);
+        showToast(state.tasbih.voiceOnTap
+          ? 'Voix du Cheikh activée à chaque appui sur le Tasbih.'
+          : 'Mode clic silencieux / perle rétabli.');
+      });
     }
 
     // Bibliothèque complète de Duas (lecture vocale malvoyants + recherche + filtres)

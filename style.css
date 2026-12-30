@@ -3528,26 +3528,96 @@ input[type="number"]:focus {
 
 .tasbih-phrase-box {
   text-align: center;
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-radius: 16px;
   background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.tasbih-phrase-box.is-reading {
+  border-color: rgba(201, 155, 59, 0.62);
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.06), rgba(201, 155, 59, 0.07));
+  box-shadow: 0 8px 24px rgba(13, 115, 98, 0.12), 0 0 0 2px rgba(201, 155, 59, 0.20);
+}
+
+[data-theme="dark"] .tasbih-phrase-box.is-reading {
+  border-color: rgba(229, 191, 106, 0.56);
+  background: linear-gradient(135deg, rgba(16, 152, 114, 0.14), rgba(229, 191, 106, 0.09));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), 0 0 18px rgba(229, 191, 106, 0.14);
 }
 
 .tasbih-ar {
   margin: 0;
   font-family: var(--font-arabic);
-  font-size: 1.72rem;
+  font-size: 1.62rem;
   font-weight: 700;
-  line-height: 1.72;
+  line-height: 1.92;
   color: var(--text);
 }
 
 .tasbih-phonetic {
+  margin: 3px 0 0;
+  font-size: 0.87rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.52;
+  color: var(--accent, #0D7362);
+}
+
+[data-theme="dark"] .tasbih-phonetic {
+  color: #84D9BE;
+}
+
+.tasbih-fr {
   margin: 4px 0 0;
-  font-size: 0.81rem;
-  font-weight: 600;
+  font-size: 0.80rem;
+  font-weight: 500;
+  line-height: 1.42;
   color: var(--text-secondary);
+}
+
+.tasbih-audio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.tasbih-audio-btn,
+.tasbih-voice-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.77rem;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.tasbih-audio-btn:hover,
+.tasbih-voice-toggle:hover {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.tasbih-audio-btn.is-speaking {
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.14), rgba(201, 155, 59, 0.18));
+  border-color: rgba(201, 155, 59, 0.65);
+  color: var(--text);
+}
+
+.tasbih-voice-toggle.is-active {
+  background: var(--success-bg);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: var(--success);
 }
 
 .tasbih-stage {
@@ -5333,6 +5403,32 @@ input[type="number"]:focus {
 }
 
 /* Checklist Adhkar Matin & Soir guidée */
+.adhkar-audio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.adhkar-playall-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adhkar-playall-btn.is-speaking {
+  background: linear-gradient(135deg, #B45309, #D97706);
+  box-shadow: 0 5px 14px rgba(217, 119, 6, 0.28);
+}
+
+.adhkar-auto-hint {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .adhkar-list {
   display: flex;
   flex-direction: column;
@@ -5348,13 +5444,27 @@ input[type="number"]:focus {
   flex-direction: column;
   gap: 8px;
   content-visibility: auto;
-  contain-intrinsic-size: auto 150px;
-  transition: border-color 0.16s ease, opacity 0.16s ease;
+  contain-intrinsic-size: auto 165px;
+  transition: border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.18s ease;
 }
 
 .adhkar-item.is-done {
   border-color: rgba(16, 185, 129, 0.42);
-  opacity: 0.74;
+  opacity: 0.78;
+}
+
+.adhkar-item.is-reading {
+  content-visibility: visible;
+  opacity: 1;
+  border-color: rgba(201, 155, 59, 0.65);
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.06), rgba(201, 155, 59, 0.07));
+  box-shadow: 0 8px 24px rgba(13, 115, 98, 0.12), 0 0 0 2px rgba(201, 155, 59, 0.22);
+}
+
+[data-theme="dark"] .adhkar-item.is-reading {
+  border-color: rgba(229, 191, 106, 0.56);
+  background: linear-gradient(135deg, rgba(16, 152, 114, 0.14), rgba(229, 191, 106, 0.09));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), 0 0 20px rgba(229, 191, 106, 0.15);
 }
 
 .adhkar-ar {
@@ -5392,14 +5502,50 @@ input[type="number"]:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-top: 2px;
+  flex-wrap: wrap;
 }
 
 .adhkar-title {
   font-size: 0.78rem;
   font-weight: 750;
   color: var(--text-muted);
+  flex: 1 1 130px;
+}
+
+.adhkar-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.adhkar-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: var(--radius-full);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.adhkar-listen-btn:hover {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.adhkar-listen-btn.is-speaking {
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.14), rgba(201, 155, 59, 0.2));
+  border-color: rgba(201, 155, 59, 0.65);
+  color: var(--text);
 }
 
 .adhkar-tap-btn {

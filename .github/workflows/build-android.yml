@@ -18,6 +18,7 @@ on:
       - 'fonts/**'
       - 'quran-audio/**'
       - 'duas-audio/**'
+      - 'dhikr-audio/**'
       - 'coach-audio/**'
       - 'quran-verses-short.json'
       - 'quran-timings-short.json'
