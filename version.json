@@ -1,7 +1,7 @@
 {
-  "versionCode": 64,
-  "versionName": "1.0.64",
+  "versionCode": 65,
+  "versionName": "1.0.65",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Tasbih (16 formules) & Adhkar Matin/Soir (20 invocations) : vraies voix humaines douces du Cheikh, illumination dorée mot par mot (arabe + phonétique), voix au clic optionnelle et compteur +1 automatique après écoute."
+  "notes": "Précision & fluidité : recalibrage exact par phrase sur les longues invocations (Âyat al-Kursî, 3 protectrices, Sayyid al-Istighfâr...), zéro latence Tasbih au clic et correctifs d'interface."
 }

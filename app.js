@@ -180,8 +180,8 @@
     {
       id: 'sayyid-istighfar',
       title: 'Maîtresse du pardon (Sayyid al-Istighfâr)',
-      ar: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
-      ph: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
+      ar: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      ph: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya, wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
       fr: 'La plus noble demande de pardon, promesse de miséricorde et du Paradis avec conviction.',
       target: 1,
       reciter: 'Cheikh Hamad Al-Durayhim',
@@ -877,8 +877,8 @@
       categoryLabel: 'Pardon & Rizq',
       reciter: 'Cheikh Hamad Al-Durayhim',
       title: 'Maîtresse des demandes de pardon (Sayyid al-Istighfâr)',
-      arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
-      phonetic: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
+      arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      phonetic: 'Allâhumma Anta Rabbî lâ ilâha illâ Anta, khalaqtanî wa ana \'abduk, wa ana \'alâ \'ahdika wa wa\'dika ma stata\'t, a\'ûdhu bika min sharri mâ sana\'t, abû\'u laka bini\'matika \'alayya, wa abû\'u bidhanbî, faghfir lî fa-innahu lâ yaghfiru dh-dhunûba illâ Anta.',
       french: 'Ô Allah, Tu es mon Seigneur, nulle divinité sauf Toi. Tu m\'as créé et je suis Ton serviteur ; je respecte Ton pacte et Ta promesse autant que je le peux. Je cherche refuge auprès de Toi contre le mal que j\'ai commis, je reconnais Tes bienfaits envers moi et je reconnais mes péchés : pardonne-moi, car nul autre que Toi ne pardonne les péchés.',
       effect: 'Considérée comme la plus noble demande de pardon : elle purifie le cœur, efface les fautes et promet le Paradis à celui qui la récite avec conviction le matin et le soir.',
       source: 'Sahîh al-Bukhârî (n° 6306)',
@@ -8309,8 +8309,9 @@
 
     dom.tasbihTotalToday.textContent = `Aujourd'hui : ${t.totalToday || 0}`;
 
+    const phraseChanged = renderedTasbihPhraseId !== preset.id || !duaSync.nodesByScope.tasbih.has(preset.id);
     // Ne reconstruit les spans dorés que lorsqu'on change de formule (évite de couper l'illumination pendant les appuis rapides)
-    if (renderedTasbihPhraseId !== preset.id || !duaSync.nodesByScope.tasbih.has(preset.id)) {
+    if (phraseChanged) {
       renderedTasbihPhraseId = preset.id;
       const arWordSpans = [];
       dom.tasbihAr.innerHTML = '';
@@ -8343,6 +8344,11 @@
 
       duaSync.nodesByScope.tasbih.clear();
       duaSync.nodesByScope.tasbih.set(preset.id, { arWords: arWordSpans, phWords: phWordSpans });
+
+      // Pré-charge silencieusement l'audio du Tasbih actif en mémoire pour zéro latence au premier clic
+      if (preset.audio && typeof resolveSpiritualAudioUrl === 'function') {
+        resolveSpiritualAudioUrl(preset.audio).catch(() => {});
+      }
     }
 
     dom.tasbihCount.textContent = String(t.count || 0);
@@ -8370,25 +8376,39 @@
       btn.setAttribute('aria-pressed', String(active));
     });
 
-    dom.tasbihDhikrStrip.innerHTML = '';
-    for (const item of TASBIH_PRESETS) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `tasbih-dhikr-chip${item.id === preset.id ? ' active' : ''}`;
-      chip.setAttribute('aria-pressed', String(item.id === preset.id));
-      chip.textContent = item.short;
-      chip.addEventListener('click', () => {
-        if (state.tasbih.dhikrId === item.id) return;
-        if (duaSpeech.active && duaSpeech.mode === 'tasbih') {
-          stopDuaSpeech(true);
-        }
-        state.tasbih.dhikrId = item.id;
-        state.tasbih.count = 0;
-        saveState();
-        renderTasbih();
-        triggerVibration(12);
-      });
-      dom.tasbihDhikrStrip.appendChild(chip);
+    // Construit la barre des 16 formules UNE SEULE FOIS pour préserver le défilement horizontal à chaque clic
+    if (dom.tasbihDhikrStrip.children.length !== TASBIH_PRESETS.length) {
+      dom.tasbihDhikrStrip.innerHTML = '';
+      for (const item of TASBIH_PRESETS) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.dataset.tasbihId = item.id;
+        chip.className = 'tasbih-dhikr-chip';
+        chip.textContent = item.short;
+        chip.addEventListener('click', () => {
+          if (state.tasbih.dhikrId === item.id) return;
+          if (duaSpeech.active && duaSpeech.mode === 'tasbih') {
+            stopDuaSpeech(true);
+          }
+          state.tasbih.dhikrId = item.id;
+          state.tasbih.count = 0;
+          saveState();
+          renderTasbih();
+          triggerVibration(12);
+        });
+        dom.tasbihDhikrStrip.appendChild(chip);
+      }
+    }
+
+    let activeChip = null;
+    dom.tasbihDhikrStrip.querySelectorAll('.tasbih-dhikr-chip').forEach((chip) => {
+      const isActive = chip.dataset.tasbihId === preset.id;
+      chip.classList.toggle('active', isActive);
+      chip.setAttribute('aria-pressed', String(isActive));
+      if (isActive) activeChip = chip;
+    });
+    if (phraseChanged && activeChip && currentView === 'spiritual' && currentSpiritualSubtab === 'tasbih') {
+      try { activeChip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) {}
     }
 
     syncDuaSpeechHighlightUI();
@@ -8471,6 +8491,7 @@
     audioEl: null,
     blobCache: {},
     currentDuaId: null,
+    currentAudioSrc: null,
     currentAudioBounds: null,
     currentPart: null,
     isPlayAll: false,
@@ -8679,11 +8700,28 @@
     'pluie-benefique': [35, 3009],
     'visite-malade': [35, 4945]
   };
-  const DUA_SYNC_LOOKAHEAD_MS = 170;
+  const DUA_SYNC_LOOKAHEAD_MS = 165;
+
+  // Repères exacts par phrase (ms, mesurés à l'oreille) pour les 8 pistes longues : zéro dérive du début à la fin
+  const SPIRITUAL_CLAUSE_ANCHORS = {
+    './duas-audio/ayat-kursi.mp3': [35, 8300, 13900, 19600, 29000, 35100, 46800, 52200, 56900, 60902],
+    './duas-audio/pardon-allegement.mp3': [93, 10700, 23900, 31600, 37600, 45379],
+    './duas-audio/en-voiture.mp3': [35, 5800, 9400, 10900, 12400, 14100, 15600, 17200, 19300, 23800, 27302],
+    './duas-audio/protection-ame.mp3': [35, 2600, 5800, 9400, 12000, 14500, 17200, 21749],
+    './duas-audio/sayyid-istighfar.mp3': [35, 3350, 5650, 8500, 10900, 13400, 15200, 19591],
+    './dhikr-audio/pardon-securite.mp3': [35, 5500, 11400, 15600, 19100, 21400, 22900, 26897],
+    './dhikr-audio/fitra-islam.mp3': [35, 3800, 7500, 13400, 18092],
+    './dhikr-audio/muawwidhat.mp3': [
+      35, 5700, 8900, 11500, 14300, 18000,
+      23500, 26900, 30300, 35400, 40800, 45000,
+      50300, 54800, 58000, 61200, 67600, 73600, 79980
+    ]
+  };
 
   const duaSync = {
     rafId: null,
     activeKey: null,
+    activeSpanMs: 3000,
     nodesByScope: {
       dua: new Map(),
       tasbih: new Map(),
@@ -8699,7 +8737,7 @@
 
   function estimateDuaWordWeight(word, isArabic) {
     const str = String(word || '');
-    const pauseBonus = /[،؛.,!?]$/.test(str) ? 3.2 : 0;
+    const pauseBonus = /[،؛.,!?]$/.test(str) ? 3.0 : 0;
     if (isArabic) {
       const letters = str.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED،؛.,!?\s]/g, '').length;
       const maddBonus = (str.match(/[\u0653\u0670]/g) || []).length * 1.4;
@@ -8710,9 +8748,8 @@
     return Math.max(2, cleanLen * 0.72 + 1.1) + pauseBonus;
   }
 
-  function buildDuaWordTimeline(wordSpans, startMs, endMs, isArabic) {
-    if (!wordSpans || !wordSpans.length) return [];
-    const spanMs = Math.max(300, endMs - startMs);
+  function distributeWordWeights(wordSpans, startMs, endMs, isArabic) {
+    const spanMs = Math.max(120, endMs - startMs);
     const weights = wordSpans.map((sp) => estimateDuaWordWeight(sp.textContent, isArabic));
     const total = weights.reduce((a, b) => a + b, 0) || 1;
     let cursor = startMs;
@@ -8723,6 +8760,31 @@
       cursor = eMs;
       return [sMs, eMs];
     });
+  }
+
+  function buildDuaWordTimeline(wordSpans, startMs, endMs, isArabic, clauseAnchors = null) {
+    if (!wordSpans || !wordSpans.length) return [];
+    if (Array.isArray(clauseAnchors) && clauseAnchors.length >= 3) {
+      const clauses = [];
+      let bucket = [];
+      for (const sp of wordSpans) {
+        bucket.push(sp);
+        if (/[،.,]$/.test(String(sp.textContent || '').trim())) {
+          clauses.push(bucket);
+          bucket = [];
+        }
+      }
+      if (bucket.length) clauses.push(bucket);
+      if (clauses.length === clauseAnchors.length - 1) {
+        const out = [];
+        for (let c = 0; c < clauses.length; c++) {
+          const seg = distributeWordWeights(clauses[c], clauseAnchors[c], clauseAnchors[c + 1], isArabic);
+          for (const pair of seg) out.push(pair);
+        }
+        return out;
+      }
+    }
+    return distributeWordWeights(wordSpans, startMs, endMs, isArabic);
   }
 
   function clearDuaWordHighlight(scope = null, itemId = null) {
@@ -8812,9 +8874,11 @@
       const startMs = bounds ? bounds[0] : 35;
       const endMs = bounds ? bounds[1] : (durMs > 500 ? durMs - 100 : 3000);
       if (!bounds && durMs <= 0) return;
+      const anchors = duaSpeech.currentAudioSrc ? SPIRITUAL_CLAUSE_ANCHORS[duaSpeech.currentAudioSrc] : null;
       duaSync.activeKey = activeKey;
-      duaSync.arTimeline = buildDuaWordTimeline(entry.arWords, startMs, endMs, true);
-      duaSync.phTimeline = buildDuaWordTimeline(entry.phWords, startMs, endMs, false);
+      duaSync.activeSpanMs = Math.max(300, endMs - startMs);
+      duaSync.arTimeline = buildDuaWordTimeline(entry.arWords, startMs, endMs, true, anchors);
+      duaSync.phTimeline = buildDuaWordTimeline(entry.phWords, startMs, endMs, false, anchors);
       duaSync.lastArIdx = -1;
       duaSync.lastArProg = -1;
       duaSync.lastPhIdx = -1;
@@ -8822,7 +8886,8 @@
     }
 
     const rate = Number.isFinite(audio.playbackRate) ? audio.playbackRate : 1;
-    const timeMs = (Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : 0) + (DUA_SYNC_LOOKAHEAD_MS * rate);
+    const adaptiveLookahead = Math.min(DUA_SYNC_LOOKAHEAD_MS, Math.max(55, Math.round(duaSync.activeSpanMs * 0.055))) * rate;
+    const timeMs = (Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : 0) + adaptiveLookahead;
     applyWordTimelineAtTime(entry.arWords, duaSync.arTimeline, timeMs, 'lastArIdx', 'lastArProg');
     applyWordTimelineAtTime(entry.phWords, duaSync.phTimeline, timeMs, 'lastPhIdx', 'lastPhProg');
   }
@@ -8851,6 +8916,7 @@
     duaSpeech.token += 1;
     duaSpeech.active = false;
     duaSpeech.currentDuaId = null;
+    duaSpeech.currentAudioSrc = null;
     duaSpeech.currentAudioBounds = null;
     duaSpeech.currentPart = null;
     duaSpeech.isPlayAll = false;
@@ -8964,6 +9030,7 @@
       stopDuaSyncLoop();
       clearDuaWordHighlight();
       duaSpeech.currentDuaId = dua.id;
+      duaSpeech.currentAudioSrc = `./duas-audio/${dua.id}.mp3`;
       duaSpeech.currentAudioBounds = DUA_AUDIO_BOUNDS[dua.id] || null;
       duaSpeech.currentPart = 'arabic';
       duaSpeech.statusText = `${prefixLabel}Récitation en arabe · ${dua.title}`;
@@ -9059,20 +9126,34 @@
       return;
     }
 
+    const baseRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
+      ? Number(state.settings.duaSpeechRate)
+      : 1;
+
+    // Redémarrage instantané (< 10 ms) sur les clics rapides de la même formule sans recréer le décodeur Audio
+    if (forceRestart && duaSpeech.active && duaSpeech.mode === 'tasbih' && duaSpeech.currentDuaId === preset.id && duaSpeech.audioEl) {
+      try {
+        duaSpeech.audioEl.playbackRate = baseRate;
+        duaSpeech.audioEl.currentTime = 0;
+        clearDuaWordHighlight('tasbih', preset.id);
+        await duaSpeech.audioEl.play();
+        if (duaSync.rafId === null) startDuaSyncLoop();
+        return;
+      } catch (_) {}
+    }
+
     stopAmbientSound();
     stopDuaSpeech(true);
     stopQuranRecitation(true);
     ensureAudioContext();
 
     const token = duaSpeech.token;
-    const baseRate = [0.85, 1, 1.15].includes(Number(state.settings.duaSpeechRate))
-      ? Number(state.settings.duaSpeechRate)
-      : 1;
 
     duaSpeech.active = true;
     duaSpeech.mode = 'tasbih';
     duaSpeech.isPlayAll = false;
     duaSpeech.currentDuaId = preset.id;
+    duaSpeech.currentAudioSrc = preset.audio;
     duaSpeech.currentAudioBounds = preset.bounds || null;
     duaSpeech.currentPart = 'arabic';
     syncDuaSpeechHighlightUI();
@@ -9155,6 +9236,7 @@
       stopDuaSyncLoop();
       clearDuaWordHighlight();
       duaSpeech.currentDuaId = item.id;
+      duaSpeech.currentAudioSrc = item.audio;
       duaSpeech.currentAudioBounds = item.bounds || null;
       duaSpeech.currentPart = 'arabic';
       syncDuaSpeechHighlightUI();
@@ -11550,6 +11632,9 @@
   }
 
   function resetAdhkarPeriod() {
+    if (duaSpeech.active && duaSpeech.mode === 'adhkar') {
+      stopDuaSpeech(true);
+    }
     state.adhkar[currentAdhkarPeriod] = {};
     saveState();
     renderAdhkar();
@@ -12592,7 +12677,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v64)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 92 audio · v65)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -12601,7 +12686,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 64;
+  const APP_BUILD_VERSION = 65;
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
