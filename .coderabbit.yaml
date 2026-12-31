@@ -1,0 +1,33 @@
+# Configuration CodeRabbit pour Mizan — Équilibre & Sérénité
+language: fr-FR
+early_access: false
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!mobile/www/**"
+    - "!mobile/android/app/src/main/assets/**"
+    - "!fonts/**"
+    - "!quran-audio/**"
+    - "!duas-audio/**"
+    - "!dhikr-audio/**"
+    - "!coach-audio/**"
+    - "!Adhan_Net.mp3"
+  path_instructions:
+    - path: "app.js"
+      instructions: "Application PWA + Capacitor 7 100 % hors ligne. Vérifier la sécurité XSS (pas d'innerHTML non échappé), la compatibilité WebView Android, l'absence de clés secrètes et la préservation du cache hors ligne."
+    - path: "admin.js"
+      instructions: "Portail Admin Mizan. Vérifier que toute autorisation repose sur l'Edge Function serveur admin-api et qu'aucune clé service_role n'est exposée côté client."
+    - path: "sw.js"
+      instructions: "Service Worker hors ligne 2 étages. Vérifier que version.json et admin.html/css/js restent Network-Only et que les requêtes HTTP Range (206) pour l'audio iOS/Android restent intactes."
+    - path: "mobile/android/app/src/main/java/**"
+      instructions: "Plugins natifs Capacitor (AdhanAlarmPlugin, AppUpdaterPlugin). Vérifier la gestion des permissions Android 12-15, l'absence de fuites WakeLock/MediaPlayer et la sécurité FileProvider."
+chat:
+  auto_reply: true
