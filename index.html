@@ -366,6 +366,20 @@
           <p id="empty-desc">Appuyez sur le bouton + pour ajouter votre première tâche.</p>
           <button type="button" class="btn-primary btn-empty-add" id="btn-empty-add">Ajouter une tâche</button>
         </div>
+
+        <!-- Bandeau discret Soutenir Mizan (Sadaqah · Wave & Orange Money) -->
+        <button type="button" class="today-sadaqah-strip" data-open-sadaqah-modal aria-label="Soutenir Mizan par don libre Wave ou Orange Money">
+          <span class="today-sadaqah-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+            </svg>
+          </span>
+          <span class="today-sadaqah-info">
+            <strong>Soutenir Mizan (Sadaqah)</strong>
+            <span>Don libre · Wave &amp; Orange Money</span>
+          </span>
+          <span class="today-sadaqah-cta">Donner</span>
+        </button>
       </section>
 
       <!-- ==================== VUE 2 : HEURES DE PRIÈRE (AUTO HORS LIGNE) ==================== -->
@@ -1065,6 +1079,20 @@
           <h2 class="section-heading">Activité des 7 derniers jours</h2>
           <div class="week-strip" id="week-strip" aria-label="Activité quotidienne sur les 7 derniers jours"></div>
         </section>
+
+        <!-- Accès direct Soutenir Mizan depuis Statistiques -->
+        <button type="button" class="today-sadaqah-strip" data-open-sadaqah-modal aria-label="Soutenir Mizan par don libre Wave ou Orange Money">
+          <span class="today-sadaqah-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+            </svg>
+          </span>
+          <span class="today-sadaqah-info">
+            <strong>Soutenir Mizan (Sadaqah)</strong>
+            <span>Don libre · Wave &amp; Orange Money (76 296 79 19)</span>
+          </span>
+          <span class="today-sadaqah-cta">Donner</span>
+        </button>
         </div>
 
         <!-- Sous-vue Réglages 2 : Compte, Paramètres, Notifications & Sauvegarde -->
@@ -1111,6 +1139,36 @@
               <button type="button" class="cloud-link-btn cloud-link-danger" id="btn-cloud-delete-account">Supprimer mon compte</button>
             </div>
           </div>
+        </section>
+
+        <!-- Soutenir Mizan (Sadaqah · Wave & Orange Money) en haut des Paramètres -->
+        <section class="settings-card sadaqah-card" id="sadaqah-support-card" aria-label="Soutenir Mizan par don libre">
+          <div class="sadaqah-head">
+            <h2 class="section-heading">Soutenir Mizan (Sadaqah)</h2>
+            <span class="sadaqah-pill">Don libre</span>
+          </div>
+          <p class="sadaqah-desc">
+            Mizan est 100 % gratuit et sans publicité. Si l'application vous aide au quotidien, vous pouvez soutenir librement son développement :
+          </p>
+          <div class="sadaqah-grid">
+            <button type="button" class="sadaqah-btn sadaqah-btn-wave" data-copy-sadaqah="762967919" data-provider="Wave" aria-label="Copier le numéro Wave 76 296 79 19">
+              <span class="sadaqah-brand-dot sadaqah-dot-wave" aria-hidden="true">W</span>
+              <span class="sadaqah-btn-body">
+                <strong>Wave</strong>
+                <span class="sadaqah-num">76 296 79 19</span>
+              </span>
+              <span class="sadaqah-copy-tag">Copier</span>
+            </button>
+            <button type="button" class="sadaqah-btn sadaqah-btn-om" data-copy-sadaqah="762967919" data-provider="Orange Money" aria-label="Copier le numéro Orange Money 76 296 79 19">
+              <span class="sadaqah-brand-dot sadaqah-dot-om" aria-hidden="true">OM</span>
+              <span class="sadaqah-btn-body">
+                <strong>Orange Money</strong>
+                <span class="sadaqah-num">76 296 79 19</span>
+              </span>
+              <span class="sadaqah-copy-tag">Copier</span>
+            </button>
+          </div>
+          <p class="sadaqah-note">Montant libre · Sénégal (+221) · BarakAllahu fik pour votre soutien.</p>
         </section>
 
         <!-- Apparence & Confort -->
@@ -1235,36 +1293,6 @@
               <span class="switch-slider"></span>
             </label>
           </div>
-        </section>
-
-        <!-- Soutenir Mizan (Sadaqah · Wave & Orange Money) -->
-        <section class="settings-card sadaqah-card" id="sadaqah-support-card" aria-label="Soutenir Mizan par don libre">
-          <div class="sadaqah-head">
-            <h2 class="section-heading">Soutenir Mizan (Sadaqah)</h2>
-            <span class="sadaqah-pill">Don libre</span>
-          </div>
-          <p class="sadaqah-desc">
-            Mizan est 100 % gratuit et sans publicité. Si l'application vous aide au quotidien, vous pouvez soutenir librement son développement :
-          </p>
-          <div class="sadaqah-grid">
-            <button type="button" class="sadaqah-btn sadaqah-btn-wave" data-copy-sadaqah="762967919" data-provider="Wave" aria-label="Copier le numéro Wave 76 296 79 19">
-              <span class="sadaqah-brand-dot sadaqah-dot-wave" aria-hidden="true">W</span>
-              <span class="sadaqah-btn-body">
-                <strong>Wave</strong>
-                <span class="sadaqah-num">76 296 79 19</span>
-              </span>
-              <span class="sadaqah-copy-tag">Copier</span>
-            </button>
-            <button type="button" class="sadaqah-btn sadaqah-btn-om" data-copy-sadaqah="762967919" data-provider="Orange Money" aria-label="Copier le numéro Orange Money 76 296 79 19">
-              <span class="sadaqah-brand-dot sadaqah-dot-om" aria-hidden="true">OM</span>
-              <span class="sadaqah-btn-body">
-                <strong>Orange Money</strong>
-                <span class="sadaqah-num">76 296 79 19</span>
-              </span>
-              <span class="sadaqah-copy-tag">Copier</span>
-            </button>
-          </div>
-          <p class="sadaqah-note">Montant libre · Sénégal (+221) · BarakAllahu fik pour votre soutien.</p>
         </section>
 
         <!-- Nettoyage rapide -->
@@ -1799,6 +1827,44 @@
         <h3 class="section-heading" style="margin-top: 16px;">Dernières notes privées</h3>
         <div class="gratitude-history-list" id="gratitude-history-list"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE SOUTENIR MIZAN (SADAQAH) ==================== -->
+  <div class="modal-backdrop" id="sadaqah-modal" role="dialog" aria-modal="true" aria-labelledby="sadaqah-modal-title" hidden>
+    <div class="modal-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="sadaqah-modal-title">Soutenir Mizan (Sadaqah)</h2>
+        <button type="button" class="icon-btn" id="btn-close-sadaqah-modal" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p class="sadaqah-desc">
+        Mizan est 100 % gratuit, sans publicité et respectueux de votre vie privée. Votre don libre aide à maintenir l'application et à l'améliorer chaque semaine.
+      </p>
+      <div class="sadaqah-grid">
+        <button type="button" class="sadaqah-btn sadaqah-btn-wave" data-copy-sadaqah="762967919" data-provider="Wave" aria-label="Copier le numéro Wave 76 296 79 19">
+          <span class="sadaqah-brand-dot sadaqah-dot-wave" aria-hidden="true">W</span>
+          <span class="sadaqah-btn-body">
+            <strong>Wave</strong>
+            <span class="sadaqah-num">76 296 79 19</span>
+          </span>
+          <span class="sadaqah-copy-tag">Copier</span>
+        </button>
+        <button type="button" class="sadaqah-btn sadaqah-btn-om" data-copy-sadaqah="762967919" data-provider="Orange Money" aria-label="Copier le numéro Orange Money 76 296 79 19">
+          <span class="sadaqah-brand-dot sadaqah-dot-om" aria-hidden="true">OM</span>
+          <span class="sadaqah-btn-body">
+            <strong>Orange Money</strong>
+            <span class="sadaqah-num">76 296 79 19</span>
+          </span>
+          <span class="sadaqah-copy-tag">Copier</span>
+        </button>
+      </div>
+      <p class="sadaqah-note" style="margin-top: 14px;">Montant libre · Sénégal (+221) · Touchez un moyen ci-dessus pour copier le numéro.<br>BarakAllahu fik pour votre générosité.</p>
     </div>
   </div>
 

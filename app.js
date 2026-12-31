@@ -14923,7 +14923,31 @@
     if (dom.btnAdminLogout) {
       dom.btnAdminLogout.addEventListener('click', () => closeAdminSession(false));
     }
-    // Soutenir Mizan (Sadaqah · copie en 1 clic Wave & Orange Money)
+    // Soutenir Mizan (Sadaqah · modale + copie en 1 clic Wave & Orange Money)
+    const sadaqahModal = document.getElementById('sadaqah-modal');
+    const closeSadaqahModal = () => {
+      if (sadaqahModal) sadaqahModal.hidden = true;
+    };
+    document.querySelectorAll('[data-open-sadaqah-modal]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        if (sadaqahModal) {
+          sadaqahModal.hidden = false;
+          vibrateFeedback(12);
+        }
+      });
+    });
+    const btnCloseSadaqah = document.getElementById('btn-close-sadaqah-modal');
+    if (btnCloseSadaqah) btnCloseSadaqah.addEventListener('click', closeSadaqahModal);
+    if (sadaqahModal) {
+      sadaqahModal.addEventListener('click', (ev) => {
+        if (ev.target === sadaqahModal) closeSadaqahModal();
+      });
+    }
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && sadaqahModal && !sadaqahModal.hidden) {
+        closeSadaqahModal();
+      }
+    });
     document.querySelectorAll('.sadaqah-btn[data-copy-sadaqah]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const rawNum = btn.getAttribute('data-copy-sadaqah') || '762967919';
