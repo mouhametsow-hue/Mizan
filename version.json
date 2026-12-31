@@ -3,5 +3,5 @@
   "versionName": "1.0.72",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Correctifs Dashboard Admin : statistiques exactes des 10 récitateurs, synchronisation propre des sessions entre Mizan et Admin, fuseau horaire local des annonces et index SQL."
+  "notes": "Correctif écran d'activation Adhan Android (bouton toujours visible sur petits écrans / grande police + passage automatique à Mizan après Phone Master) & améliorations Dashboard Admin."
 }

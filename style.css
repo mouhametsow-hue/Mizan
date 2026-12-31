@@ -2108,22 +2108,52 @@ select:focus-visible {
 .adhan-play-controls .btn-primary { flex: 1; }
 
 /* ================= ÉCRAN D'ACTIVATION RÉVEIL ADHAN (1ER PAS ANDROID) ================= */
+#android-adhan-onboarding-modal {
+  overflow-y: auto;
+  align-items: flex-start;
+  padding: max(12px, var(--safe-top)) 14px max(14px, var(--safe-bottom));
+}
+
+#android-adhan-onboarding-modal.is-onboarding {
+  z-index: 92;
+  background:
+    radial-gradient(circle at 14% 8%, rgba(13, 115, 98, 0.28), transparent 46%),
+    radial-gradient(circle at 88% 16%, rgba(212, 169, 75, 0.24), transparent 44%),
+    var(--bg);
+}
+
 .adhan-setup-card {
   max-width: 440px;
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  margin: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .adhan-setup-hero {
-  padding-bottom: 22px;
+  flex-shrink: 0;
+  padding: 18px 18px 14px;
+}
+
+.adhan-setup-hero h3 {
+  font-size: 1.32rem;
+  margin-bottom: 4px;
+}
+
+.adhan-setup-hero p {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  line-height: 1.38;
 }
 
 .adhan-setup-badge-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  margin-bottom: 10px;
+  padding: 4px 11px;
+  margin-bottom: 8px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #FDF7E6;
@@ -2132,24 +2162,41 @@ select:focus-visible {
 }
 
 .adhan-setup-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+}
+
+.adhan-setup-footer {
+  flex-shrink: 0;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+
+.adhan-setup-footer .auth-offline-skip-btn {
+  margin-top: 8px;
+  padding: 7px 10px;
 }
 
 .adhan-setup-steps {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .adhan-setup-step {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 14px;
-  border-radius: 16px;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 15px;
   border: 1.5px solid var(--border, rgba(13, 115, 98, 0.16));
   background: var(--surface-soft, rgba(13, 115, 98, 0.04));
   color: var(--text-main);
@@ -6102,8 +6149,12 @@ input[type="number"]:focus {
 /* Mode écran d'accueil & modale Compte Mizan (Émeraude & Or) */
 #cloud-auth-modal {
   overflow-y: auto;
-  align-items: safe center;
-  padding: max(18px, var(--safe-top)) 16px max(22px, var(--safe-bottom));
+  align-items: flex-start;
+  padding: max(14px, var(--safe-top)) 14px max(18px, var(--safe-bottom));
+}
+
+#cloud-auth-modal .auth-welcome-card {
+  margin: auto;
 }
 
 #cloud-auth-modal.is-onboarding {

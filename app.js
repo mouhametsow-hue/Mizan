@@ -3118,9 +3118,15 @@
     }
   }
 
+  let pendingAutoCloseAdhanSetupOnReturn = false;
+
   async function runAndroidAdhanSetupStep(step) {
     const adhanPlugin = getNativeAdhanAlarmPlugin();
     if (!adhanPlugin) return;
+
+    const allReadyNow = nativeNotifState.permission === 'granted'
+      && Boolean(nativeNotifState.batteryIgnored)
+      && Boolean(nativeNotifState.autostartVisited);
 
     if (step === 'notif') {
       await requestNotificationPermission();
@@ -3139,7 +3145,13 @@
     }
 
     if (step === 'autostart') {
+      // Si les 3 étapes sont déjà toutes validées, un second appui sur « Configuré ✓ » termine proprement et ouvre Mizan
+      if (allReadyNow) {
+        await runAndroidAdhanSetupStep('ready');
+        return;
+      }
       nativeNotifState.autostartVisited = true;
+      pendingAutoCloseAdhanSetupOnReturn = (nativeNotifState.permission === 'granted' && Boolean(nativeNotifState.batteryIgnored));
       renderAndroidAdhanSetupModal();
       try {
         const res = await adhanPlugin.openAutoStartSettings();
@@ -3158,6 +3170,7 @@
     }
 
     if (step === 'ready') {
+      pendingAutoCloseAdhanSetupOnReturn = false;
       markAndroidAdhanSetupDone();
       if (dom.androidAdhanOnboardingModal) {
         dom.androidAdhanOnboardingModal.hidden = true;
@@ -3596,6 +3609,17 @@
           }
         }
         await refreshNativeAdhanStatus();
+        if (
+          pendingAutoCloseAdhanSetupOnReturn &&
+          dom.androidAdhanOnboardingModal &&
+          !dom.androidAdhanOnboardingModal.hidden &&
+          nativeNotifState.permission === 'granted' &&
+          Boolean(nativeNotifState.batteryIgnored) &&
+          Boolean(nativeNotifState.autostartVisited)
+        ) {
+          pendingAutoCloseAdhanSetupOnReturn = false;
+          setTimeout(() => runAndroidAdhanSetupStep('ready'), 420);
+        }
         await syncNativeAlarms(false);
         checkNativeApkUpdate(false);
       });
@@ -3604,10 +3628,19 @@
       capApp.addListener('backButton', () => {
         const openModal = document.querySelector('.modal-backdrop:not([hidden])');
         if (openModal) {
-          if (
-            (openModal === dom.cloudAuthModal && cloudAuthMandatory) ||
-            openModal === dom.androidAdhanOnboardingModal
-          ) {
+          if (openModal === dom.androidAdhanOnboardingModal) {
+            const allReady = nativeNotifState.permission === 'granted'
+              && Boolean(nativeNotifState.batteryIgnored)
+              && Boolean(nativeNotifState.autostartVisited);
+            if (allReady) {
+              runAndroidAdhanSetupStep('ready');
+              return;
+            }
+            nativeNotifState.setupModalDismissedThisSession = true;
+            openModal.hidden = true;
+            return;
+          }
+          if (openModal === dom.cloudAuthModal && cloudAuthMandatory) {
             capApp.exitApp();
             return;
           }
