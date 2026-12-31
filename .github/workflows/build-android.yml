@@ -105,8 +105,26 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="android-latest"
-          TITLE="Mizan — Application Android (APK)"
-          NOTES="Version Android native 100 % hors ligne de **Mizan — Équilibre & Sérénité** avec Adhan exact même écran verrouillé (7 jours programmés), horaires de prière automatiques, boussole Qibla, 6 récitateurs du Coran, 16 Duas audio, Tasbih, Adhkar, tâches quotidiennes et sauvegarde cloud automatique."
+          VER_NAME=$(node -p "JSON.parse(require('fs').readFileSync('version.json','utf8')).versionName")
+          VER_CODE=$(node -p "JSON.parse(require('fs').readFileSync('version.json','utf8')).versionCode")
+          VER_NOTES=$(node -p "JSON.parse(require('fs').readFileSync('version.json','utf8')).notes")
+          TITLE="Mizan v${VER_CODE} (${VER_NAME}) — Application Android (APK)"
+          NOTES=$(cat <<EOF
+          ## Mizan v${VER_CODE} (\`${VER_NAME}\`) — Équilibre & Sérénité
+
+          **Nouveautés de cette version :**
+          > ${VER_NOTES}
+
+          ### Inclus 100 % hors ligne dans l'APK signé :
+          - **Réveil Adhan natif exact** (14 jours programmés, écran verrouillé & fenêtre fermée)
+          - **Horaires de prière automatiques** + **Boussole Qibla**
+          - **Le Saint Coran** : **10 Grands Récitateurs**, 114 sourates, illumination dorée mot à mot (arabe + phonétique + français), **Cercles Khatma entre amis** & partage en carte image HD
+          - **Dhikr complet** : **41 Duas**, **16 Tasbih** et **20 Adhkar** (Matin & Soir) avec voix humaines authentiques
+          - **Organisation quotidienne** : tâches, chronomètre vocal & sauvegarde cloud automatique
+
+          📲 Page de téléchargement : https://mouhametsow-hue.github.io/Mizan/download.html
+          EOF
+          )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Mizan.apk --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
