@@ -8,11 +8,13 @@
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WcrCWUEyPXkU1tnrGafKwg_HK6sD2vg';
   const ADMIN_API_URL = `${SUPABASE_URL}/functions/v1/admin-api`;
   const ADMIN_SESSION_KEY = 'mizan_admin_session_v1';
+  const ADMIN_SIGNED_OUT_KEY = 'mizan_admin_signed_out_v1';
   const MIZAN_CLOUD_SESSION_KEY = 'mizan_cloud_session_v1';
   const ADMIN_THEME_KEY = 'mizan_admin_theme_v1';
 
   const RECITER_LABELS = {
-    alafasy: 'Mishary Alafasy',
+    afasy: 'Mishary Al-Afasy',
+    alafasy: 'Mishary Al-Afasy',
     abdulbasit: 'Abdul Basit',
     husary: 'Al-Husary',
     minshawi: 'Al-Minshawi',
@@ -219,6 +221,14 @@
     return formatDateTime(iso);
   }
 
+  function formatDateForLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
   function formatBytes(bytes) {
     const b = Number(bytes) || 0;
     if (b < 1024) return `${b} o`;
@@ -239,19 +249,51 @@
   }
 
   /* ==================== AUTHENTIFICATION SUPABASE ==================== */
-  function persistSession(sess) {
+  function persistSession(sess, opts = {}) {
     session = sess;
     try {
-      if (sess) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sess));
-      else localStorage.removeItem(ADMIN_SESSION_KEY);
+      if (sess) {
+        localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sess));
+        sessionStorage.removeItem(ADMIN_SIGNED_OUT_KEY);
+        // Si Mizan utilise le même compte sur cet appareil, synchronise la rotation du refresh_token pour éviter toute déconnexion croisée
+        if (opts.syncSharedAppToken) {
+          const appSess = safeParse(localStorage.getItem(MIZAN_CLOUD_SESSION_KEY) || '');
+          if (appSess?.user?.id && sess?.user?.id && appSess.user.id === sess.user.id) {
+            localStorage.setItem(MIZAN_CLOUD_SESSION_KEY, JSON.stringify({
+              ...appSess,
+              access_token: sess.access_token,
+              refresh_token: sess.refresh_token || appSess.refresh_token,
+              expires_at: sess.expires_at,
+              user: sess.user || appSess.user
+            }));
+          }
+        }
+      } else {
+        localStorage.removeItem(ADMIN_SESSION_KEY);
+        if (opts.explicitSignOut) {
+          sessionStorage.setItem(ADMIN_SIGNED_OUT_KEY, '1');
+        }
+      }
     } catch (_) {}
   }
 
   function loadInitialSession() {
     const own = safeParse(localStorage.getItem(ADMIN_SESSION_KEY) || '');
     if (own?.access_token) return own;
+    if (sessionStorage.getItem(ADMIN_SIGNED_OUT_KEY) === '1') return null;
     const appSess = safeParse(localStorage.getItem(MIZAN_CLOUD_SESSION_KEY) || '');
     if (appSess?.access_token) return appSess;
+    return null;
+  }
+
+  function adoptNewerSharedAppSessionIfAvailable() {
+    if (sessionStorage.getItem(ADMIN_SIGNED_OUT_KEY) === '1') return null;
+    const appSess = safeParse(localStorage.getItem(MIZAN_CLOUD_SESSION_KEY) || '');
+    if (!appSess?.access_token || !session?.user?.id) return null;
+    if (appSess.user?.id === session.user.id && appSess.access_token !== session.access_token) {
+      persistSession(appSess);
+      return appSess;
+    }
     return null;
   }
 
@@ -265,7 +307,10 @@
       },
       body: JSON.stringify({ refresh_token: refreshToken })
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      // Si l'onglet Mizan a déjà fait tourner le refresh_token, récupère sa session fraîche
+      return adoptNewerSharedAppSessionIfAvailable();
+    }
     const data = await resp.json();
     if (!data?.access_token) return null;
     const next = {
@@ -274,7 +319,7 @@
       expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
       user: data.user || session?.user || null
     };
-    persistSession(next);
+    persistSession(next, { syncSharedAppToken: true });
     return next;
   }
 
@@ -1101,7 +1146,7 @@
     dom.annTitle.value = a.title || '';
     dom.annMessage.value = a.message || '';
     dom.annKind.value = a.kind || 'spiritual';
-    dom.annExpires.value = a.expires_at ? new Date(a.expires_at).toISOString().slice(0, 16) : '';
+    dom.annExpires.value = formatDateForLocalInput(a.expires_at);
     dom.annCtaLabel.value = a.cta_label || '';
     dom.annCtaUrl.value = a.cta_url || '';
     dom.annActive.checked = Boolean(a.active);
@@ -1365,7 +1410,7 @@
     });
 
     dom.btnSignout.addEventListener('click', () => {
-      persistSession(null);
+      persistSession(null, { explicitSignOut: true });
       dashboardData = null;
       showLoginGate('');
       showToast('Déconnecté du Dashboard Admin.');

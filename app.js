@@ -13247,7 +13247,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v71)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v72)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -13256,7 +13256,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 71;
+  const APP_BUILD_VERSION = 72;
   const REMOTE_ADMIN_DISMISSED_KEY = 'mizan_dismissed_ann_v1';
   let lastRemoteAdminFeedAt = 0;
 
