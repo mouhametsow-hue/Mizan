@@ -1,7 +1,7 @@
 {
-  "versionCode": 72,
-  "versionName": "1.0.72",
+  "versionCode": 73,
+  "versionName": "1.0.73",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Correctif écran d'activation Adhan Android (bouton toujours visible sur petits écrans / grande police + passage automatique à Mizan après Phone Master) & améliorations Dashboard Admin."
+  "notes": "Cercles Khatma partagés entre amis dans Coran → Mon suivi (créez/rejoignez un groupe par code à 6 caractères) + suivi des versions & plateformes dans le Dashboard Admin."
 }

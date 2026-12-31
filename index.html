@@ -799,6 +799,47 @@
               <button type="button" class="btn-small btn-secondary" id="btn-quran-jump-recite">▶ Écouter</button>
             </div>
           </section>
+
+          <!-- Cercles Khatma partagés entre amis (synchronisés via Supabase) -->
+          <section class="settings-card khatma-circles-card" id="khatma-circles-card" aria-label="Cercles Khatma partagés entre amis">
+            <div class="prayer-card-head">
+              <div>
+                <h2 class="section-heading">Cercles Khatma entre amis</h2>
+                <p class="khatma-card-sub">Avancez ensemble dans le Coran avec vos proches</p>
+              </div>
+              <button type="button" class="btn-small btn-secondary" id="btn-khatma-refresh" aria-label="Actualiser les cercles Khatma" title="Actualiser">↻</button>
+            </div>
+
+            <div class="khatma-guest-box" id="khatma-guest-box" hidden>
+              <p>Connectez votre compte Mizan pour créer ou rejoindre un cercle Khatma avec vos amis.</p>
+              <button type="button" class="btn-primary btn-small" id="btn-khatma-login">Se connecter</button>
+            </div>
+
+            <div id="khatma-auth-content">
+              <div class="khatma-mode-btns">
+                <button type="button" class="btn-primary btn-small" id="btn-khatma-open-create">+ Créer un cercle</button>
+                <button type="button" class="btn-secondary btn-small" id="btn-khatma-open-join">Rejoindre par code</button>
+              </div>
+
+              <form class="khatma-inline-form" id="khatma-create-form" hidden>
+                <input type="text" id="input-khatma-name" maxlength="60" placeholder="Ex : Khatma Ramadan Famille" aria-label="Nom du cercle Khatma" required>
+                <div class="khatma-form-actions">
+                  <button type="submit" class="btn-primary btn-small" id="btn-khatma-create-submit">Créer</button>
+                  <button type="button" class="btn-ghost btn-small" id="btn-khatma-create-cancel">Annuler</button>
+                </div>
+              </form>
+
+              <form class="khatma-inline-form" id="khatma-join-form" hidden>
+                <input type="text" id="input-khatma-code" maxlength="6" placeholder="Code à 6 lettres (ex : MZN482)" aria-label="Code du cercle Khatma" autocomplete="off" required>
+                <div class="khatma-form-actions">
+                  <button type="submit" class="btn-primary btn-small" id="btn-khatma-join-submit">Rejoindre</button>
+                  <button type="button" class="btn-ghost btn-small" id="btn-khatma-join-cancel">Annuler</button>
+                </div>
+              </form>
+
+              <div class="khatma-circles-list" id="khatma-circles-list"></div>
+            </div>
+          </section>
         </div>
       </section>
 

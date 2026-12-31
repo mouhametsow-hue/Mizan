@@ -109,6 +109,8 @@
     prayerMethodsBox: $('prayer-methods-box'),
     topCitiesBox: $('top-cities-box'),
     topRecitersBox: $('top-reciters-box'),
+    versionsBreakdownBox: $('versions-breakdown-box'),
+    platformsBreakdownBox: $('platforms-breakdown-box'),
     recentUsersList: $('recent-users-list'),
     overviewBroadcastBox: $('overview-broadcast-box'),
     btnGotoUsers: $('btn-goto-users'),
@@ -509,7 +511,7 @@
       : 'Cumul suivi prières';
 
     dom.kpiQuranPages.textContent = formatNumber(kpis.totalQuranPagesRead);
-    dom.kpiQuranSub.textContent = `${(charts.topReciters || []).length} récitateur(s) actifs`;
+    dom.kpiQuranSub.textContent = `${(charts.topReciters || []).length} récitateur(s) · ${formatNumber(kpis.totalKhatmaGroups || 0)} cercle(s) Khatma`;
 
     dom.kpiTasbih.textContent = formatNumber(kpis.totalTasbihCount);
     dom.kpiAdhkarSub.textContent = `+${formatNumber(kpis.totalAdhkarDone)} Adhkar validés`;
@@ -522,6 +524,12 @@
     renderPrayerMethods(charts.prayerMethods || []);
     renderBarsList(dom.topCitiesBox, (charts.topCities || []).map((c) => ({ label: c.label, count: c.count })), 'Aucune localisation enregistrée');
     renderBarsList(dom.topRecitersBox, (charts.topReciters || []).map((r) => ({ label: RECITER_LABELS[r.id] || r.id, count: r.count })), 'Aucun récitateur enregistré');
+    if (dom.versionsBreakdownBox) {
+      renderBarsList(dom.versionsBreakdownBox, (charts.versionBreakdown || []).map((v) => ({ label: v.label, count: v.count })), 'En attente de synchro v73+');
+    }
+    if (dom.platformsBreakdownBox) {
+      renderBarsList(dom.platformsBreakdownBox, (charts.platformBreakdown || []).map((p) => ({ label: p.label, count: p.count })), 'En attente de synchro v73+');
+    }
     renderRecentUsers(users || []);
     renderOverviewBroadcast(announcements || []);
   }
@@ -948,13 +956,15 @@
       cell.append(av, wrap);
       tdUser.appendChild(cell);
 
-      // Col 2: Location
+      // Col 2: Location & App version
       const tdLoc = document.createElement('td');
       const locMain = document.createElement('div');
       locMain.textContent = u.city;
       const locSub = document.createElement('div');
       locSub.className = 'user-email-sub';
-      locSub.textContent = `${u.prayerMethod} · ${u.theme}`;
+      const verTag = u.appVersion ? `v${u.appVersion}` : '≤ v72';
+      const platTag = u.deviceBrand ? `${u.platform} (${u.deviceBrand})` : (u.platform || '—');
+      locSub.textContent = `${verTag} · ${platTag} · ${u.prayerMethod}`;
       tdLoc.append(locMain, locSub);
 
       // Col 3: Spiritual
@@ -1006,12 +1016,13 @@
       showToast('Aucun utilisateur à exporter.', true);
       return;
     }
-    const headers = ['ID', 'Nom', 'Email', 'Role', 'Statut', 'Ville', 'Methode', 'Prieres_Total', 'Sourate', 'Page_Coran', 'Tasbih_Jour', 'Taches_Total', 'Taches_Terminees', 'Focus_Min', 'Meilleure_Serie', 'Inscrit_Le', 'Derniere_Activite'];
+    const headers = ['ID', 'Nom', 'Email', 'Role', 'Statut', 'Version', 'Plateforme', 'Marque', 'Ville', 'Methode', 'Prieres_Total', 'Sourate', 'Page_Coran', 'Tasbih_Jour', 'Taches_Total', 'Taches_Terminees', 'Focus_Min', 'Meilleure_Serie', 'Inscrit_Le', 'Derniere_Activite'];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [headers.map(esc).join(';')];
     for (const u of list) {
       rows.push([
         u.id, u.fullName, u.email, u.role, u.isBanned ? 'Suspendu' : 'Actif',
+        u.appVersion ? `v${u.appVersion}` : '<= v72', u.platform || '', u.deviceBrand || '',
         u.city, u.prayerMethod, u.prayersCompletedTotal, u.quranSurah, u.quranPage,
         u.tasbihTotalToday, u.tasksTotal, u.tasksCompleted, u.focusMinutesTotal,
         u.bestStreak, u.createdAt || '', u.lastActivityAt || ''
@@ -1085,6 +1096,7 @@
 
     const metaRows = [
       ['ID Supabase', u.id],
+      ['Application', `${u.appVersion ? `v${u.appVersion}` : '≤ v72'} · ${u.platform || '—'}${u.deviceBrand ? ` (${u.deviceBrand})` : ''}`],
       ['Ville prière', `${u.city} (${u.prayerMethod})`],
       ['Thème', u.theme],
       ['Inscrit le', formatDateTime(u.createdAt)],

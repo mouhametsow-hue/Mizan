@@ -1507,6 +1507,22 @@
     btnCloudLogout: document.getElementById('btn-cloud-logout'),
     btnCloudChangePassword: document.getElementById('btn-cloud-change-password'),
     btnCloudDeleteAccount: document.getElementById('btn-cloud-delete-account'),
+    khatmaCirclesCard: document.getElementById('khatma-circles-card'),
+    btnKhatmaRefresh: document.getElementById('btn-khatma-refresh'),
+    khatmaGuestBox: document.getElementById('khatma-guest-box'),
+    btnKhatmaLogin: document.getElementById('btn-khatma-login'),
+    khatmaAuthContent: document.getElementById('khatma-auth-content'),
+    btnKhatmaOpenCreate: document.getElementById('btn-khatma-open-create'),
+    btnKhatmaOpenJoin: document.getElementById('btn-khatma-open-join'),
+    khatmaCreateForm: document.getElementById('khatma-create-form'),
+    inputKhatmaName: document.getElementById('input-khatma-name'),
+    btnKhatmaCreateSubmit: document.getElementById('btn-khatma-create-submit'),
+    btnKhatmaCreateCancel: document.getElementById('btn-khatma-create-cancel'),
+    khatmaJoinForm: document.getElementById('khatma-join-form'),
+    inputKhatmaCode: document.getElementById('input-khatma-code'),
+    btnKhatmaJoinSubmit: document.getElementById('btn-khatma-join-submit'),
+    btnKhatmaJoinCancel: document.getElementById('btn-khatma-join-cancel'),
+    khatmaCirclesList: document.getElementById('khatma-circles-list'),
     cloudAuthModal: document.getElementById('cloud-auth-modal'),
     cloudAuthBrand: document.getElementById('cloud-auth-brand'),
     cloudAuthTitle: document.getElementById('cloud-auth-title'),
@@ -6867,6 +6883,7 @@
   const SUPABASE_URL = 'https://cjqflzuaguhpxucgnuvi.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WcrCWUEyPXkU1tnrGafKwg_HK6sD2vg';
   const CLOUD_DELETE_ACCOUNT_URL = `${SUPABASE_URL}/functions/v1/delete-account`;
+  const CLOUD_KHATMA_API_URL = `${SUPABASE_URL}/functions/v1/khatma-api`;
   const CLOUD_REDIRECT_URL = 'https://mouhametsow-hue.github.io/Mizan/';
   const CLOUD_SESSION_KEY = 'mizan_cloud_session_v1';
   const CLOUD_META_KEY = 'mizan_cloud_meta_v1';
@@ -7047,6 +7064,30 @@
     return hasTasks || hasStats || hasPrayers || hasQuran || hasTasbih || hasDuas || hasGratitude;
   }
 
+  function detectClientTelemetry() {
+    const ua = typeof navigator !== 'undefined' ? String(navigator.userAgent || '') : '';
+    const isNative = isNativeCapacitor();
+    const isStandalone = Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || Boolean(window.navigator && window.navigator.standalone);
+    let platform = 'Web PC';
+    if (isNative) {
+      platform = 'Android APK';
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      platform = isStandalone ? 'iPhone PWA' : 'iPhone Safari';
+    } else if (/Android/i.test(ua)) {
+      platform = isStandalone ? 'Android PWA' : 'Android Web';
+    }
+    const brand = (isNative && nativeNotifState.manufacturer)
+      ? String(nativeNotifState.manufacturer).trim().slice(0, 32)
+      : '';
+    return {
+      appVersion: APP_BUILD_VERSION,
+      platform,
+      brand: brand || null,
+      updatedAt: Date.now()
+    };
+  }
+
   function buildCloudStateSnapshot() {
     const cloned = safeJsonParse(JSON.stringify(state));
     if (cloned?.settings) {
@@ -7054,6 +7095,7 @@
     }
     if (cloned) {
       cloned.activeTimer = null; // Le chronomètre en cours est propre à l'appareil actif
+      cloned.meta = { ...(cloned.meta || {}), client: detectClientTelemetry() };
     }
     return cloned;
   }
@@ -8465,6 +8507,10 @@
     lastDuasRenderSig = '';
     lastAdhkarRenderSig = '';
     lastQuranQuickSurahsSig = '';
+    if (typeof khatmaState !== 'undefined') {
+      khatmaState.groups = [];
+      khatmaState.loaded = false;
+    }
   }
 
   function renderTasbih() {
@@ -11403,6 +11449,7 @@
     quranVerses.userClosedManually = false;
     saveState({ skipAlarms: true });
     renderQuranWird();
+    syncKhatmaProgressDebounced();
     triggerVibration(12);
     if (wasReciting) {
       playQuranRecitation(clean);
@@ -11856,6 +11903,7 @@
     quranVerses.userClosedManually = false;
     saveState({ skipAlarms: true });
     renderQuranWird();
+    syncKhatmaProgressDebounced();
     triggerVibration(14);
     if (wasReciting) {
       playQuranRecitation(next);
@@ -11966,6 +12014,7 @@
 
     saveState({ skipAlarms: true });
     renderQuranWird();
+    syncKhatmaProgressDebounced();
 
     if (completedKhatma) {
       playCompletionSparkle();
@@ -12940,6 +12989,7 @@
       btn.setAttribute('aria-selected', String(active));
     });
     renderQuranWird();
+    if (isWird) loadKhatmaCircles(false);
     syncFloatingQuranPill();
   }
 
@@ -13280,7 +13330,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v72)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v73)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -13289,7 +13339,215 @@
     }
   }
 
-  const APP_BUILD_VERSION = 72;
+  const APP_BUILD_VERSION = 73;
+
+  /* ---------- Cercles Khatma partagés entre amis (Supabase Edge Function khatma-api) ---------- */
+  const khatmaState = {
+    groups: [],
+    loaded: false,
+    loading: false,
+    syncTimer: null
+  };
+
+  function getKhatmaDisplayName() {
+    const raw = cloudSession?.user?.user_metadata?.full_name
+      || cloudSession?.user?.user_metadata?.name
+      || (cloudSession?.user?.email ? cloudSession.user.email.split('@')[0] : '')
+      || 'Ami Mizan';
+    return String(raw).trim().slice(0, 40) || 'Ami Mizan';
+  }
+
+  async function callKhatmaApi(action, payload = {}) {
+    const valid = await getValidCloudSession();
+    if (!valid?.access_token) {
+      throw new Error('Connectez-vous à votre compte Mizan pour utiliser les Cercles Khatma.');
+    }
+    const resp = await fetch(CLOUD_KHATMA_API_URL, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${valid.access_token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ action, payload })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error || 'Impossible de contacter les Cercles Khatma.');
+    }
+    return data;
+  }
+
+  function renderKhatmaCirclesUI() {
+    if (!dom.khatmaCirclesCard) return;
+    const isSignedIn = Boolean(cloudSession?.user?.id);
+    if (dom.khatmaGuestBox) dom.khatmaGuestBox.hidden = isSignedIn;
+    if (dom.khatmaAuthContent) dom.khatmaAuthContent.hidden = !isSignedIn;
+    if (!isSignedIn || !dom.khatmaCirclesList) return;
+
+    dom.khatmaCirclesList.innerHTML = '';
+    if (khatmaState.loading && !khatmaState.loaded) {
+      const p = document.createElement('p');
+      p.className = 'khatma-empty';
+      p.textContent = 'Chargement de vos cercles Khatma...';
+      dom.khatmaCirclesList.appendChild(p);
+      return;
+    }
+
+    if (!khatmaState.groups.length) {
+      const p = document.createElement('p');
+      p.className = 'khatma-empty';
+      p.textContent = 'Aucun cercle pour l\'instant. Créez un cercle ou rejoignez un ami avec son code à 6 caractères !';
+      dom.khatmaCirclesList.appendChild(p);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const g of khatmaState.groups) {
+      const box = document.createElement('div');
+      box.className = 'khatma-group-box';
+
+      const head = document.createElement('div');
+      head.className = 'khatma-group-head';
+      const headInfo = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'khatma-group-title';
+      title.textContent = g.name;
+      const meta = document.createElement('div');
+      meta.className = 'khatma-group-meta';
+      meta.textContent = `${g.memberCount} membre${g.memberCount > 1 ? 's' : ''} · Moyenne ${g.avgPct} %`;
+      headInfo.append(title, meta);
+
+      const codePill = document.createElement('span');
+      codePill.className = 'khatma-code-pill';
+      codePill.textContent = g.code;
+      head.append(headInfo, codePill);
+
+      const membersList = document.createElement('div');
+      membersList.className = 'khatma-members-list';
+      for (const m of (g.members || [])) {
+        const pct = Math.min(100, Math.round((m.currentPage / 604) * 100));
+        const row = document.createElement('div');
+        row.className = `khatma-member-row${m.isMe ? ' is-me' : ''}`;
+
+        const top = document.createElement('div');
+        top.className = 'khatma-member-top';
+        const nm = document.createElement('span');
+        nm.className = 'khatma-member-name';
+        nm.textContent = m.isMe ? `${m.displayName} (Vous)` : m.displayName;
+        const st = document.createElement('span');
+        st.className = 'khatma-member-stat';
+        st.textContent = `p. ${m.currentPage}/604 · ${pct} %${m.pagesToday > 0 ? ` (+${m.pagesToday} auj.)` : ''}`;
+        top.append(nm, st);
+
+        const track = document.createElement('div');
+        track.className = 'khatma-member-track';
+        const fill = document.createElement('div');
+        fill.className = 'khatma-member-fill';
+        fill.style.width = `${Math.max(2, pct)}%`;
+        track.appendChild(fill);
+
+        row.append(top, track);
+        membersList.appendChild(row);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'khatma-group-actions';
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'btn-small btn-secondary';
+      shareBtn.textContent = '📤 Inviter un ami';
+      shareBtn.addEventListener('click', async () => {
+        const inviteText = `Rejoins notre cercle Khatma « ${g.name} » sur Mizan !\nCode d'invitation : ${g.code}\nTélécharger Mizan : https://mouhametsow-hue.github.io/Mizan/download.html`;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: `Cercle Khatma · ${g.name}`, text: inviteText });
+            return;
+          }
+        } catch (_) {}
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(inviteText);
+            showToast(`Invitation copiée (code ${g.code}) !`);
+            return;
+          }
+        } catch (_) {}
+        showToast(`Code du cercle : ${g.code}`);
+      });
+
+      const leaveBtn = document.createElement('button');
+      leaveBtn.type = 'button';
+      leaveBtn.className = 'btn-small btn-ghost';
+      leaveBtn.textContent = 'Quitter';
+      leaveBtn.addEventListener('click', () => {
+        openConfirmDialog({
+          title: `Quitter « ${g.name} » ?`,
+          message: 'Votre lecture personnelle du Coran restera intacte sur votre compte.',
+          buttons: [
+            { label: 'Annuler', className: 'btn-secondary' },
+            {
+              label: 'Quitter le cercle',
+              className: 'btn-danger',
+              onClick: async () => {
+                try {
+                  const res = await callKhatmaApi('leave', { groupId: g.id });
+                  khatmaState.groups = Array.isArray(res.groups) ? res.groups : [];
+                  renderKhatmaCirclesUI();
+                  showToast('Vous avez quitté ce cercle Khatma.');
+                } catch (err) {
+                  showToast(err.message || 'Impossible de quitter ce cercle.');
+                }
+              }
+            }
+          ]
+        });
+      });
+
+      actions.append(shareBtn, leaveBtn);
+      box.append(head, membersList, actions);
+      frag.appendChild(box);
+    }
+
+    dom.khatmaCirclesList.appendChild(frag);
+  }
+
+  async function loadKhatmaCircles(force = false) {
+    renderKhatmaCirclesUI();
+    if (!cloudSession?.user?.id || !navigator.onLine) return;
+    if (khatmaState.loading || (khatmaState.loaded && !force)) return;
+    khatmaState.loading = true;
+    renderKhatmaCirclesUI();
+    try {
+      const res = await callKhatmaApi('list_mine');
+      khatmaState.groups = Array.isArray(res.groups) ? res.groups : [];
+      khatmaState.loaded = true;
+    } catch (_) {
+      // Silencieux si hors ligne temporaire
+    } finally {
+      khatmaState.loading = false;
+      renderKhatmaCirclesUI();
+    }
+  }
+
+  function syncKhatmaProgressDebounced() {
+    if (!cloudSession?.user?.id || !navigator.onLine || !khatmaState.groups.length) return;
+    if (khatmaState.syncTimer) clearTimeout(khatmaState.syncTimer);
+    khatmaState.syncTimer = setTimeout(async () => {
+      khatmaState.syncTimer = null;
+      try {
+        const res = await callKhatmaApi('sync_progress', {
+          displayName: getKhatmaDisplayName(),
+          currentPage: state.quran?.page || 1,
+          pagesToday: state.quran?.pagesToday || 0
+        });
+        if (Array.isArray(res.groups)) {
+          khatmaState.groups = res.groups;
+          renderKhatmaCirclesUI();
+        }
+      } catch (_) {}
+    }, 900);
+  }
   const REMOTE_ADMIN_DISMISSED_KEY = 'mizan_dismissed_ann_v1';
   let lastRemoteAdminFeedAt = 0;
 
@@ -14664,6 +14922,94 @@
     }
     if (dom.btnAdminLogout) {
       dom.btnAdminLogout.addEventListener('click', () => closeAdminSession(false));
+    }
+    // Cercles Khatma entre amis
+    if (dom.btnKhatmaRefresh) {
+      dom.btnKhatmaRefresh.addEventListener('click', async () => {
+        await loadKhatmaCircles(true);
+        showToast('Cercles Khatma actualisés.');
+      });
+    }
+    if (dom.btnKhatmaLogin) {
+      dom.btnKhatmaLogin.addEventListener('click', () => openCloudAuthModal('signin'));
+    }
+    if (dom.btnKhatmaOpenCreate) {
+      dom.btnKhatmaOpenCreate.addEventListener('click', () => {
+        if (dom.khatmaJoinForm) dom.khatmaJoinForm.hidden = true;
+        if (dom.khatmaCreateForm) {
+          dom.khatmaCreateForm.hidden = !dom.khatmaCreateForm.hidden;
+          if (!dom.khatmaCreateForm.hidden && dom.inputKhatmaName) dom.inputKhatmaName.focus();
+        }
+      });
+    }
+    if (dom.btnKhatmaOpenJoin) {
+      dom.btnKhatmaOpenJoin.addEventListener('click', () => {
+        if (dom.khatmaCreateForm) dom.khatmaCreateForm.hidden = true;
+        if (dom.khatmaJoinForm) {
+          dom.khatmaJoinForm.hidden = !dom.khatmaJoinForm.hidden;
+          if (!dom.khatmaJoinForm.hidden && dom.inputKhatmaCode) dom.inputKhatmaCode.focus();
+        }
+      });
+    }
+    if (dom.btnKhatmaCreateCancel && dom.khatmaCreateForm) {
+      dom.btnKhatmaCreateCancel.addEventListener('click', () => { dom.khatmaCreateForm.hidden = true; });
+    }
+    if (dom.btnKhatmaJoinCancel && dom.khatmaJoinForm) {
+      dom.btnKhatmaJoinCancel.addEventListener('click', () => { dom.khatmaJoinForm.hidden = true; });
+    }
+    if (dom.khatmaCreateForm) {
+      dom.khatmaCreateForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const name = dom.inputKhatmaName ? dom.inputKhatmaName.value.trim() : '';
+        if (name.length < 2) { showToast('Saisissez un nom de cercle (2 caractères min.).'); return; }
+        if (dom.btnKhatmaCreateSubmit) dom.btnKhatmaCreateSubmit.disabled = true;
+        try {
+          const res = await callKhatmaApi('create', {
+            name,
+            displayName: getKhatmaDisplayName(),
+            currentPage: state.quran?.page || 1,
+            pagesToday: state.quran?.pagesToday || 0
+          });
+          khatmaState.groups = Array.isArray(res.groups) ? res.groups : [];
+          khatmaState.loaded = true;
+          if (dom.inputKhatmaName) dom.inputKhatmaName.value = '';
+          dom.khatmaCreateForm.hidden = true;
+          renderKhatmaCirclesUI();
+          triggerVibration(20);
+          showToast(`Cercle créé ! Partagez le code ${res.code} à vos amis.`);
+        } catch (err) {
+          showToast(err.message || 'Impossible de créer ce cercle.');
+        } finally {
+          if (dom.btnKhatmaCreateSubmit) dom.btnKhatmaCreateSubmit.disabled = false;
+        }
+      });
+    }
+    if (dom.khatmaJoinForm) {
+      dom.khatmaJoinForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const code = dom.inputKhatmaCode ? dom.inputKhatmaCode.value.trim().toUpperCase() : '';
+        if (code.length !== 6) { showToast('Le code doit contenir 6 caractères.'); return; }
+        if (dom.btnKhatmaJoinSubmit) dom.btnKhatmaJoinSubmit.disabled = true;
+        try {
+          const res = await callKhatmaApi('join', {
+            code,
+            displayName: getKhatmaDisplayName(),
+            currentPage: state.quran?.page || 1,
+            pagesToday: state.quran?.pagesToday || 0
+          });
+          khatmaState.groups = Array.isArray(res.groups) ? res.groups : [];
+          khatmaState.loaded = true;
+          if (dom.inputKhatmaCode) dom.inputKhatmaCode.value = '';
+          dom.khatmaJoinForm.hidden = true;
+          renderKhatmaCirclesUI();
+          triggerVibration(20);
+          showToast(`Vous avez rejoint « ${res.joinedName || 'le cercle'} » !`);
+        } catch (err) {
+          showToast(err.message || 'Code introuvable ou connexion indisponible.');
+        } finally {
+          if (dom.btnKhatmaJoinSubmit) dom.btnKhatmaJoinSubmit.disabled = false;
+        }
+      });
     }
     if (dom.btnOpenAdminDashboard) {
       dom.btnOpenAdminDashboard.addEventListener('click', () => {
