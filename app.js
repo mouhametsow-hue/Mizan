@@ -15311,6 +15311,15 @@
       populatePrayerCitySelect();
       populateQuranSurahSelect();
       fetchAndRenderRemoteAdminFeed(true);
+      // Charge Vercel Web Analytics uniquement sur le miroir Vercel (zéro requête sur GitHub Pages / APK)
+      try {
+        if (window.location.hostname.endsWith('.vercel.app') && !document.querySelector('script[src="/_vercel/insights/script.js"]')) {
+          const va = document.createElement('script');
+          va.defer = true;
+          va.src = '/_vercel/insights/script.js';
+          document.head.appendChild(va);
+        }
+      } catch (_) {}
     });
 
     // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (pause automatique si app cachée)
