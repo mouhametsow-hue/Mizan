@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
   <title>Télécharger Mizan — Android &amp; iPhone</title>
   <meta name="description" content="Téléchargez Mizan (Android APK avec Adhan écran éteint, ou version iPhone & Web hors ligne).">
@@ -153,6 +153,87 @@
       color: var(--muted);
     }
     .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .sadaqah {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, var(--card), rgba(212, 169, 75, 0.12));
+      border: 1px solid rgba(185, 138, 46, 0.32);
+      text-align: left;
+    }
+    .sdq-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .sdq-head strong { font-size: 0.88rem; }
+    .sdq-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(13, 115, 98, 0.14);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+    .sdq-desc {
+      margin: 0 0 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .sdq-list { display: grid; gap: 8px; }
+    .sdq-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+    .sdq-btn:active { transform: scale(0.98); }
+    .sdq-btn.is-copied { border-color: var(--accent); }
+    .sdq-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .sdq-wave { background: linear-gradient(135deg, #1DC4FF, #0088CC); }
+    .sdq-om { background: linear-gradient(135deg, #FF7900, #E05200); }
+    .sdq-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .sdq-meta strong { font-size: 0.84rem; }
+    .sdq-meta span { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+    .sdq-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .sdq-btn.is-copied .sdq-tag { background: var(--accent); color: #fff; }
+    .sdq-feedback {
+      margin: 8px 0 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -185,9 +266,31 @@
       <strong>Sur iPhone :</strong> ouvrez la version iPhone dans <strong>Safari</strong>, puis <em>Partager (⬆) → Sur l'écran d'accueil</em>.
     </div>
 
+    <section class="sadaqah" aria-label="Soutenir Mizan par don libre">
+      <div class="sdq-head">
+        <strong>Soutenir Mizan (Sadaqah)</strong>
+        <span class="sdq-pill">Don libre</span>
+      </div>
+      <p class="sdq-desc">Mizan est 100 % gratuit et sans pub. Pour soutenir librement le projet (Sénégal +221) :</p>
+      <div class="sdq-list">
+        <button type="button" class="sdq-btn" data-copy-sadaqah="762967919" data-provider="Wave">
+          <span class="sdq-dot sdq-wave" aria-hidden="true">W</span>
+          <span class="sdq-meta"><strong>Wave</strong><span>76 296 79 19</span></span>
+          <span class="sdq-tag">Copier</span>
+        </button>
+        <button type="button" class="sdq-btn" data-copy-sadaqah="762967919" data-provider="Orange Money">
+          <span class="sdq-dot sdq-om" aria-hidden="true">OM</span>
+          <span class="sdq-meta"><strong>Orange Money</strong><span>76 296 79 19</span></span>
+          <span class="sdq-tag">Copier</span>
+        </button>
+      </div>
+      <p class="sdq-feedback" id="sdq-feedback" hidden></p>
+    </section>
+
     <p class="foot">
       100 % gratuit · Compte cloud ou mode hors ligne · <a href="./privacy.html">Confidentialité</a>
     </p>
   </main>
+  <script defer src="./download.js"></script>
 </body>
 </html>

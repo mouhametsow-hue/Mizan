@@ -14923,6 +14923,45 @@
     if (dom.btnAdminLogout) {
       dom.btnAdminLogout.addEventListener('click', () => closeAdminSession(false));
     }
+    // Soutenir Mizan (Sadaqah · copie en 1 clic Wave & Orange Money)
+    document.querySelectorAll('.sadaqah-btn[data-copy-sadaqah]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rawNum = btn.getAttribute('data-copy-sadaqah') || '762967919';
+        const provider = btn.getAttribute('data-provider') || 'Mobile Money';
+        const formatted = rawNum.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4');
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(rawNum);
+            copied = true;
+          }
+        } catch (_) {}
+        if (!copied) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = rawNum;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (_) {}
+        }
+        vibrateFeedback(18);
+        const tag = btn.querySelector('.sadaqah-copy-tag');
+        btn.classList.add('is-copied');
+        if (tag) tag.textContent = 'Copié ✓';
+        setTimeout(() => {
+          btn.classList.remove('is-copied');
+          if (tag) tag.textContent = 'Copier';
+        }, 2200);
+        showToast(copied
+          ? `Numéro ${provider} copié (${formatted}) — BarakAllahu fik !`
+          : `Numéro ${provider} : ${formatted}`);
+      });
+    });
     // Cercles Khatma entre amis
     if (dom.btnKhatmaRefresh) {
       dom.btnKhatmaRefresh.addEventListener('click', async () => {

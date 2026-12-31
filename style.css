@@ -7304,6 +7304,145 @@ input[type="number"]:focus {
   color: var(--text-muted);
 }
 
+/* ================= CARTE SOUTENIR MIZAN (SADAQAH · WAVE & ORANGE MONEY) ================= */
+.sadaqah-card {
+  background: linear-gradient(155deg, var(--surface-solid) 0%, var(--gold-soft) 100%);
+  border-color: var(--gold-border);
+}
+
+.sadaqah-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sadaqah-head .section-heading {
+  margin: 0;
+}
+
+.sadaqah-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.sadaqah-desc {
+  margin: 0 0 12px;
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.sadaqah-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.sadaqah-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 13px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.sadaqah-btn:active {
+  transform: scale(0.98);
+}
+
+.sadaqah-btn-wave {
+  border-color: rgba(29, 196, 255, 0.35);
+}
+
+.sadaqah-btn-om {
+  border-color: rgba(255, 102, 0, 0.32);
+}
+
+.sadaqah-btn.is-copied {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sadaqah-brand-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.sadaqah-dot-wave {
+  background: linear-gradient(135deg, #1DC4FF, #0088CC);
+}
+
+.sadaqah-dot-om {
+  background: linear-gradient(135deg, #FF7900, #E05200);
+}
+
+.sadaqah-btn-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sadaqah-btn-body strong {
+  font-size: 0.88rem;
+  font-weight: 780;
+  color: var(--text);
+}
+
+.sadaqah-num {
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.sadaqah-copy-tag {
+  padding: 5px 11px;
+  border-radius: var(--radius-full);
+  background: var(--surface-subtle);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sadaqah-btn.is-copied .sadaqah-copy-tag {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.sadaqah-note {
+  margin: 10px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 /* Verre dépoli léger réservé aux ordinateurs (GPU fluide à 60 ips sur mobile tactile) */
 @media (hover: hover) and (pointer: fine) {
   .app-header,
