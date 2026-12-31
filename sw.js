@@ -1,13 +1,13 @@
 /**
  * Service Worker — "Mizan" (PWA 100 % Hors Ligne · Ultra-Rapide)
  * Architecture 2 étages :
- *   1. CORE_CACHE (mizan-core-v70) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
+ *   1. CORE_CACHE (mizan-core-v71) : 16 fichiers essentiels (~1,2 Mo) pré-cachés instantanément.
  *   2. AUDIO_BUNDLE_CACHE (mizan-audio-bundle-v7) : 96 fichiers audio locaux (~10,6 Mo : Adhan optimisé, 10 récitateurs Coran, 41 Duas, 16 Tasbih & 20 Adhkar voix humaines, 20 voix coach remasterisées)
  *      pré-cachés doucement en arrière-plan (2 par 2) et conservés entre les mises à jour.
  * Inclut la gestion HTTP Range (206 Partial Content) pour iOS/Android.
  */
 
-const CACHE_NAME = 'mizan-core-v70';
+const CACHE_NAME = 'mizan-core-v71';
 const AUDIO_BUNDLE_CACHE = 'mizan-audio-bundle-v7';
 const QURAN_USER_CACHE = 'ma-journee-quran-cache-v1';
 const QURAN_VERSES_CACHE = 'ma-journee-quran-verses-v2';
@@ -175,11 +175,18 @@ function isAudioAssetPath(pathname) {
   return pathname.endsWith('/Adhan_Net.mp3')
     || pathname.includes('/quran-audio/')
     || pathname.includes('/duas-audio/')
+    || pathname.includes('/dhikr-audio/')
     || pathname.includes('/coach-audio/');
 }
 
 function isStandaloneHtmlPage(pathname) {
   return pathname.endsWith('/download.html') || pathname.endsWith('/privacy.html');
+}
+
+function isAdminAssetPath(pathname) {
+  return pathname.endsWith('/admin.html')
+    || pathname.endsWith('/admin.css')
+    || pathname.endsWith('/admin.js');
 }
 
 // 1. INSTALLATION RAPIDE : uniquement les 15 fichiers cœur (~1,2 Mo)
@@ -278,8 +285,8 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  // version.json : toujours frais depuis le réseau (jamais figé en cache)
-  if (requestUrl.pathname.endsWith('/version.json')) {
+  // version.json & portail Admin : toujours frais depuis le réseau (jamais figés en cache)
+  if (requestUrl.pathname.endsWith('/version.json') || isAdminAssetPath(requestUrl.pathname)) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }

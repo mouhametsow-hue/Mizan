@@ -1557,6 +1557,16 @@
 
     adminPanelCard: document.getElementById('admin-panel-card'),
     btnAdminLogout: document.getElementById('btn-admin-logout'),
+    btnOpenAdminDashboard: document.getElementById('btn-open-admin-dashboard'),
+    mizanRemoteBanner: document.getElementById('mizan-remote-banner'),
+    remoteAnnounceBadge: document.getElementById('remote-announce-badge'),
+    remoteAnnounceTitle: document.getElementById('remote-announce-title'),
+    remoteAnnounceMsg: document.getElementById('remote-announce-msg'),
+    remoteAnnounceCta: document.getElementById('remote-announce-cta'),
+    btnDismissRemoteBanner: document.getElementById('btn-dismiss-remote-banner'),
+    mizanRemoteWisdom: document.getElementById('mizan-remote-wisdom'),
+    remoteWisdomText: document.getElementById('remote-wisdom-text'),
+    remoteWisdomSource: document.getElementById('remote-wisdom-source'),
     swStatusText: document.getElementById('sw-status-text'),
     networkStatusText: document.getElementById('network-status-text'),
     storageTasksCount: document.getElementById('storage-tasks-count'),
@@ -13237,7 +13247,7 @@
       if (isNativeCapacitor()) {
         dom.swStatusText.textContent = 'Application Android native (100 % embarquée)';
       } else if (swReady) {
-        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v70)';
+        dom.swStatusText.textContent = 'Actif (16 cœur + 96 audio · v71)';
       } else if ('serviceWorker' in navigator && window.isSecureContext) {
         dom.swStatusText.textContent = 'Mise en cache...';
       } else {
@@ -13246,7 +13256,117 @@
     }
   }
 
-  const APP_BUILD_VERSION = 70;
+  const APP_BUILD_VERSION = 71;
+  const REMOTE_ADMIN_DISMISSED_KEY = 'mizan_dismissed_ann_v1';
+  let lastRemoteAdminFeedAt = 0;
+
+  function getDismissedAnnouncementIds() {
+    try {
+      const parsed = safeJsonParse(localStorage.getItem(REMOTE_ADMIN_DISMISSED_KEY) || '[]');
+      return new Set(Array.isArray(parsed) ? parsed.slice(-30) : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function dismissRemoteAnnouncementId(id) {
+    if (!id) return;
+    try {
+      const set = getDismissedAnnouncementIds();
+      set.add(String(id));
+      localStorage.setItem(REMOTE_ADMIN_DISMISSED_KEY, JSON.stringify(Array.from(set).slice(-30)));
+    } catch (_) {}
+  }
+
+  async function fetchAndRenderRemoteAdminFeed(force = false) {
+    if (!navigator.onLine) return;
+    const now = Date.now();
+    if (!force && (now - lastRemoteAdminFeedAt) < 300000) return;
+    lastRemoteAdminFeedAt = now;
+
+    try {
+      const headers = { apikey: SUPABASE_PUBLISHABLE_KEY };
+      const [annResp, cfgResp] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/mizan_announcements?select=id,title,message,kind,cta_label,cta_url,pinned,expires_at&order=pinned.desc,created_at.desc&limit=5`, { headers }).catch(() => null),
+        fetch(`${SUPABASE_URL}/rest/v1/mizan_app_config?id=eq.1&select=maintenance_mode,maintenance_message,daily_wisdom_text,daily_wisdom_source,min_recommended_version`, { headers }).catch(() => null)
+      ]);
+
+      const cfgArr = (cfgResp && cfgResp.ok) ? await cfgResp.json().catch(() => []) : [];
+      const cfg = Array.isArray(cfgArr) && cfgArr[0] ? cfgArr[0] : null;
+      const announcements = (annResp && annResp.ok) ? await annResp.json().catch(() => []) : [];
+
+      // 1. Sagesse / rappel du jour piloté à distance (masqué si vide)
+      if (dom.mizanRemoteWisdom && dom.remoteWisdomText) {
+        const wText = typeof cfg?.daily_wisdom_text === 'string' ? cfg.daily_wisdom_text.trim() : '';
+        const wSource = typeof cfg?.daily_wisdom_source === 'string' ? cfg.daily_wisdom_source.trim() : '';
+        if (wText) {
+          dom.remoteWisdomText.textContent = `« ${wText} »`;
+          if (dom.remoteWisdomSource) {
+            dom.remoteWisdomSource.textContent = wSource ? `— ${wSource}` : '';
+            dom.remoteWisdomSource.hidden = !wSource;
+          }
+          dom.mizanRemoteWisdom.hidden = false;
+        } else {
+          dom.mizanRemoteWisdom.hidden = true;
+        }
+      }
+
+      // 2. Bannière maintenance ou annonce active en direct
+      if (dom.mizanRemoteBanner) {
+        const kindLabels = {
+          spiritual: '✨ Message Mizan',
+          info: 'ℹ Information',
+          update: '🚀 Nouveauté Mizan',
+          alert: '⚠ Avis important'
+        };
+
+        if (cfg?.maintenance_mode && typeof cfg.maintenance_message === 'string' && cfg.maintenance_message.trim()) {
+          dom.mizanRemoteBanner.className = 'remote-announce-banner kind-alert';
+          dom.mizanRemoteBanner.dataset.announcementId = '';
+          if (dom.remoteAnnounceBadge) dom.remoteAnnounceBadge.textContent = '⚠ Avis technique';
+          if (dom.remoteAnnounceTitle) dom.remoteAnnounceTitle.textContent = 'Information de service';
+          if (dom.remoteAnnounceMsg) dom.remoteAnnounceMsg.textContent = cfg.maintenance_message.trim();
+          if (dom.remoteAnnounceCta) dom.remoteAnnounceCta.hidden = true;
+          dom.mizanRemoteBanner.hidden = false;
+        } else {
+          const dismissed = getDismissedAnnouncementIds();
+          const candidate = Array.isArray(announcements)
+            ? announcements.find((a) => a && a.id && !dismissed.has(String(a.id)))
+            : null;
+          if (candidate) {
+            const safeKind = ['spiritual', 'info', 'update', 'alert'].includes(candidate.kind) ? candidate.kind : 'spiritual';
+            dom.mizanRemoteBanner.className = `remote-announce-banner kind-${safeKind}`;
+            dom.mizanRemoteBanner.dataset.announcementId = String(candidate.id);
+            if (dom.remoteAnnounceBadge) dom.remoteAnnounceBadge.textContent = kindLabels[safeKind] || '✨ Annonce';
+            if (dom.remoteAnnounceTitle) dom.remoteAnnounceTitle.textContent = String(candidate.title || '');
+            if (dom.remoteAnnounceMsg) dom.remoteAnnounceMsg.textContent = String(candidate.message || '');
+            const safeUrl = typeof candidate.cta_url === 'string' && /^https:\/\/.+/.test(candidate.cta_url.trim())
+              ? candidate.cta_url.trim()
+              : '';
+            if (dom.remoteAnnounceCta) {
+              if (safeUrl && candidate.cta_label) {
+                dom.remoteAnnounceCta.href = safeUrl;
+                dom.remoteAnnounceCta.textContent = `${String(candidate.cta_label).trim()} →`;
+                dom.remoteAnnounceCta.hidden = false;
+              } else {
+                dom.remoteAnnounceCta.hidden = true;
+              }
+            }
+            dom.mizanRemoteBanner.hidden = false;
+          } else {
+            dom.mizanRemoteBanner.hidden = true;
+          }
+        }
+      }
+
+      // 3. Version minimale conseillée
+      const minVer = Number(cfg?.min_recommended_version) || 1;
+      if (minVer > APP_BUILD_VERSION) {
+        checkNativeApkUpdate(true);
+        checkPwaServiceWorkerUpdate(true);
+      }
+    } catch (_) {}
+  }
   const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
   let pendingNativeApkUrl = '';
@@ -14512,6 +14632,22 @@
     if (dom.btnAdminLogout) {
       dom.btnAdminLogout.addEventListener('click', () => closeAdminSession(false));
     }
+    if (dom.btnOpenAdminDashboard) {
+      dom.btnOpenAdminDashboard.addEventListener('click', () => {
+        const targetUrl = isNativeCapacitor()
+          ? 'https://mouhametsow-hue.github.io/Mizan/admin.html'
+          : './admin.html';
+        const opened = window.open(targetUrl, '_blank', 'noopener');
+        if (!opened) window.location.href = targetUrl;
+      });
+    }
+    if (dom.btnDismissRemoteBanner) {
+      dom.btnDismissRemoteBanner.addEventListener('click', () => {
+        const annId = dom.mizanRemoteBanner?.dataset?.announcementId;
+        if (annId) dismissRemoteAnnouncementId(annId);
+        if (dom.mizanRemoteBanner) dom.mizanRemoteBanner.hidden = true;
+      });
+    }
     if (dom.btnAdminClearQuranCache) {
       dom.btnAdminClearQuranCache.addEventListener('click', async () => {
         if (typeof caches !== 'undefined') {
@@ -14726,6 +14862,7 @@
         if (cloudSession?.user?.id && navigator.onLine) syncCloudState({ mode: 'auto' });
         checkPwaServiceWorkerUpdate(false);
         checkNativeApkUpdate(false);
+        fetchAndRenderRemoteAdminFeed(false);
       }
     });
     window.addEventListener('pagehide', () => {
@@ -14794,6 +14931,7 @@
     deferWarmup(() => {
       populatePrayerCitySelect();
       populateQuranSurahSelect();
+      fetchAndRenderRemoteAdminFeed(true);
     });
 
     // Boucle locale des rappels (tâches + prières) et compte à rebours temps réel (pause automatique si app cachée)

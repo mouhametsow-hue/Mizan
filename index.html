@@ -141,10 +141,27 @@
       </div>
     </aside>
 
+    <!-- Annonce en direct ou avis diffusé depuis le Dashboard Admin -->
+    <aside class="remote-announce-banner" id="mizan-remote-banner" hidden role="status" aria-live="polite">
+      <div class="remote-announce-head">
+        <span class="remote-announce-badge" id="remote-announce-badge">✨ Annonce</span>
+        <button type="button" class="remote-announce-close" id="btn-dismiss-remote-banner" aria-label="Fermer cette annonce">✕</button>
+      </div>
+      <strong class="remote-announce-title" id="remote-announce-title"></strong>
+      <p class="remote-announce-msg" id="remote-announce-msg"></p>
+      <a class="remote-announce-cta" id="remote-announce-cta" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+    </aside>
+
     <!-- Contenu principal -->
     <main class="app-main">
       <!-- ==================== VUE 1 : AUJOURD'HUI & DEMAIN ==================== -->
       <section class="view active" id="view-today" aria-label="Tâches d'aujourd'hui et de demain">
+        <!-- Sagesse du jour personnalisée (pilotée à distance depuis le Dashboard Admin, masquée si vide) -->
+        <article class="remote-wisdom-card" id="mizan-remote-wisdom" hidden aria-label="Rappel du jour">
+          <span class="remote-wisdom-kicker">✦ Rappel du jour</span>
+          <p class="remote-wisdom-text" id="remote-wisdom-text"></p>
+          <span class="remote-wisdom-source" id="remote-wisdom-source" hidden></span>
+        </article>
         <!-- Sélecteur compact Aujourd'hui | Demain + Bilan du soir -->
         <div class="day-scope-row">
           <div class="day-scope-tabs" role="tablist" aria-label="Choisir le jour">
@@ -1228,6 +1245,10 @@
           </div>
 
           <div class="setting-actions-stack" style="margin-top: 12px;">
+            <button type="button" class="btn-primary btn-full" id="btn-open-admin-dashboard">
+              <span>📊 Ouvrir le Dashboard Admin complet</span>
+            </button>
+
             <button type="button" class="btn-secondary btn-full" id="btn-test-reminder">
               <span>🔔 Tester un rappel (son + notification)</span>
             </button>

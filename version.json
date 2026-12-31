@@ -1,7 +1,7 @@
 {
-  "versionCode": 70,
-  "versionName": "1.0.70",
+  "versionCode": 71,
+  "versionName": "1.0.71",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Fluidité mobile 60 ips : défilement et changement d'onglets ultra-rapides, illumination dorée sans ralentissement GPU, Tasbih et Adhkar instantanés au toucher."
+  "notes": "Tableau de bord Administrateur complet (admin.html) sécurisé par Supabase, diffusion d'annonces en direct et rappel du jour pilotable à distance."
 }

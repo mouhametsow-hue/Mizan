@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cjqflzuaguhpxucgnuvi.supabase.co https://api.github.com https://mouhametsow-hue.github.io; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mizan Admin — Tableau de bord de pilotage</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <!-- ==================== ÉCRAN DE CONNEXION ADMIN ==================== -->
+  <main class="auth-gate" id="admin-login-screen">
+    <div class="auth-bg-glow auth-glow-1" aria-hidden="true"></div>
+    <div class="auth-bg-glow auth-glow-2" aria-hidden="true"></div>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand">
+        <img src="./icon-192.png" alt="Mizan" width="54" height="54" class="auth-logo">
+        <div>
+          <span class="auth-kicker">CENTRE DE COMMANDE</span>
+          <h1 id="auth-title">Mizan Admin</h1>
+        </div>
+      </div>
+
+      <p class="auth-desc">
+        Accès protégé côté serveur. Connectez-vous avec votre compte Administrateur Mizan pour piloter les utilisateurs, statistiques, annonces et versions.
+      </p>
+
+      <div class="auth-status-banner" id="auth-checking-banner" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Vérification de votre session Administrateur...</span>
+      </div>
+
+      <form id="admin-login-form" class="auth-form" autocomplete="on" novalidate>
+        <div class="field-group">
+          <label for="admin-email">Adresse e-mail Administrateur</label>
+          <input type="email" id="admin-email" name="email" placeholder="votre-email@exemple.com" required autocomplete="username">
+        </div>
+
+        <div class="field-group">
+          <label for="admin-password">Mot de passe</label>
+          <div class="password-wrap">
+            <input type="password" id="admin-password" name="password" placeholder="Votre mot de passe" required autocomplete="current-password">
+            <button type="button" class="icon-ghost-btn" id="btn-toggle-pwd" aria-label="Afficher ou masquer le mot de passe">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="auth-error" id="admin-login-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="btn-admin-submit">
+          <span>Se connecter au Dashboard</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="./index.html" class="auth-back-link">← Retour à l'application Mizan</a>
+        <span class="auth-sec-pill">🛡 Vérifié par Supabase Auth</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DASHBOARD ADMIN COMPLET ==================== -->
+  <div class="admin-shell" id="admin-app" hidden>
+    <!-- Voile mobile sidebar -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- Barre latérale -->
+    <aside class="sidebar" id="admin-sidebar" aria-label="Navigation administrateur">
+      <div class="sidebar-head">
+        <div class="sidebar-brand">
+          <img src="./icon-192.png" alt="Mizan" width="38" height="38" class="sidebar-logo">
+          <div>
+            <strong class="sidebar-title">Mizan Admin</strong>
+            <span class="sidebar-sub">Centre de pilotage</span>
+          </div>
+        </div>
+        <button type="button" class="icon-ghost-btn mobile-only" id="btn-close-sidebar" aria-label="Fermer le menu">✕</button>
+      </div>
+
+      <div class="live-pill">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Super Admin · En direct</span>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical">
+        <button type="button" class="nav-link active" data-section="overview" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+          <span>Vue d'ensemble</span>
+        </button>
+
+        <button type="button" class="nav-link" data-section="users" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span>Utilisateurs</span>
+          <span class="nav-badge" id="badge-users">0</span>
+        </button>
+
+        <button type="button" class="nav-link" data-section="announcements" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span>Annonces</span>
+          <span class="nav-badge badge-gold" id="badge-announcements">0</span>
+        </button>
+
+        <button type="button" class="nav-link" data-section="system" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Pilotage &amp; Versions</span>
+        </button>
+
+        <button type="button" class="nav-link" data-section="audit" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          <span>Journal d'audit</span>
+          <span class="nav-badge" id="badge-audit">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="./index.html" class="sidebar-action-link">
+          <span>↗ Ouvrir l'app Mizan</span>
+        </a>
+        <div class="sidebar-footer-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="Changer de thème">
+            <span id="theme-toggle-label">☀ Mode clair</span>
+          </button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btn-admin-signout">
+            <span>Déconnexion</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-ghost-btn mobile-only" id="btn-open-sidebar" aria-label="Ouvrir le menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div>
+            <h1 class="topbar-title" id="topbar-title">Vue d'ensemble</h1>
+            <p class="topbar-sub" id="topbar-sync-label">Chargement des données temps réel...</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-all">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Actualiser</span>
+          </button>
+          <div class="admin-profile-pill" id="admin-profile-pill">
+            <span class="admin-avatar" id="admin-avatar-initial">M</span>
+            <span class="admin-email-text" id="admin-email-display">admin</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- ==================== 1. VUE D'ENSEMBLE ==================== -->
+        <section class="panel" id="panel-overview">
+          <div class="kpi-grid" id="kpi-grid">
+            <article class="kpi-card kpi-emerald">
+              <div class="kpi-head">
+                <span class="kpi-label">Utilisateurs inscrits</span>
+                <span class="kpi-icon">👥</span>
+              </div>
+              <strong class="kpi-value" id="kpi-total-users">—</strong>
+              <span class="kpi-sub" id="kpi-synced-sub">— synchronisés cloud</span>
+            </article>
+
+            <article class="kpi-card kpi-gold">
+              <div class="kpi-head">
+                <span class="kpi-label">Actifs (7 jours)</span>
+                <span class="kpi-icon">⚡</span>
+              </div>
+              <strong class="kpi-value" id="kpi-active-7d">—</strong>
+              <span class="kpi-sub" id="kpi-active-sub">— sur 24 h · — sur 30 j</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Prières accomplies</span>
+                <span class="kpi-icon">🕌</span>
+              </div>
+              <strong class="kpi-value" id="kpi-prayers">—</strong>
+              <span class="kpi-sub" id="kpi-prayers-sub">Cumul suivi prières</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Pages du Coran lues</span>
+                <span class="kpi-icon">📖</span>
+              </div>
+              <strong class="kpi-value" id="kpi-quran-pages">—</strong>
+              <span class="kpi-sub" id="kpi-quran-sub">Progression Khatma cumulée</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Dhikr &amp; Tasbih</span>
+                <span class="kpi-icon">📿</span>
+              </div>
+              <strong class="kpi-value" id="kpi-tasbih">—</strong>
+              <span class="kpi-sub" id="kpi-adhkar-sub">— Adhkar validés</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Tâches &amp; Focus</span>
+                <span class="kpi-icon">✓</span>
+              </div>
+              <strong class="kpi-value" id="kpi-tasks">—</strong>
+              <span class="kpi-sub" id="kpi-focus-sub">— min de focus · série moy. — j</span>
+            </article>
+          </div>
+
+          <div class="grid-2-1">
+            <!-- Graphique 14 jours -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Activité sur 14 jours</h2>
+                  <p class="card-sub">Évolution quotidienne en temps réel</p>
+                </div>
+                <div class="segmented" id="timeline-metric-tabs">
+                  <button type="button" class="seg-btn active" data-metric="activeUsers">Actifs</button>
+                  <button type="button" class="seg-btn" data-metric="prayers">Prières</button>
+                  <button type="button" class="seg-btn" data-metric="signups">Inscriptions</button>
+                </div>
+              </div>
+              <div class="chart-box" id="timeline-chart-box"></div>
+            </article>
+
+            <!-- Répartition thèmes & méthodes -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Préférences &amp; Thèmes</h2>
+                  <p class="card-sub">Répartition des comptes cloud</p>
+                </div>
+              </div>
+              <div class="donut-wrap" id="theme-donut-box"></div>
+              <div class="mini-divider"></div>
+              <h3 class="mini-heading">Méthodes de calcul Prières</h3>
+              <div class="chips-wrap" id="prayer-methods-box"></div>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <!-- Top villes -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Top Villes &amp; Localisations</h2>
+                  <p class="card-sub">Villes configurées pour les horaires de prière</p>
+                </div>
+              </div>
+              <div class="bars-list" id="top-cities-box"></div>
+            </article>
+
+            <!-- Top récitateurs -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Récitateurs du Coran préférés</h2>
+                  <p class="card-sub">Choix des utilisateurs parmi les 10 voix</p>
+                </div>
+              </div>
+              <div class="bars-list" id="top-reciters-box"></div>
+            </article>
+          </div>
+
+          <!-- Derniers utilisateurs actifs + Annonce active -->
+          <div class="grid-2-1">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Derniers comptes actifs</h2>
+                  <p class="card-sub">Cliquez sur un utilisateur pour ouvrir sa fiche complète</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-goto-users">Voir tous →</button>
+              </div>
+              <div class="recent-users-list" id="recent-users-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Diffusion en direct</h2>
+                  <p class="card-sub">Ce que voient actuellement vos utilisateurs</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-goto-announcements">Gérer →</button>
+              </div>
+              <div id="overview-broadcast-box"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== 2. UTILISATEURS ==================== -->
+        <section class="panel" id="panel-users" hidden>
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="users-search" placeholder="Rechercher par nom, e-mail, ville ou ID...">
+              </div>
+
+              <div class="toolbar-controls">
+                <div class="filter-pills" id="users-filter-pills">
+                  <button type="button" class="pill active" data-filter="all">Tous</button>
+                  <button type="button" class="pill" data-filter="active7d">Actifs 7 j</button>
+                  <button type="button" class="pill" data-filter="synced">Cloud</button>
+                  <button type="button" class="pill" data-filter="banned">Suspendus</button>
+                  <button type="button" class="pill" data-filter="admin">Admins</button>
+                </div>
+
+                <select id="users-sort" class="select-input" aria-label="Trier les utilisateurs">
+                  <option value="activity">Activité récente</option>
+                  <option value="created">Inscription récente</option>
+                  <option value="prayers">Prières accomplies</option>
+                  <option value="quran">Pages du Coran</option>
+                  <option value="name">Nom (A → Z)</option>
+                </select>
+
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-export-users-csv">
+                  <span>⬇ Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-meta" id="users-count-meta">0 utilisateur</div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Utilisateur</th>
+                    <th>Localisation</th>
+                    <th>Spirituel</th>
+                    <th>Tâches &amp; Focus</th>
+                    <th>Dernière activité</th>
+                    <th class="col-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== 3. ANNONCES EN DIRECT ==================== -->
+        <section class="panel" id="panel-announcements" hidden>
+          <div class="grid-2-ann">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="ann-form-heading">Nouvelle annonce en direct</h2>
+                  <p class="card-sub">Diffusée immédiatement sur l'écran d'accueil de Mizan</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-ann-reset" hidden>Nouveau</button>
+              </div>
+
+              <form id="announcement-form" class="stack-form">
+                <input type="hidden" id="ann-id">
+
+                <div class="field-group">
+                  <label for="ann-title">Titre de l'annonce</label>
+                  <input type="text" id="ann-title" maxlength="120" placeholder="Ex : Ramadan Moubarak 🌙 ou Nouvelle mise à jour" required>
+                </div>
+
+                <div class="field-group">
+                  <label for="ann-message">Message</label>
+                  <textarea id="ann-message" rows="3" maxlength="600" placeholder="Rédigez un message clair et bienveillant pour tous vos utilisateurs..." required></textarea>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field-group">
+                    <label for="ann-kind">Style visuel</label>
+                    <select id="ann-kind" class="select-input">
+                      <option value="spiritual">✨ Spirituel (Émeraude &amp; Or)</option>
+                      <option value="info">ℹ Information</option>
+                      <option value="update">🚀 Mise à jour</option>
+                      <option value="alert">⚠ Alerte importante</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="ann-expires">Expiration (optionnel)</label>
+                    <input type="datetime-local" id="ann-expires">
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field-group">
+                    <label for="ann-cta-label">Bouton lien (optionnel)</label>
+                    <input type="text" id="ann-cta-label" maxlength="48" placeholder="Ex : Découvrir">
+                  </div>
+
+                  <div class="field-group">
+                    <label for="ann-cta-url">URL https:// (optionnel)</label>
+                    <input type="url" id="ann-cta-url" maxlength="300" placeholder="https://mouhametsow-hue.github.io/Mizan/download.html">
+                  </div>
+                </div>
+
+                <div class="toggle-row">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="ann-active" checked>
+                    <span>Publier immédiatement</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="ann-pinned">
+                    <span>Épingler en priorité</span>
+                  </label>
+                </div>
+
+                <!-- Aperçu temps réel -->
+                <div class="preview-block">
+                  <span class="preview-label">Aperçu dans l'application Mizan :</span>
+                  <div class="ann-live-preview kind-spiritual" id="ann-live-preview">
+                    <div class="ann-prev-top">
+                      <strong id="ann-prev-title">Votre titre ici</strong>
+                      <span class="ann-prev-badge" id="ann-prev-badge">✨ Spirituel</span>
+                    </div>
+                    <p id="ann-prev-msg">Votre message apparaîtra exactement ainsi dans Mizan.</p>
+                    <span class="ann-prev-cta" id="ann-prev-cta" hidden>Bouton →</span>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="btn-ann-save">
+                  <span>Publier l'annonce</span>
+                </button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Annonces enregistrées</h2>
+                  <p class="card-sub">Activez, mettez en pause ou supprimez en un clic</p>
+                </div>
+              </div>
+              <div class="announcements-list" id="announcements-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== 4. PILOTAGE & VERSIONS ==================== -->
+        <section class="panel" id="panel-system" hidden>
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-emerald">
+              <div class="kpi-head">
+                <span class="kpi-label">PWA en ligne</span>
+                <span class="kpi-icon">🌐</span>
+              </div>
+              <strong class="kpi-value" id="sys-pwa-version">—</strong>
+              <span class="kpi-sub" id="sys-pwa-notes">Vérification version.json...</span>
+            </article>
+
+            <article class="kpi-card kpi-gold">
+              <div class="kpi-head">
+                <span class="kpi-label">APK Android signé</span>
+                <span class="kpi-icon">📱</span>
+              </div>
+              <strong class="kpi-value" id="sys-apk-size">—</strong>
+              <span class="kpi-sub" id="sys-apk-date">Vérification GitHub Releases...</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">API Admin Supabase</span>
+                <span class="kpi-icon">⚡</span>
+              </div>
+              <strong class="kpi-value" id="sys-api-latency">—</strong>
+              <span class="kpi-sub" id="sys-db-storage">Stockage cloud : —</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Sécurité RLS</span>
+                <span class="kpi-icon">🛡</span>
+              </div>
+              <strong class="kpi-value">4 / 4</strong>
+              <span class="kpi-sub">RLS actif · Rôle serveur</span>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <!-- Pilotage à distance -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Configuration à distance de Mizan</h2>
+                  <p class="card-sub">Contrôlez la sagesse du jour, la version minimale et la maintenance sans recompiler</p>
+                </div>
+              </div>
+
+              <form id="config-form" class="stack-form">
+                <div class="field-group">
+                  <label for="cfg-wisdom-text">Sagesse / Rappel du jour personnalisé (optionnel)</label>
+                  <textarea id="cfg-wisdom-text" rows="2" maxlength="320" placeholder="Laissez vide pour utiliser la rotation intégrée, ou saisissez une citation/rappel diffusé à tous..."></textarea>
+                </div>
+
+                <div class="field-group">
+                  <label for="cfg-wisdom-source">Source de la sagesse</label>
+                  <input type="text" id="cfg-wisdom-source" maxlength="100" placeholder="Ex : Coran 94:6 ou Hadith authentique">
+                </div>
+
+                <div class="field-group">
+                  <label for="cfg-min-version">Version minimale conseillée (build code)</label>
+                  <input type="number" id="cfg-min-version" min="1" max="10000" value="1">
+                  <small class="field-hint">Si supérieur à la version installée chez un utilisateur, l'alerte de mise à jour devient prioritaire.</small>
+                </div>
+
+                <div class="maintenance-box">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cfg-maintenance-mode">
+                    <span><strong>Afficher un bandeau de maintenance / avis technique</strong></span>
+                  </label>
+                  <input type="text" id="cfg-maintenance-msg" maxlength="400" placeholder="Ex : Maintenance cloud rapide en cours, vos données locales restent 100 % accessibles.">
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="btn-cfg-save">
+                  <span>Enregistrer la configuration</span>
+                </button>
+              </form>
+            </article>
+
+            <!-- GitHub Actions & Liens rapides -->
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Déploiements GitHub &amp; Releases</h2>
+                  <p class="card-sub">Dernières exécutions CI/CD (PWA + APK Android)</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-github">Actualiser</button>
+              </div>
+
+              <div class="runs-list" id="github-runs-list">
+                <p class="muted-empty">Chargement des déploiements GitHub...</p>
+              </div>
+
+              <div class="mini-divider"></div>
+              <h3 class="mini-heading">Liens officiels de publication</h3>
+              <div class="quick-links-grid">
+                <a class="quick-link-btn" href="https://mouhametsow-hue.github.io/Mizan/" target="_blank" rel="noopener noreferrer">🌐 Ouvrir la PWA</a>
+                <a class="quick-link-btn" href="https://mouhametsow-hue.github.io/Mizan/download.html" target="_blank" rel="noopener noreferrer">📲 Page téléchargement</a>
+                <a class="quick-link-btn" href="https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk" target="_blank" rel="noopener noreferrer">📦 APK direct</a>
+                <a class="quick-link-btn" href="https://github.com/mouhametsow-hue/Mizan/actions" target="_blank" rel="noopener noreferrer">⚙ GitHub Actions</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== 5. JOURNAL D'AUDIT ==================== -->
+        <section class="panel" id="panel-audit" hidden>
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Journal d'audit Administrateur</h2>
+                <p class="card-sub">Traçabilité complète de toutes les opérations sensibles (stocké côté serveur uniquement)</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-audit-json">
+                <span>⬇ Export JSON</span>
+              </button>
+            </div>
+
+            <div class="security-strip">
+              <span class="sec-chip">✓ Auth serveur <code>app_metadata.role</code></span>
+              <span class="sec-chip">✓ Zéro clé secrète dans le navigateur</span>
+              <span class="sec-chip">✓ Anti-auto-bannissement / suppression</span>
+              <span class="sec-chip">✓ CSP stricte anti-XSS</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; heure</th>
+                    <th>Administrateur</th>
+                    <th>Action</th>
+                    <th>Cible</th>
+                    <th>Détails</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TIROIR FICHE UTILISATEUR ==================== -->
+  <div class="drawer-backdrop" id="user-drawer-backdrop" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-user-name">
+      <div class="drawer-head">
+        <div class="drawer-user-id">
+          <span class="user-avatar-lg" id="drawer-avatar">M</span>
+          <div>
+            <h2 id="drawer-user-name">Utilisateur</h2>
+            <p id="drawer-user-email">—</p>
+          </div>
+        </div>
+        <button type="button" class="icon-ghost-btn" id="btn-close-drawer" aria-label="Fermer la fiche">✕</button>
+      </div>
+
+      <div class="drawer-body" id="drawer-body">
+        <div class="drawer-badges" id="drawer-badges"></div>
+
+        <div class="drawer-stats-grid" id="drawer-stats-grid"></div>
+
+        <div class="drawer-section">
+          <h3>Informations du compte</h3>
+          <dl class="meta-dl" id="drawer-meta-dl"></dl>
+        </div>
+
+        <div class="drawer-section">
+          <h3>Actions Administrateur</h3>
+
+          <form id="drawer-rename-form" class="inline-action-form">
+            <input type="text" id="drawer-rename-input" maxlength="80" placeholder="Nouveau nom affiché">
+            <button type="submit" class="btn btn-secondary btn-sm">Renommer</button>
+          </form>
+
+          <div class="drawer-actions-stack">
+            <button type="button" class="btn btn-secondary" id="btn-drawer-recovery">
+              <span>🔑 Générer un lien de réinitialisation mot de passe</span>
+            </button>
+
+            <div class="recovery-result" id="drawer-recovery-box" hidden>
+              <label for="drawer-recovery-input">Lien à usage unique (copiez et transmettez à l'utilisateur) :</label>
+              <div class="inline-action-form">
+                <input type="text" id="drawer-recovery-input" readonly>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-copy-recovery">Copier</button>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-warn" id="btn-drawer-ban">
+              <span>Suspendre le compte</span>
+            </button>
+
+            <button type="button" class="btn btn-danger" id="btn-drawer-delete">
+              <span>🗑 Supprimer définitivement le compte</span>
+            </button>
+
+            <p class="self-protect-note" id="drawer-self-note" hidden>
+              🛡 Compte Administrateur actuel : suspension et suppression verrouillées par sécurité.
+            </p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="./admin.js"></script>
+</body>
+</html>

@@ -6949,6 +6949,121 @@ input[type="number"]:focus {
   }
 }
 
+/* Annonces en direct & Sagesse du jour (pilotées depuis Mizan Admin) */
+.remote-announce-banner {
+  margin: 10px 14px 0;
+  padding: 13px 15px;
+  border-radius: 18px;
+  border: 1px solid var(--gold-border);
+  background: linear-gradient(135deg, rgba(13, 115, 98, 0.14), rgba(212, 169, 75, 0.14));
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.remote-announce-banner.kind-info {
+  border-color: rgba(14, 165, 233, 0.36);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(13, 115, 98, 0.08));
+}
+
+.remote-announce-banner.kind-update {
+  border-color: rgba(16, 185, 129, 0.42);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(13, 115, 98, 0.1));
+}
+
+.remote-announce-banner.kind-alert {
+  border-color: rgba(245, 158, 11, 0.48);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(220, 38, 38, 0.08));
+}
+
+.remote-announce-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remote-announce-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.remote-announce-banner.kind-alert .remote-announce-badge {
+  color: var(--prio-medium);
+}
+
+.remote-announce-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.remote-announce-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.remote-announce-msg {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.remote-announce-cta {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.remote-wisdom-card {
+  margin-bottom: 10px;
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--surface), var(--gold-soft));
+  border: 1px solid var(--gold-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.remote-wisdom-kicker {
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.remote-wisdom-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.93rem;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+.remote-wisdom-source {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
 /* Verre dépoli léger réservé aux ordinateurs (GPU fluide à 60 ips sur mobile tactile) */
 @media (hover: hover) and (pointer: fine) {
   .app-header,
