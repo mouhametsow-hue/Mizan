@@ -1,7 +1,7 @@
 {
-  "versionCode": 73,
-  "versionName": "1.0.73",
+  "versionCode": 74,
+  "versionName": "1.0.74",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
   "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Cercles Khatma partagés entre amis dans Coran → Mon suivi (créez/rejoignez un groupe par code à 6 caractères) + suivi des versions & plateformes dans le Dashboard Admin."
+  "notes": "Bandeau « Soutenir Mizan (Sadaqah · Wave & Orange Money) » directement visible dès la première page, Cercles Khatma entre amis dans Coran → Mon suivi et suivi des versions & plateformes dans le Dashboard Admin."
 }

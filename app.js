@@ -13339,7 +13339,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 73;
+  const APP_BUILD_VERSION = 74;
 
   /* ---------- Cercles Khatma partagés entre amis (Supabase Edge Function khatma-api) ---------- */
   const khatmaState = {

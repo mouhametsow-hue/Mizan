@@ -7443,11 +7443,11 @@ input[type="number"]:focus {
   text-align: center;
 }
 
-/* Bandeau compact visible sur Aujourd'hui et Statistiques */
+/* Bandeau compact visible dès la première page (Aujourd'hui) et Statistiques */
 .today-sadaqah-strip {
   width: 100%;
-  margin-top: 6px;
-  padding: 12px 14px;
+  margin-top: 0;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--surface-solid) 0%, var(--gold-soft) 100%);
   border: 1px solid var(--gold-border);
