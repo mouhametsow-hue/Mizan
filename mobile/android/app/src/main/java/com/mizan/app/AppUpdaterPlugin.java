@@ -178,8 +178,8 @@ public class AppUpdaterPlugin extends Plugin {
 
             conn = (HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(false);
-            conn.setConnectTimeout(15_000);
-            conn.setReadTimeout(30_000);
+            conn.setConnectTimeout(20_000);
+            conn.setReadTimeout(45_000);
             conn.setRequestProperty("User-Agent", "Mizan-Android-Updater/1.0");
             conn.setRequestProperty("Accept", "application/octet-stream");
             conn.connect();
@@ -270,9 +270,16 @@ public class AppUpdaterPlugin extends Plugin {
         String path = url.getPath() != null ? url.getPath() : "";
 
         if (isInitial) {
-            return "github.com".equals(host) && path.startsWith("/mouhametsow-hue/Mizan/releases/");
+            boolean isCloudflareMirror = "mizan-dl.zaram-abonnements.workers.dev".equals(host)
+                && "/Mizan.apk".equals(path);
+            boolean isGithubRelease = "github.com".equals(host)
+                && path.startsWith("/mouhametsow-hue/Mizan/releases/");
+            return isCloudflareMirror || isGithubRelease;
         }
 
+        if ("mizan-dl.zaram-abonnements.workers.dev".equals(host)) {
+            return "/Mizan.apk".equals(path);
+        }
         if ("github.com".equals(host)) {
             return path.startsWith("/mouhametsow-hue/Mizan/releases/");
         }

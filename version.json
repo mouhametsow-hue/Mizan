@@ -1,7 +1,8 @@
 {
-  "versionCode": 75,
-  "versionName": "1.0.75",
+  "versionCode": 76,
+  "versionName": "1.0.76",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
+  "mirrorApkUrl": "https://mizan-dl.zaram-abonnements.workers.dev/Mizan.apk",
   "downloadPage": "https://mizan-serenite.vercel.app/download.html",
-  "notes": "Suggestions prédictives et correction du clavier activées sur tous les champs texte (tâches, notes, sous-tâches, recherches) + liens de partage et mises à jour basculés vers mizan-serenite.vercel.app."
+  "notes": "Serveur miroir ultra-rapide Cloudflare (Dakar) pour des mises à jour APK instantanées même quand GitHub est lent + clavier prédictif optimisé sur Android & iPhone."
 }

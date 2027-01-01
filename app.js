@@ -13339,7 +13339,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 75;
+  const APP_BUILD_VERSION = 76;
 
   /* ---------- Cercles Khatma partagés entre amis (Supabase Edge Function khatma-api) ---------- */
   const khatmaState = {
@@ -13658,9 +13658,11 @@
       }
     } catch (_) {}
   }
-  const REMOTE_VERSION_URL = 'https://mizan-serenite.vercel.app/version.json';
+  const REMOTE_VERSION_URL = 'https://mizan-dl.zaram-abonnements.workers.dev/version.json';
+  const REMOTE_VERSION_FALLBACK_URL = 'https://mizan-serenite.vercel.app/version.json';
   const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mizan-serenite.vercel.app/download.html';
   let pendingNativeApkUrl = '';
+  let pendingNativeApkFallbackUrl = '';
   let nativeApkUpdateInFlight = false;
   let pendingNativeInstallAwaitingPerm = false;
   let lastUpdateCheckAt = 0;
@@ -13671,6 +13673,7 @@
     try {
       const u = new URL(rawUrl);
       if (u.protocol !== 'https:') return false;
+      if (u.hostname === 'mizan-dl.zaram-abonnements.workers.dev' && u.pathname === '/Mizan.apk') return true;
       if (u.hostname === 'github.com' && u.pathname.startsWith('/mouhametsow-hue/Mizan/releases/')) return true;
       if (u.hostname === 'mizan-serenite.vercel.app') return true;
       if (u.hostname === 'mouhametsow-hue.github.io' && u.pathname.startsWith('/Mizan/')) return true;
@@ -13697,14 +13700,22 @@
     if (!force && (now - lastUpdateCheckAt) < 600000) return;
     lastUpdateCheckAt = now;
     try {
-      const res = await fetch(`${REMOTE_VERSION_URL}?t=${now}`, { cache: 'no-store' });
-      if (!res.ok) return;
+      let res = await fetch(`${REMOTE_VERSION_URL}?t=${now}`, { cache: 'no-store' }).catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch(`${REMOTE_VERSION_FALLBACK_URL}?t=${now}`, { cache: 'no-store' }).catch(() => null);
+      }
+      if (!res || !res.ok) return;
       const data = safeJsonParse(await res.text());
       const remoteCode = Number(data?.versionCode) || 0;
       if (remoteCode > APP_BUILD_VERSION) {
-        pendingNativeApkUrl = isTrustedMizanUpdateUrl(data?.apkUrl)
+        const primaryUrl = isTrustedMizanUpdateUrl(data?.mirrorApkUrl)
+          ? data.mirrorApkUrl
+          : (isTrustedMizanUpdateUrl(data?.apkUrl) ? data.apkUrl : SAFE_DOWNLOAD_FALLBACK_URL);
+        const backupUrl = isTrustedMizanUpdateUrl(data?.apkUrl) && data.apkUrl !== primaryUrl
           ? data.apkUrl
-          : SAFE_DOWNLOAD_FALLBACK_URL;
+          : '';
+        pendingNativeApkUrl = primaryUrl;
+        pendingNativeApkFallbackUrl = backupUrl;
         if (dom.updateBannerTitle) {
           dom.updateBannerTitle.textContent = `Mise à jour Mizan prête (v${data.versionName || remoteCode})`;
         }
@@ -13753,7 +13764,16 @@
     }
 
     try {
-      const res = await updater.downloadAndInstall({ url: pendingNativeApkUrl });
+      let res = null;
+      try {
+        res = await updater.downloadAndInstall({ url: pendingNativeApkUrl });
+      } catch (primaryErr) {
+        if (pendingNativeApkFallbackUrl && pendingNativeApkFallbackUrl !== pendingNativeApkUrl) {
+          res = await updater.downloadAndInstall({ url: pendingNativeApkFallbackUrl });
+        } else {
+          throw primaryErr;
+        }
+      }
       if (res?.status === 'permission_required') {
         pendingNativeInstallAwaitingPerm = true;
         if (dom.btnReloadUpdate) {

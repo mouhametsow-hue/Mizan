@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://www.mp3quran.net https://api.alquran.cloud https://api.quran.com https://cjqflzuaguhpxucgnuvi.supabase.co https://mizan-serenite.vercel.app https://mouhametsow-hue.github.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://www.mp3quran.net https://api.alquran.cloud https://api.quran.com https://cjqflzuaguhpxucgnuvi.supabase.co https://mizan-dl.zaram-abonnements.workers.dev https://mizan-serenite.vercel.app https://mouhametsow-hue.github.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <title>Mizan — Équilibre, Tâches &amp; Prières</title>
   <meta name="description" content="Mizan : organisation quotidienne, chronomètre vocal, horaires de prière automatiques, Adhan, Coran et Dhikr, 100 % hors ligne.">
@@ -1617,7 +1617,7 @@
         <!-- Titre -->
         <div class="form-group">
           <label for="task-title">Titre de la tâche</label>
-          <input type="text" id="task-title" name="title" maxlength="140" required autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Réviser 30 min, appeler le médecin...">
+          <input type="text" id="task-title" name="title" maxlength="140" required inputmode="text" enterkeyhint="next" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Réviser 30 min, appeler le médecin...">
           <span class="form-error" id="task-title-error" hidden>Veuillez indiquer un titre pour la tâche.</span>
         </div>
 
@@ -1753,14 +1753,14 @@
         <!-- Note libre (optionnelle) -->
         <div class="form-group">
           <label for="task-note">Note / détails <span class="label-optional">(optionnelle)</span></label>
-          <textarea id="task-note" class="textarea-input" rows="2" maxlength="400" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Chapitres 3 et 4, exercices page 42..."></textarea>
+          <textarea id="task-note" class="textarea-input" rows="2" maxlength="400" inputmode="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Chapitres 3 et 4, exercices page 42..."></textarea>
         </div>
 
         <!-- Sous-tâches / étapes (optionnelles) -->
         <div class="form-group timer-form-box">
           <span class="field-label">Sous-tâches / étapes <span class="label-optional">(optionnelles)</span></span>
           <div class="subtask-add-row">
-            <input type="text" id="subtask-new-input" maxlength="100" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ajouter une étape...">
+            <input type="text" id="subtask-new-input" maxlength="100" inputmode="text" enterkeyhint="done" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ajouter une étape...">
             <button type="button" class="btn-small btn-primary" id="btn-add-subtask" aria-label="Ajouter la sous-tâche">+</button>
           </div>
           <ul class="modal-subtask-list" id="modal-subtask-list"></ul>
