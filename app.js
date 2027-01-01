@@ -13339,7 +13339,7 @@
     }
   }
 
-  const APP_BUILD_VERSION = 74;
+  const APP_BUILD_VERSION = 75;
 
   /* ---------- Cercles Khatma partagés entre amis (Supabase Edge Function khatma-api) ---------- */
   const khatmaState = {
@@ -13459,7 +13459,7 @@
       shareBtn.className = 'btn-small btn-secondary';
       shareBtn.textContent = '📤 Inviter un ami';
       shareBtn.addEventListener('click', async () => {
-        const inviteText = `Rejoins notre cercle Khatma « ${g.name} » sur Mizan !\nCode d'invitation : ${g.code}\nTélécharger Mizan : https://mouhametsow-hue.github.io/Mizan/download.html`;
+        const inviteText = `Rejoins notre cercle Khatma « ${g.name} » sur Mizan !\nCode d'invitation : ${g.code}\nTélécharger Mizan : https://mizan-serenite.vercel.app/download.html`;
         try {
           if (navigator.share) {
             await navigator.share({ title: `Cercle Khatma · ${g.name}`, text: inviteText });
@@ -13658,8 +13658,8 @@
       }
     } catch (_) {}
   }
-  const REMOTE_VERSION_URL = 'https://mouhametsow-hue.github.io/Mizan/version.json';
-  const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mouhametsow-hue.github.io/Mizan/download.html';
+  const REMOTE_VERSION_URL = 'https://mizan-serenite.vercel.app/version.json';
+  const SAFE_DOWNLOAD_FALLBACK_URL = 'https://mizan-serenite.vercel.app/download.html';
   let pendingNativeApkUrl = '';
   let nativeApkUpdateInFlight = false;
   let pendingNativeInstallAwaitingPerm = false;
@@ -13672,6 +13672,7 @@
       const u = new URL(rawUrl);
       if (u.protocol !== 'https:') return false;
       if (u.hostname === 'github.com' && u.pathname.startsWith('/mouhametsow-hue/Mizan/releases/')) return true;
+      if (u.hostname === 'mizan-serenite.vercel.app') return true;
       if (u.hostname === 'mouhametsow-hue.github.io' && u.pathname.startsWith('/Mizan/')) return true;
       return false;
     } catch (_) {
@@ -15077,7 +15078,7 @@
     if (dom.btnOpenAdminDashboard) {
       dom.btnOpenAdminDashboard.addEventListener('click', () => {
         const targetUrl = isNativeCapacitor()
-          ? 'https://mouhametsow-hue.github.io/Mizan/admin.html'
+          ? 'https://mizan-serenite.vercel.app/admin.html'
           : './admin.html';
         const opened = window.open(targetUrl, '_blank', 'noopener');
         if (!opened) window.location.href = targetUrl;

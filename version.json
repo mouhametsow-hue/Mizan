@@ -1,7 +1,7 @@
 {
-  "versionCode": 74,
-  "versionName": "1.0.74",
+  "versionCode": 75,
+  "versionName": "1.0.75",
   "apkUrl": "https://github.com/mouhametsow-hue/Mizan/releases/latest/download/Mizan.apk",
-  "downloadPage": "https://mouhametsow-hue.github.io/Mizan/download.html",
-  "notes": "Bandeau « Soutenir Mizan (Sadaqah · Wave & Orange Money) » directement visible dès la première page, Cercles Khatma entre amis dans Coran → Mon suivi et suivi des versions & plateformes dans le Dashboard Admin."
+  "downloadPage": "https://mizan-serenite.vercel.app/download.html",
+  "notes": "Suggestions prédictives et correction du clavier activées sur tous les champs texte (tâches, notes, sous-tâches, recherches) + liens de partage et mises à jour basculés vers mizan-serenite.vercel.app."
 }

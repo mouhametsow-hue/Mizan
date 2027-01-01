@@ -1284,7 +1284,7 @@
   async function loadGithubAndVersionStatus() {
     try {
       const [verResp, relResp, runsResp] = await Promise.all([
-        fetch(`https://mouhametsow-hue.github.io/Mizan/version.json?t=${Date.now()}`).catch(() => null),
+        fetch(`./version.json?t=${Date.now()}`).catch(() => null),
         fetch('https://api.github.com/repos/mouhametsow-hue/Mizan/releases/latest').catch(() => null),
         fetch('https://api.github.com/repos/mouhametsow-hue/Mizan/actions/runs?per_page=6').catch(() => null)
       ]);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://www.mp3quran.net https://api.alquran.cloud https://api.quran.com https://cjqflzuaguhpxucgnuvi.supabase.co https://mouhametsow-hue.github.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: https://download.quranicaudio.com https://cdn.mp3quran.net; connect-src 'self' blob: https://download.quranicaudio.com https://cdn.mp3quran.net https://www.mp3quran.net https://api.alquran.cloud https://api.quran.com https://cjqflzuaguhpxucgnuvi.supabase.co https://mizan-serenite.vercel.app https://mouhametsow-hue.github.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <title>Mizan — Équilibre, Tâches &amp; Prières</title>
   <meta name="description" content="Mizan : organisation quotidienne, chronomètre vocal, horaires de prière automatiques, Adhan, Coran et Dhikr, 100 % hors ligne.">
@@ -351,7 +351,7 @@
               <circle cx="11" cy="11" r="7"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="search" id="task-search" placeholder="Rechercher une tâche ou note..." autocomplete="off" aria-label="Rechercher une tâche">
+            <input type="search" id="task-search" placeholder="Rechercher une tâche ou note..." autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" aria-label="Rechercher une tâche">
             <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Effacer la recherche" hidden>✕</button>
           </div>
 
@@ -734,7 +734,7 @@
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="search" id="input-quran-search" placeholder="Rechercher une sourate (Yâ-Sîn, Al-Kahf, 36…)" autocomplete="off" aria-label="Rechercher parmi les 114 sourates">
+                  <input type="search" id="input-quran-search" placeholder="Rechercher une sourate (Yâ-Sîn, Al-Kahf, 36…)" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" aria-label="Rechercher parmi les 114 sourates">
                   <button type="button" class="search-clear-btn" id="btn-clear-quran-search" aria-label="Effacer la recherche de sourate" hidden>✕</button>
                 </div>
                 <div class="quran-search-results" id="quran-search-results" role="listbox" aria-label="Résultats de recherche de sourates" hidden></div>
@@ -836,7 +836,7 @@
               </div>
 
               <form class="khatma-inline-form" id="khatma-create-form" hidden>
-                <input type="text" id="input-khatma-name" maxlength="60" placeholder="Ex : Khatma Ramadan Famille" aria-label="Nom du cercle Khatma" required>
+                <input type="text" id="input-khatma-name" maxlength="60" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Khatma Ramadan Famille" aria-label="Nom du cercle Khatma" required>
                 <div class="khatma-form-actions">
                   <button type="submit" class="btn-primary btn-small" id="btn-khatma-create-submit">Créer</button>
                   <button type="button" class="btn-ghost btn-small" id="btn-khatma-create-cancel">Annuler</button>
@@ -844,7 +844,7 @@
               </form>
 
               <form class="khatma-inline-form" id="khatma-join-form" hidden>
-                <input type="text" id="input-khatma-code" maxlength="6" placeholder="Code à 6 lettres (ex : MZN482)" aria-label="Code du cercle Khatma" autocomplete="off" required>
+                <input type="text" id="input-khatma-code" maxlength="6" placeholder="Code à 6 lettres (ex : MZN482)" aria-label="Code du cercle Khatma" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" required>
                 <div class="khatma-form-actions">
                   <button type="submit" class="btn-primary btn-small" id="btn-khatma-join-submit">Rejoindre</button>
                   <button type="button" class="btn-ghost btn-small" id="btn-khatma-join-cancel">Annuler</button>
@@ -910,7 +910,7 @@
                 <circle cx="11" cy="11" r="7"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input type="search" id="dua-search" placeholder="Chercher un dua (stress, examen, adhan, rizq...)" autocomplete="off" aria-label="Rechercher un dua">
+              <input type="search" id="dua-search" placeholder="Chercher un dua (stress, examen, adhan, rizq...)" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" aria-label="Rechercher un dua">
               <button type="button" class="search-clear-btn" id="btn-clear-dua-search" aria-label="Effacer la recherche" hidden>✕</button>
             </div>
 
@@ -1617,7 +1617,7 @@
         <!-- Titre -->
         <div class="form-group">
           <label for="task-title">Titre de la tâche</label>
-          <input type="text" id="task-title" name="title" maxlength="140" required autocomplete="off" placeholder="Ex : Réviser 30 min, appeler le médecin...">
+          <input type="text" id="task-title" name="title" maxlength="140" required autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Réviser 30 min, appeler le médecin...">
           <span class="form-error" id="task-title-error" hidden>Veuillez indiquer un titre pour la tâche.</span>
         </div>
 
@@ -1753,14 +1753,14 @@
         <!-- Note libre (optionnelle) -->
         <div class="form-group">
           <label for="task-note">Note / détails <span class="label-optional">(optionnelle)</span></label>
-          <textarea id="task-note" class="textarea-input" rows="2" maxlength="400" placeholder="Ex : Chapitres 3 et 4, exercices page 42..."></textarea>
+          <textarea id="task-note" class="textarea-input" rows="2" maxlength="400" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ex : Chapitres 3 et 4, exercices page 42..."></textarea>
         </div>
 
         <!-- Sous-tâches / étapes (optionnelles) -->
         <div class="form-group timer-form-box">
           <span class="field-label">Sous-tâches / étapes <span class="label-optional">(optionnelles)</span></span>
           <div class="subtask-add-row">
-            <input type="text" id="subtask-new-input" maxlength="100" autocomplete="off" placeholder="Ajouter une étape...">
+            <input type="text" id="subtask-new-input" maxlength="100" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Ajouter une étape...">
             <button type="button" class="btn-small btn-primary" id="btn-add-subtask" aria-label="Ajouter la sous-tâche">+</button>
           </div>
           <ul class="modal-subtask-list" id="modal-subtask-list"></ul>
@@ -1818,7 +1818,7 @@
 
       <div class="form-group">
         <label for="evening-gratitude-input">Al-Hamdulillâh · Note ou gratitude du jour <span class="label-optional">(privée, hors ligne)</span></label>
-        <textarea id="evening-gratitude-input" class="textarea-input" rows="3" maxlength="320" placeholder="De quoi êtes-vous reconnaissant aujourd'hui ? Une leçon retenue ?"></textarea>
+        <textarea id="evening-gratitude-input" class="textarea-input" rows="3" maxlength="320" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="De quoi êtes-vous reconnaissant aujourd'hui ? Une leçon retenue ?"></textarea>
       </div>
 
       <button type="button" class="btn-primary btn-full" id="btn-save-evening-review">Enregistrer mon bilan</button>
